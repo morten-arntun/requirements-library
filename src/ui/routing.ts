@@ -9,7 +9,7 @@ export type ViewName = 'library' | 'requirement' | 'packages' | 'import-export' 
 export type Route =
   | { view: 'library' }
   | { view: 'requirement'; id?: string }
-  | { view: 'packages' }
+  | { view: 'packages'; id?: string }
   | { view: 'import-export' }
   | { view: 'settings' }
   | { view: 'not-found'; path: string }
@@ -27,6 +27,11 @@ export function parseHash(hash: string): Route {
       const id = rest.length ? decodeURIComponent(rest.join('/')) : undefined
       return id ? { view: 'requirement', id } : { view: 'requirement' }
     }
+    case 'package': {
+      // Package detail: #/package/<id> (shown in the packages view)
+      const id = rest.length ? decodeURIComponent(rest.join('/')) : undefined
+      return id ? { view: 'packages', id } : { view: 'not-found', path }
+    }
     case 'packages':
     case 'import-export':
     case 'settings':
@@ -38,6 +43,7 @@ export function parseHash(hash: string): Route {
 
 export function routeHref(route: Exclude<Route, { view: 'not-found' }>): string {
   if (route.view === 'requirement' && route.id) return `#/requirement/${encodeURIComponent(route.id)}`
+  if (route.view === 'packages' && route.id) return `#/package/${encodeURIComponent(route.id)}`
   return `#/${route.view}`
 }
 

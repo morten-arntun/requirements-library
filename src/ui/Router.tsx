@@ -8,7 +8,7 @@ export function RouteView({ route }: { route: Route }) {
     case 'requirement':
       return <RequirementView id={route.id} />
     case 'packages':
-      return <PackagesView />
+      return <PackagesView id={route.id} />
     case 'import-export':
       return <ImportExportView />
     case 'settings':
