@@ -115,7 +115,6 @@ export const packagesEn = {
   'pkg.errors.title': 'The change was not saved',
   'pkg.error.notFound': 'The object was not found. Reload the page and try again.',
   'pkg.error.notDraft': 'Only a draft package version can be changed.',
-  'pkg.error.lockedImmutable': 'Locked package version {versionNumber} cannot be changed.',
   'pkg.error.invalidCode': 'Use capital letters A–Z, digits and hyphens (max 32), starting with a letter or digit.',
   'pkg.error.codeTaken': 'The package code {code} is already in use.',
   'pkg.error.nameRequired': 'A name is required.',

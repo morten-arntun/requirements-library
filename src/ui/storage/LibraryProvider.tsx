@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { applyChangeSet, isEmptyChangeSet } from '../../core/changeset'
+import { isEmptyChangeSet } from '../../core/changeset'
 import type { LibraryData } from '../../core/models'
-import { hasErrors } from '../../core/validation/issues'
-import { validateDomain } from '../../core/validation/validateDomain'
-import { validateImmutability } from '../../core/validation/validateImmutability'
+import { validateChange } from '../../core/validation/validateChange'
 import type { ChangeSet } from '../../storage/repository'
 import { useRepository } from './RepositoryContext'
 import { LibraryContext, type ApplyResult, type LibraryValue } from './LibraryContext'
 
-/** Holds the loaded library in memory and funnels every write through domain validation. */
+/**
+ * Holds the loaded library in memory. apply() is the single enforcement point for
+ * in-app writes: history immutability, JSON Schema and domain checks (validateChange).
+ */
 export function LibraryProvider({ children }: { children: ReactNode }) {
   const { repository } = useRepository()
   const [data, setData] = useState<LibraryData | undefined>(undefined)
@@ -25,22 +26,13 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
 
   const apply = useCallback(
     async (changes: ChangeSet): Promise<ApplyResult> => {
-      if (!data && !changes.library) throw new Error('No library: create one first by passing changes.library')
-      const base: LibraryData = data ?? {
-        library: changes.library!,
-        categories: [],
-        requirements: [],
-        requirementVersions: [],
-        packages: [],
-        packageVersions: [],
-        relations: [],
-      }
-      const next = applyChangeSet(base, changes)
-      const issues = [...(data ? validateImmutability(data, next) : []), ...validateDomain(next)]
-      if (hasErrors(issues)) return { ok: false, issues: issues.filter((i) => i.severity === 'error') }
+      // Validators are loaded on first write, keeping them out of the initial bundle.
+      const { ajvValidator } = await import('../../core/validation/ajvValidator')
+      const checked = validateChange(data, changes, ajvValidator)
+      if (!checked.ok) return checked
       if (!isEmptyChangeSet(changes)) await repository.applyChanges(changes)
-      setData(next)
-      return { ok: true, data: next }
+      setData(checked.next)
+      return { ok: true, data: checked.next }
     },
     [data, repository],
   )

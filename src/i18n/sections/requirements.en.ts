@@ -124,10 +124,6 @@ export const requirementsEn = {
   'req.error.categoryHasChildren': 'Delete its subcategories first',
   'req.error.categoryInUse': 'The category is used by requirements',
   'req.error.subjectAreaHasCodes': 'The subject area has assigned requirement codes and cannot be deleted',
-  'req.error.publishedImmutable': 'Published versions cannot be changed or deleted',
-  'req.error.codeImmutable': 'A requirement code never changes',
-  'req.error.lifecycleImmutable': 'Withdraw/reactivate history cannot be changed',
-  'req.error.sequenceDecreased': 'The next sequence number can never decrease',
   'req.error.noLibrary': 'Create a library first',
 
   'settings.save': 'Save',

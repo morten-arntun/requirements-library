@@ -1,6 +1,10 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { LibraryData, LibraryDocument } from '../../../src/core/models'
+import { ajvValidator } from '../../../src/core/validation/ajvValidator'
+import type { ValidationIssue } from '../../../src/core/validation/schemaValidator'
+import { validateChange } from '../../../src/core/validation/validateChange'
+import type { ChangeSet } from '../../../src/storage/repository'
 
 export const fixturesDir = join(import.meta.dirname, '..', '..', 'fixtures')
 export const readRaw = (p: string) => readFileSync(join(fixturesDir, p), 'utf8')
@@ -29,4 +33,10 @@ export function toBackupText(data: LibraryData): string {
     ...data,
   }
   return JSON.stringify(doc, null, 2) + '\n'
+}
+
+/** Errors LibraryProvider.apply() would return for this change (history, JSON Schema, domain). */
+export function changeErrors(data: LibraryData | undefined, changes: ChangeSet): ValidationIssue[] {
+  const r = validateChange(data, changes, ajvValidator)
+  return r.ok ? [] : r.issues
 }

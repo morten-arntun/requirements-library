@@ -3,11 +3,11 @@ import { applyChangeSet } from '../../src/core/changeset'
 import type { LibraryData } from '../../src/core/models'
 import { hasErrors } from '../../src/core/validation/issues'
 import { validateDomain } from '../../src/core/validation/validateDomain'
+import { changeErrors } from './helpers/fixtures'
 import {
   activeDraft,
   categoryUsage,
   changeClassification,
-  checkHistoryProtection,
   context,
   createCategory,
   createLibrary,
@@ -22,7 +22,6 @@ import {
   formatCode,
   lifecycleStatus,
   listStatus,
-  precheckChanges,
   publish,
   reactivate,
   renameCategory,
@@ -33,6 +32,7 @@ import {
   type OpContext,
   type OpResult,
 } from '../../src/modules/requirements'
+import type { ChangeSet } from '../../src/storage/repository'
 
 const author = { name: 'Kari Nordmann', title: 'BMS engineer' }
 
@@ -48,10 +48,10 @@ function makeCtx() {
     })
 }
 
-/** Apply like the app does: precheck (history + schema), then domain checks. */
+/** Apply like the app does: validateChange (history, schema, domain), then domain checks again incl. warnings. */
 function step<T>(data: LibraryData | undefined, r: OpResult<T>): LibraryData {
   if (!r.ok) throw new Error('operation failed: ' + JSON.stringify(r.issues))
-  expect(precheckChanges(data, r.changes)).toEqual([])
+  expect(changeErrors(data, r.changes)).toEqual([])
   const base = data ?? { library: r.changes.library!, categories: [], requirements: [], requirementVersions: [], packages: [], packageVersions: [], relations: [] }
   const next = applyChangeSet(base, r.changes)
   const issues = validateDomain(next)
@@ -307,7 +307,9 @@ describe('requirement lifecycle', () => {
   })
 })
 
-describe('history protection', () => {
+const codesOf = (data: LibraryData, changes: ChangeSet) => changeErrors(data, changes).map((i) => i.code)
+
+describe('history protection (validateChange, behind LibraryProvider.apply)', () => {
   function published() {
     const { data: d0, ctx, sdId } = setup()
     const a = newReq(d0, ctx, sdId)
@@ -318,27 +320,21 @@ describe('history protection', () => {
   it('rejects changes to published versions', () => {
     const { data, id } = published()
     const v = currentPublishedVersion(data, id)!
-    expect(checkHistoryProtection(data, { upsert: { requirementVersions: [{ ...v, title: 'Tampered' }] } }).map((i) => i.code)).toEqual([
-      'req.error.publishedImmutable',
-    ])
-    expect(checkHistoryProtection(data, { delete: { requirementVersions: [v.id] } }).map((i) => i.code)).toEqual(['req.error.publishedImmutable'])
-    expect(checkHistoryProtection(data, { upsert: { requirementVersions: [structuredClone(v)] } })).toEqual([])
+    expect(codesOf(data, { upsert: { requirementVersions: [{ ...v, title: 'Tampered' }] } })).toEqual(['domain.historyChanged'])
+    expect(codesOf(data, { delete: { requirementVersions: [v.id] } })).toEqual(['domain.historyDeleted'])
+    expect(codesOf(data, { upsert: { requirementVersions: [structuredClone(v)] } })).toEqual([])
   })
 
   it('rejects code changes, lifecycle rewrites and sequence decreases', () => {
     const { data, id, ctx, sdId } = published()
     const r = data.requirements.find((x) => x.id === id)!
-    expect(precheckChanges(data, { upsert: { requirements: [{ ...r, code: 'NFK-SD-0009' }] } }).map((i) => i.code)).toEqual(['req.error.codeImmutable'])
+    expect(codesOf(data, { upsert: { requirements: [{ ...r, code: 'NFK-SD-0009' }] } })).toEqual(['domain.codeChanged'])
     const w = step(data, withdraw(data, id, 'Gone', ctx()))
     const rw = w.requirements.find((x) => x.id === id)!
-    expect(checkHistoryProtection(w, { upsert: { requirements: [{ ...rw, lifecycle: [] }] } }).map((i) => i.code)).toEqual([
-      'req.error.lifecycleImmutable',
-    ])
+    expect(codesOf(w, { upsert: { requirements: [{ ...rw, lifecycle: [] }] } })).toEqual(['domain.lifecycleChanged'])
     const area = data.categories.find((c) => c.id === sdId)!
-    expect(checkHistoryProtection(data, { upsert: { categories: [{ ...area, nextSequenceNumber: 1 }] } }).map((i) => i.code)).toEqual([
-      'req.error.sequenceDecreased',
-    ])
-    expect(checkHistoryProtection(data, { delete: { requirements: [id] } }).map((i) => i.code)).toEqual(['req.error.alreadyPublished'])
+    expect(codesOf(data, { upsert: { categories: [{ ...area, nextSequenceNumber: 1 }] } })).toEqual(['domain.sequenceDecreased'])
+    expect(codesOf(data, { delete: { requirements: [id] } })).toContain('domain.historyDeleted')
   })
 
   it('schema-checks the result (e.g. empty title)', () => {
@@ -347,7 +343,8 @@ describe('history protection', () => {
     const draft = { ...v, id: '00000000-0000-4000-8000-999999999999', versionNumber: 2, status: 'draft' as const, title: '' }
     delete (draft as { publishedAt?: string }).publishedAt
     delete (draft as { revisionComment?: string }).revisionComment
-    const issues = precheckChanges(data, { upsert: { requirementVersions: [draft] } })
+    const issues = changeErrors(data, { upsert: { requirementVersions: [draft] } })
     expect(hasErrors(issues)).toBe(true)
+    expect(issues.map((i) => i.code)).toContain('schema.minLength')
   })
 })

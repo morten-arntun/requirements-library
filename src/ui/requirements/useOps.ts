@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react'
 import type { LibraryData } from '../../core/models'
 import type { ValidationIssue } from '../../core/validation/schemaValidator'
-import { context, precheckChanges, type OpContext, type OpResult } from '../../modules/requirements'
+import { context, type OpContext, type OpResult } from '../../modules/requirements'
 import { useAuthor } from '../settings/author'
 import { useLibrary } from '../storage/LibraryContext'
 
@@ -9,8 +9,8 @@ export type Op<T> = (data: LibraryData, ctx: OpContext) => OpResult<T>
 
 /**
  * Runs a domain operation and writes its ChangeSet through useLibrary().apply().
- * History protection and JSON Schema are checked first (apply() runs the domain
- * checks). Issues from any step are kept in `issues` for display.
+ * apply() enforces history immutability, JSON Schema and domain checks.
+ * Issues from any step are kept in `issues` for display.
  */
 export function useOps() {
   const { data, apply } = useLibrary()
@@ -25,11 +25,6 @@ export function useOps() {
       const result = op(current as LibraryData, ctx)
       if (!result.ok) {
         setIssues(result.issues)
-        return undefined
-      }
-      const pre = precheckChanges(current, result.changes)
-      if (pre.length) {
-        setIssues(pre)
         return undefined
       }
       setBusy(true)

@@ -116,7 +116,6 @@ export const packagesNbNO: { readonly [K in keyof typeof packagesEn]: string } =
   'pkg.errors.title': 'Endringen ble ikke lagret',
   'pkg.error.notFound': 'Fant ikke objektet. Last inn siden på nytt og prøv igjen.',
   'pkg.error.notDraft': 'Bare et utkast til pakkeversjon kan endres.',
-  'pkg.error.lockedImmutable': 'Den låste pakkeversjonen {versionNumber} kan ikke endres.',
   'pkg.error.invalidCode': 'Bruk store bokstaver A–Z, tall og bindestrek (høyst 32 tegn), og start med en bokstav eller et tall.',
   'pkg.error.codeTaken': 'Pakkekoden {code} er allerede i bruk.',
   'pkg.error.nameRequired': 'Navn er påkrevd.',
