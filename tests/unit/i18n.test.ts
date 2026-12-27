@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { en } from '../../src/i18n/en'
 import { nbNO } from '../../src/i18n/nb-NO'
@@ -30,6 +32,11 @@ describe('language packs', () => {
 })
 
 describe('config.md', () => {
+  it('the generated config equals the JSON block in config.md (regenerated on every build)', () => {
+    const md = readFileSync(join(import.meta.dirname, '..', '..', 'config.md'), 'utf8')
+    const block = /```json\n([\s\S]*?)\n```/.exec(md)![1]
+    expect(config).toEqual(JSON.parse(block))
+  })
   it('defaults to Norwegian with English available', () => {
     expect(config.defaultLanguage).toBe('nb-NO')
     expect(config.availableLanguages).toContain('en')
