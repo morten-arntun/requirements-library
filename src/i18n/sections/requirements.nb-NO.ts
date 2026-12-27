@@ -60,6 +60,7 @@ export const requirementsNbNO: { readonly [K in keyof typeof requirementsEn]: st
   'req.notFound.text': 'Det finnes ikke noe krav med ID {id} i dette biblioteket.',
 
   'req.draft.title': 'Utkast (versjon {n})',
+  'req.publish.saveFirst': 'Lagre utkastet før du publiserer.',
   'req.draft.unsaved': 'Ulagrede endringer',
   'req.draft.saved': 'Utkastet er lagret i denne nettleseren',
   'req.draft.lastChange': 'Sist endret {date}',

@@ -59,6 +59,7 @@ export const requirementsEn = {
   'req.notFound.text': 'There is no requirement with ID {id} in this library.',
 
   'req.draft.title': 'Draft (version {n})',
+  'req.publish.saveFirst': 'Save the draft before publishing.',
   'req.draft.unsaved': 'Unsaved changes',
   'req.draft.saved': 'Draft saved in this browser',
   'req.draft.lastChange': 'Last changed {date}',

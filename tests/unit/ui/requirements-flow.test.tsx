@@ -86,8 +86,19 @@ describe('requirements flow', () => {
     const text = screen.getByLabelText('Requirement text')
     await user.clear(text)
     await user.type(text, 'Each device shall have a site-wide unique instance number.')
+    // Unsaved edits make the browser warn before closing the tab.
+    const unload = () => {
+      const e = new Event('beforeunload', { cancelable: true })
+      window.dispatchEvent(e)
+      return e.defaultPrevented
+    }
+    expect(unload()).toBe(true)
+    // Publishing would use the saved draft, so it waits for Save draft.
+    expect((screen.getByRole('button', { name: 'Publish revision' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.getByText('Save the draft before publishing.')).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Save draft' }))
     await screen.findByText('Draft saved in this browser')
+    expect(unload()).toBe(false)
 
     await publishWith(user, 'Clarified scope')
     await waitFor(() => expect(screen.queryByRole('heading', { name: /Draft \(version/ })).toBeNull())
