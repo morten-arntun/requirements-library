@@ -1,0 +1,138 @@
+/**
+ * Canonical (deterministic) form of library data, shared by export and import.
+ * - Fixed property order as defined in schemas/ (identity, content, timestamps).
+ * - Unknown properties, undefined, null and empty strings are dropped.
+ * - Optional arrays (categoryIds, lifecycle) are omitted when empty; categoryIds are sorted.
+ * - Collections are sorted per docs/data-model.md "Formatting Conventions".
+ * Package tree items keep their user-defined order.
+ */
+import type { DocumentHeader, LibraryData, LibraryDocument } from '../core/models'
+
+/** Property order per entity. Must match the `properties` order in schemas/ (checked by a test). */
+export const KEY_ORDER = {
+  document: ['schemaVersion', 'header', 'library', 'categories', 'requirements', 'requirementVersions', 'packages', 'packageVersions', 'relations'],
+  header: ['fileType', 'createdAt', 'generator', 'libraryId', 'title', 'comment', 'redacted', 'redactedFields'],
+  generator: ['name', 'version'],
+  library: ['id', 'name', 'prefix', 'description', 'createdAt', 'lastChange'],
+  category: ['id', 'name', 'parentId', 'subjectPrefix', 'nextSequenceNumber', 'description', 'lastChange'],
+  requirement: ['id', 'code', 'primarySubjectAreaId', 'categoryIds', 'lifecycle', 'createdAt', 'lastChange'],
+  lifecycleEvent: ['status', 'comment', 'author', 'at'],
+  author: ['name', 'title'],
+  requirementVersion: ['id', 'requirementId', 'versionNumber', 'status', 'title', 'text', 'obligation', 'sourceReference', 'author', 'revisionComment', 'createdAt', 'publishedAt', 'lastChange'],
+  package: ['id', 'code', 'name', 'description', 'createdAt', 'lastChange'],
+  packageVersion: ['id', 'packageId', 'versionNumber', 'status', 'items', 'author', 'revisionComment', 'createdAt', 'lockedAt', 'lastChange'],
+  section: ['kind', 'title', 'children'],
+  requirementRef: ['kind', 'requirementVersionId'],
+  relation: ['id', 'type', 'sourceRequirementId', 'targetRequirementId', 'comment', 'createdAt', 'lastChange'],
+} as const
+
+type Obj = Record<string, unknown>
+
+function isEmpty(v: unknown): boolean {
+  return v === undefined || v === null || v === ''
+}
+
+/** Copy `src` with keys in `order`, dropping unknown and empty values. `map` transforms nested values. */
+function pick(src: unknown, order: readonly string[], map: Record<string, (v: unknown) => unknown> = {}): Obj {
+  const o = (src ?? {}) as Obj
+  const out: Obj = {}
+  for (const k of order) {
+    let v = o[k]
+    if (isEmpty(v)) continue
+    if (map[k]) v = map[k](v)
+    if (isEmpty(v)) continue
+    out[k] = v
+  }
+  return out
+}
+
+/** Plain code-point string comparison (locale independent, deterministic). */
+export function cmp(a: string | number | undefined, b: string | number | undefined): number {
+  if (a === b) return 0
+  if (a === undefined) return 1
+  if (b === undefined) return -1
+  return a < b ? -1 : 1
+}
+
+const author = (v: unknown) => pick(v, KEY_ORDER.author)
+const optionalArray = <T>(f: (a: unknown[]) => T[]) => (v: unknown) => {
+  const a = Array.isArray(v) ? f(v) : []
+  return a.length ? a : undefined
+}
+
+function node(n: unknown): Obj {
+  const o = (n ?? {}) as Obj
+  if (o.kind === 'section') return pick(o, KEY_ORDER.section, { children: (c) => (Array.isArray(c) ? c.map(node) : []) })
+  return pick(o, KEY_ORDER.requirementRef)
+}
+
+export const canonical = {
+  library: (v: unknown) => pick(v, KEY_ORDER.library),
+  category: (v: unknown) => pick(v, KEY_ORDER.category),
+  requirement: (v: unknown) =>
+    pick(v, KEY_ORDER.requirement, {
+      categoryIds: optionalArray((a) => [...new Set(a as string[])].sort(cmp)),
+      lifecycle: optionalArray((a) => a.map((e) => pick(e, KEY_ORDER.lifecycleEvent, { author }))),
+    }),
+  requirementVersion: (v: unknown) => pick(v, KEY_ORDER.requirementVersion, { author }),
+  package: (v: unknown) => pick(v, KEY_ORDER.package),
+  packageVersion: (v: unknown) =>
+    pick(v, KEY_ORDER.packageVersion, { items: (a) => (Array.isArray(a) ? a.map(node) : []), author }),
+  relation: (v: unknown) => pick(v, KEY_ORDER.relation),
+  header: (v: unknown) =>
+    pick(v, KEY_ORDER.header, {
+      generator: (g) => pick(g, KEY_ORDER.generator),
+      redactedFields: (a) => (Array.isArray(a) && a.length ? [...a].sort(cmp) : undefined),
+    }),
+}
+
+/** Collection name -> canonicaliser. */
+export const COLLECTIONS = {
+  categories: canonical.category,
+  requirements: canonical.requirement,
+  requirementVersions: canonical.requirementVersion,
+  packages: canonical.package,
+  packageVersions: canonical.packageVersion,
+  relations: canonical.relation,
+} as const
+export type CollectionKey = keyof typeof COLLECTIONS
+export const COLLECTION_KEYS = Object.keys(COLLECTIONS) as CollectionKey[]
+
+type WithId = { id: string; code?: string }
+/** By code where present (coded first), otherwise by id. */
+const byCodeThenId = (a: WithId, b: WithId) => cmp(a.code, b.code) || cmp(a.id, b.id)
+const byId = (a: WithId, b: WithId) => cmp(a.id, b.id)
+
+/** Normalise and sort all collections. Never mutates the input. */
+export function canonicalLibrary(data: LibraryData): LibraryData {
+  const c = <K extends CollectionKey>(k: K) => (data[k] ?? []).map((x) => COLLECTIONS[k](x)) as unknown as LibraryData[K]
+  return {
+    library: canonical.library(data.library) as unknown as LibraryData['library'],
+    categories: c('categories').sort(byId),
+    requirements: c('requirements').sort(byCodeThenId),
+    requirementVersions: c('requirementVersions').sort(
+      (a, b) => cmp(a.requirementId, b.requirementId) || cmp(a.versionNumber, b.versionNumber) || cmp(a.id, b.id),
+    ),
+    packages: c('packages').sort(byCodeThenId),
+    packageVersions: c('packageVersions').sort(
+      (a, b) => cmp(a.packageId, b.packageId) || cmp(a.versionNumber, b.versionNumber) || cmp(a.id, b.id),
+    ),
+    relations: c('relations').sort(byId),
+  }
+}
+
+/** Build a canonical document object (header + sorted content). */
+export function canonicalDocument(header: DocumentHeader, data: LibraryData): LibraryDocument {
+  return { schemaVersion: '1.0', header: canonical.header(header) as unknown as DocumentHeader, ...canonicalLibrary(data) }
+}
+
+/** 2-space indent, LF, final newline. Key order is the insertion order produced above. */
+export function serialize(doc: unknown): string {
+  return JSON.stringify(doc, null, 2) + '\n'
+}
+
+/** Stable string for equality comparison of one object (canonical key order). */
+export function fingerprint(collection: CollectionKey | 'library', obj: unknown): string {
+  const f = collection === 'library' ? canonical.library : COLLECTIONS[collection]
+  return JSON.stringify(f(obj))
+}
