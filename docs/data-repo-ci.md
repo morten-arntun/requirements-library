@@ -8,11 +8,13 @@ Requirement data (backups and per-subject exports) lives in the private `require
 npm run validate:files -- <paths, directories or globs...>
 ```
 
-- Validates each file against `schemas/document.schema.json` with the same Ajv setup as the app (`scripts/ajv.ts`, Draft 2020-12, `strict`, `allErrors`, no data mutation). All exchange file types are covered: `backup`, `sharing`, `subject`, `package` and `manifest` (selected by `header.fileType`).
+- **Schema:** validates each file against `schemas/document.schema.json` with the app's own precompiled validator (`src/core/validation/ajvValidator.ts`: Draft 2020-12, `strict`, `allErrors`, no data mutation), so paths and error codes are identical to the import preview in the app. All exchange file types are covered: `backup`, `sharing`, `subject`, `package` and `manifest` (selected by `header.fileType`).
+- **Domain checks:** for `backup` and `sharing` files that pass the schema, all checks from `src/core/validation/validateDomain.ts` also run (unique IDs and codes, references, version history, revision comments, lifecycle, limits from `config.md`). Domain warnings (for example long texts) are printed but do not fail the file.
+- `subject`, `package` and `manifest` files get schema validation only. Cross-file domain checks on the combined library (see `export.md`, GitHub Validation) are a later extension.
+- Messages are the English texts from the app's language pack. Each issue is printed with a JSON Pointer to the failing value, for example `/requirements/1/code  domain.duplicateCode: Requirement code NFK-SD-0001 is used more than once`. Warnings are prefixed with `warning`. In GitHub Actions, errors and warnings are also shown as annotations on the file.
 - Relative paths and globs are resolved against the directory `npm` was started from. A directory means all `*.json` files below it. Quote globs so the shell does not expand them.
-- Each error is printed with a JSON Pointer to the failing value, for example `/requirements/0/code  schema.pattern: ...`. In GitHub Actions the errors are also shown as annotations on the file.
-- Exit code: `0` if all files are valid, `1` if any file is invalid, unreadable or a pattern matched nothing, `2` on wrong usage.
-- Only schema validation runs today. Domain checks (cross-file references, history rules and other checks from `data-model.md`) are being written in `src/core/validation/` and will be added to this validator later; they must then run on the combined library, not only on single files (see `export.md`, GitHub Validation).
+- The validator needs the generated files (`npm run generate`: precompiled validators, types, config). It runs the generator itself when they are missing or older than `schemas/` or `config.md`, so `npm ci` followed by `validate:files` is enough.
+- Exit code: `0` if all files are valid (warnings allowed), `1` if any file has an error, is unreadable or a pattern matched nothing, `2` on wrong usage.
 
 ## Example Workflow
 
