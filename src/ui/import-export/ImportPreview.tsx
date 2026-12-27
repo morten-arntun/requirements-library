@@ -38,7 +38,7 @@ export function ImportPreview({ fileName, plan, children }: { fileName: string; 
       )}
 
       {h && (
-        <dl className="grid min-w-0 grid-cols-1 gap-x-4 gap-y-1 text-sm sm:grid-cols-[auto_1fr]" aria-label={t('io.import.headerTitle')}>
+        <dl className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm" aria-label={t('io.import.headerTitle')}>
           <dt className="text-neutral-700">{t('io.header.fileType')}</dt>
           <dd className="font-medium text-neutral-900">{fileType}</dd>
           <dt className="text-neutral-700">{t('io.header.title')}</dt>
@@ -74,16 +74,16 @@ export function ImportPreview({ fileName, plan, children }: { fileName: string; 
       )}
 
       {h && (
-        <div className="min-w-0 overflow-x-auto rounded border border-neutral-200">
+        <div className="hidden min-w-0 overflow-x-auto rounded border border-neutral-200 sm:block">
           <table className="w-full text-sm tabular-nums">
             <caption className="sr-only">{t('io.import.summaryTitle')}</caption>
             <thead className="bg-neutral-50 text-xs text-neutral-700">
               <tr>
-                <th scope="col" className="px-2 py-1.5 text-left font-medium">
+                <th scope="col" className="px-1.5 py-1.5 text-left font-medium sm:px-2">
                   {t('io.import.collection')}
                 </th>
                 {COLUMNS.map((c) => (
-                  <th key={c} scope="col" className="px-2 py-1.5 text-right font-medium">
+                  <th key={c} scope="col" className="px-1.5 py-1.5 text-right align-bottom font-medium sm:px-2">
                     {t(`import.summary.${c}`)}
                   </th>
                 ))}
@@ -92,7 +92,7 @@ export function ImportPreview({ fileName, plan, children }: { fileName: string; 
             <tbody>
               {(['library', ...COLLECTION_KEYS] as const).map((k) => (
                 <tr key={k} className="border-t border-neutral-200">
-                  <th scope="row" className="px-2 py-1.5 text-left font-normal text-neutral-900">
+                  <th scope="row" className="px-1.5 py-1.5 text-left font-normal text-neutral-900 sm:px-2">
                     {t(`io.collection.${k}`)}
                   </th>
                   {COLUMNS.map((c) => {
@@ -102,7 +102,7 @@ export function ImportPreview({ fileName, plan, children }: { fileName: string; 
                       <td
                         key={c}
                         className={
-                          strong ? 'px-2 py-1.5 text-right font-semibold text-red-700' : n ? 'px-2 py-1.5 text-right text-neutral-900' : 'px-2 py-1.5 text-right text-neutral-500'
+                          strong ? 'px-1.5 py-1.5 text-right font-semibold text-red-700 sm:px-2' : n ? 'px-1.5 py-1.5 text-right text-neutral-900 sm:px-2' : 'px-1.5 py-1.5 text-right text-neutral-500 sm:px-2'
                         }
                       >
                         {formatNumber(n)}
@@ -114,6 +114,28 @@ export function ImportPreview({ fileName, plan, children }: { fileName: string; 
             </tbody>
           </table>
         </div>
+      )}
+
+      {h && (
+        <ul className="flex flex-col divide-y divide-neutral-200 rounded border border-neutral-200 text-sm sm:hidden" aria-label={t('io.import.summaryTitle')}>
+          {(['library', ...COLLECTION_KEYS] as const).map((k) => {
+            const parts = COLUMNS.filter((c) => plan.summary[k][c] > 0)
+            return (
+              <li key={k} className="flex flex-wrap justify-between gap-x-3 px-2 py-1.5">
+                <span className="text-neutral-900">{t(`io.collection.${k}`)}</span>
+                <span className="text-right tabular-nums">
+                  {parts.length === 0 && <span className="text-neutral-600">0</span>}
+                  {parts.map((c, i) => (
+                    <span key={c} className={c === 'conflicting' ? 'font-semibold text-red-700' : 'text-neutral-800'}>
+                      {i > 0 && ', '}
+                      {formatNumber(plan.summary[k][c])} {t(`import.summary.${c}`).toLowerCase()}
+                    </span>
+                  ))}
+                </span>
+              </li>
+            )
+          })}
+        </ul>
       )}
 
       <IssueList title={t('io.import.conflicts')} issues={conflicts} tone="conflict" />
