@@ -134,7 +134,7 @@ function SubcategoryRow({ category, data }: { category: Category; data: LibraryD
   return (
     <li className="flex flex-col gap-1">
       <div className="flex flex-wrap items-end gap-2">
-        <TextField className="min-w-0 flex-1" label={t('settings.category.name')} value={name} onChange={(e) => setName(e.target.value)} />
+        <TextField className="min-w-[12rem] flex-1" label={t('settings.category.name')} value={name} onChange={(e) => setName(e.target.value)} />
         <Button size="md" disabled={name === category.name} onClick={() => run((d, ctx) => renameCategory(d, category.id, name, ctx))}>
           {t('settings.save')}
         </Button>
