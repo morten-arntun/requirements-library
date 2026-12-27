@@ -8,6 +8,7 @@ import { AppShell } from './ui/layout/AppShell'
 import { RouteView } from './ui/Router'
 import { useHashRoute } from './ui/routing'
 import { RepositoryProvider } from './ui/storage/RepositoryProvider'
+import { LibraryProvider } from './ui/storage/LibraryProvider'
 import { useRepository } from './ui/storage/RepositoryContext'
 
 /** IndexedDB working store (not a backup). */
@@ -36,7 +37,9 @@ export default function App({ repository, initialLanguage }: { repository?: Repo
   return (
     <I18nProvider initialLanguage={initialLanguage}>
       <RepositoryProvider repository={repo}>
-        <Shell />
+        <LibraryProvider>
+          <Shell />
+        </LibraryProvider>
       </RepositoryProvider>
     </I18nProvider>
   )

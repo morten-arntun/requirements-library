@@ -6,8 +6,11 @@
 import { coreEn } from './sections/core.en'
 import { importEn } from './sections/import.en'
 import { uiEn } from './sections/ui.en'
+import { requirementsEn } from './sections/requirements.en'
+import { packagesEn } from './sections/packages.en'
+import { ioEn } from './sections/io.en'
 
-export const en = { ...coreEn, ...importEn, ...uiEn } as const
+export const en = { ...coreEn, ...importEn, ...uiEn, ...requirementsEn, ...packagesEn, ...ioEn } as const
 
 export type MessageKey = keyof typeof en
 export type LanguagePack = { readonly [K in MessageKey]: string }

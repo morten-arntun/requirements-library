@@ -1,0 +1,31 @@
+import { createContext, useContext } from 'react'
+import type { LibraryData } from '../../core/models'
+import type { ValidationIssue } from '../../core/validation/schemaValidator'
+import type { ChangeSet } from '../../storage/repository'
+
+export type ApplyResult = { ok: true; data: LibraryData } | { ok: false; issues: ValidationIssue[] }
+
+export interface LibraryValue {
+  /** True until the first load has finished. */
+  loading: boolean
+  /** undefined when no library exists yet (first start). */
+  data: LibraryData | undefined
+  /**
+   * The ONLY way UI code writes library data. Applies the change in memory,
+   * runs all domain checks (validateDomain) on the result, and writes to the
+   * repository in one transaction only if there are no errors.
+   */
+  apply: (changes: ChangeSet) => Promise<ApplyResult>
+  /** Replace everything (restore after a validated import). */
+  replaceAll: (data: LibraryData) => Promise<void>
+  /** Re-read from storage. */
+  reload: () => Promise<void>
+}
+
+export const LibraryContext = createContext<LibraryValue | null>(null)
+
+export function useLibrary(): LibraryValue {
+  const v = useContext(LibraryContext)
+  if (!v) throw new Error('useLibrary must be used inside <LibraryProvider>')
+  return v
+}
