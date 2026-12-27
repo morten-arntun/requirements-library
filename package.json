@@ -14,7 +14,9 @@
     "test:watch": "vitest",
     "typecheck": "npm run generate && tsc -b",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:e2e": "playwright test",
+    "validate:files": "tsx scripts/validate-files.ts"
   },
   "dependencies": {
     "dexie": "^4.4.7",
