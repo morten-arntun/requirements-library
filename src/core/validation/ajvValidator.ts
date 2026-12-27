@@ -8,7 +8,10 @@ const NOISE = new Set(['if', 'oneOf', 'anyOf', 'allOf'])
 function toIssue(e: ErrorObject): ValidationIssue {
   const params = { ...e.params } as Record<string, unknown>
   let path = e.instancePath || ''
-  if (e.keyword === 'required') path += '/' + String(params.missingProperty)
+  if (e.keyword === 'required') {
+    path += '/' + String(params.missingProperty)
+    params.property = params.missingProperty
+  }
   if (e.keyword === 'unevaluatedProperties') path += '/' + String(params.unevaluatedProperty)
   return { path: path || '/', code: 'schema.' + e.keyword, params, severity: 'error' }
 }

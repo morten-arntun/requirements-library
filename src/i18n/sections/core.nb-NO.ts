@@ -25,4 +25,9 @@ export const coreNbNO: { readonly [K in keyof typeof coreEn]: string } = {
   'validation.schema.unevaluatedProperties': 'Ukjent felt «{unevaluatedProperty}»',
   'validation.schema.false schema': 'Feltet er ikke tillatt her',
   'validation.schema.unknown': 'Ugyldig verdi',
+  'validation.domain.historyChanged': 'En publisert eller låst versjon kan ikke endres',
+  'validation.domain.historyDeleted': 'En publisert eller låst versjon kan ikke slettes',
+  'validation.domain.codeChanged': 'Kravkoden {code} kan ikke endres',
+  'validation.domain.lifecycleChanged': 'Historikken for tilbaketrekking og reaktivering kan ikke endres',
+  'validation.domain.sequenceDecreased': 'Løpenummeret for et fagområde kan ikke reduseres',
 }

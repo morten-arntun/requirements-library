@@ -3,6 +3,7 @@ import { applyChangeSet, isEmptyChangeSet } from '../../core/changeset'
 import type { LibraryData } from '../../core/models'
 import { hasErrors } from '../../core/validation/issues'
 import { validateDomain } from '../../core/validation/validateDomain'
+import { validateImmutability } from '../../core/validation/validateImmutability'
 import type { ChangeSet } from '../../storage/repository'
 import { useRepository } from './RepositoryContext'
 import { LibraryContext, type ApplyResult, type LibraryValue } from './LibraryContext'
@@ -35,7 +36,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
         relations: [],
       }
       const next = applyChangeSet(base, changes)
-      const issues = validateDomain(next)
+      const issues = [...(data ? validateImmutability(data, next) : []), ...validateDomain(next)]
       if (hasErrors(issues)) return { ok: false, issues: issues.filter((i) => i.severity === 'error') }
       if (!isEmptyChangeSet(changes)) await repository.applyChanges(changes)
       setData(next)

@@ -24,4 +24,9 @@ export const coreEn = {
   'validation.schema.unevaluatedProperties': 'Unknown field "{unevaluatedProperty}"',
   'validation.schema.false schema': 'Field is not allowed here',
   'validation.schema.unknown': 'Invalid value',
+  'validation.domain.historyChanged': 'A published or locked version cannot be changed',
+  'validation.domain.historyDeleted': 'A published or locked version cannot be deleted',
+  'validation.domain.codeChanged': 'Requirement code {code} cannot be changed',
+  'validation.domain.lifecycleChanged': 'Withdraw/reactivate history cannot be changed',
+  'validation.domain.sequenceDecreased': 'The sequence number of a subject area cannot decrease',
 } as const
