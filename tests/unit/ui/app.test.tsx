@@ -32,7 +32,7 @@ describe('language', () => {
     render(<App repository={seeded()} />)
     expect(document.documentElement.lang).toBe('nb')
     const nav = screen.getByRole('navigation', { name: 'Hovednavigasjon' })
-    expect(within(nav).getByRole('link', { name: 'Pakker' })).toBeTruthy()
+    expect(within(nav).getByRole('link', { name: 'Kravpakker' })).toBeTruthy()
     expect(await screen.findByRole('heading', { level: 1, name: 'Bibliotek' })).toBeTruthy()
 
     await user.selectOptions(screen.getByLabelText('Språk'), 'en')

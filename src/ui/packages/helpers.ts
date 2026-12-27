@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react'
 import { issueMessageKey } from '../../core/validation/issues'
 import type { ValidationIssue } from '../../core/validation/schemaValidator'
 import type { MessageKey } from '../../i18n'
-import { checkLockedPackageVersions, type CommandResult } from '../../modules/packages'
+import type { CommandResult } from '../../modules/packages'
 import type { TranslateFn } from '../i18n/I18nContext'
 import { useLibrary } from '../storage/LibraryContext'
 
@@ -16,8 +16,8 @@ export function issueText(t: TranslateFn, issue: ValidationIssue): string {
 }
 
 /**
- * Runs a package command: shows its issues, or checks the locked-version guard
- * and writes through useLibrary().apply() (which runs all domain checks).
+ * Runs a package command: shows its issues, or writes through useLibrary().apply()
+ * (which enforces immutability of locked versions, JSON Schema and domain checks).
  * Returns the issues; an empty list means the change was saved.
  */
 export function usePackageCommand() {
@@ -26,8 +26,6 @@ export function usePackageCommand() {
     async (result: CommandResult<unknown>): Promise<ValidationIssue[]> => {
       if (!result.ok) return result.issues
       if (!data) return []
-      const guard = checkLockedPackageVersions(data, result.changes)
-      if (guard.length) return guard
       const r = await apply(result.changes)
       return r.ok ? [] : r.issues
     },

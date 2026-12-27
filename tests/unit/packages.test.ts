@@ -6,7 +6,6 @@ import {
   addableRequirements,
   addRequirementReference,
   addSection,
-  checkLockedPackageVersions,
   createNewVersionFromLocked,
   createPackage,
   draftPackageVersion,
@@ -23,12 +22,11 @@ import {
   sectionTargets,
   updateAllReferences,
   updateReference,
-  validatePackageChanges,
   currentPublishedVersion,
   type CommandResult,
 } from '../../src/modules/packages'
 import type { ChangeSet } from '../../src/storage/repository'
-import { libraryFrom } from './helpers/fixtures'
+import { changeErrors, libraryFrom } from './helpers/fixtures'
 
 const id = (n: string) => `3f0c0000-1a2b-4c3d-8e4f-000000000${n}`
 const REQ = { gen: id('008'), ac: id('00b'), ots1: id('00e'), ots2: id('012'), other: id('016'), draftOnly: id('014') }
@@ -42,10 +40,10 @@ const LATER = '2026-12-27T21:00:00Z'
 
 const large = () => libraryFrom('valid/backup-large.json')
 
-/** Apply a successful command like LibraryProvider.apply() does (plus the locked guard). */
+/** Apply a successful command like LibraryProvider.apply() does (validateChange). */
 function run<T>(data: LibraryData, r: CommandResult<T>): LibraryData {
   if (!r.ok) throw new Error('command failed: ' + JSON.stringify(r.issues))
-  expect(validatePackageChanges(data, r.changes)).toEqual([])
+  expect(changeErrors(data, r.changes)).toEqual([])
   return applyChangeSet(data, r.changes)
 }
 const codes = (r: CommandResult<unknown>) => (r.ok ? [] : r.issues.map((i) => i.code))
@@ -146,7 +144,7 @@ describe('editing drafts', () => {
     expect(codes(addRequirementReference(data, versionId, [], id('fff')))).toEqual(['pkg.error.notFound'])
     // The domain check behind apply() rejects a draft reference too
     const bad: ChangeSet = { upsert: { packageVersions: [{ ...pv(data, versionId), items: [{ kind: 'requirement', requirementVersionId: RV.acDraft }] }] } }
-    expect(validatePackageChanges(data, bad).map((i) => i.code)).toContain('domain.packageReferencesDraft')
+    expect(changeErrors(data, bad).map((i) => i.code)).toContain('domain.packageReferencesDraft')
   })
 
   it('allows a requirement version at most once (and a requirement only once)', () => {
@@ -158,7 +156,7 @@ describe('editing drafts', () => {
     const dup: ChangeSet = {
       upsert: { packageVersions: [{ ...pv(data, versionId), items: [...pv(data, versionId).items, { kind: 'requirement', requirementVersionId: RV.gen2 }] }] },
     }
-    expect(validatePackageChanges(data, dup).map((i) => i.code)).toContain('domain.duplicatePackageEntry')
+    expect(changeErrors(data, dup).map((i) => i.code)).toContain('domain.duplicatePackageEntry')
   })
 
   it('does not add withdrawn requirements, but keeps existing references valid', () => {
@@ -241,13 +239,13 @@ describe('lockPackageVersion', () => {
     const data = large()
     const locked = pv(data, TENDER_V1)
     const changed: PackageVersion = { ...locked, items: [] }
-    expect(checkLockedPackageVersions(data, { upsert: { packageVersions: [changed] } }).map((i) => i.code)).toEqual(['pkg.error.lockedImmutable'])
-    expect(validatePackageChanges(data, { upsert: { packageVersions: [{ ...locked, status: 'draft', lockedAt: undefined }] } }).map((i) => i.code)).toEqual([
-      'pkg.error.lockedImmutable',
-    ])
-    expect(validatePackageChanges(data, { delete: { packageVersions: [TENDER_V1] } }).map((i) => i.code)).toEqual(['pkg.error.lockedImmutable'])
+    const codes = (c: ChangeSet) => changeErrors(data, c).map((i) => i.code)
+    expect(codes({ upsert: { packageVersions: [changed] } })).toEqual(['domain.historyChanged'])
+    const { lockedAt: _l, ...unlocked } = locked
+    expect(codes({ upsert: { packageVersions: [{ ...unlocked, status: 'draft' }] } })).toEqual(['domain.historyChanged'])
+    expect(codes({ delete: { packageVersions: [TENDER_V1] } })).toEqual(['domain.historyDeleted'])
     // Re-saving identical content is fine
-    expect(checkLockedPackageVersions(data, { upsert: { packageVersions: [structuredClone(locked)] } })).toEqual([])
+    expect(codes({ upsert: { packageVersions: [structuredClone(locked)] } })).toEqual([])
   })
 
   it('a locked package does not change when requirements get new revisions', () => {
@@ -288,7 +286,7 @@ describe('createNewVersionFromLocked', () => {
     expect(codes(createNewVersionFromLocked(d3, id('fff'), author))).toEqual(['pkg.error.notFound'])
     // A second draft is also rejected by the domain check behind apply()
     const second: PackageVersion = { ...pv(data, TENDER_V2), id: crypto.randomUUID(), versionNumber: 3 }
-    expect(validatePackageChanges(data, { upsert: { packageVersions: [second] } }).map((i) => i.code)).toContain('domain.multipleDrafts')
+    expect(changeErrors(data, { upsert: { packageVersions: [second] } }).map((i) => i.code)).toContain('domain.multipleDrafts')
   })
 })
 

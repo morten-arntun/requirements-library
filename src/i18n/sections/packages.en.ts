@@ -2,7 +2,7 @@
 export const packagesEn = {
   'pkg.title': 'Packages',
   'pkg.intro': 'A package is a versioned, structured list of exact published requirement versions.',
-  'pkg.noLibrary': 'There is no library yet. Import a backup or set up the library in Settings first.',
+  'pkg.noLibrary': 'There is no library yet. Create one on the Library page or import a backup first.',
   'pkg.emptyTitle': 'No packages yet',
   'pkg.empty': 'Create a package to collect requirements for a tender, project or delivery.',
   'pkg.list.caption': 'Requirement packages',
@@ -115,7 +115,6 @@ export const packagesEn = {
   'pkg.errors.title': 'The change was not saved',
   'pkg.error.notFound': 'The object was not found. Reload the page and try again.',
   'pkg.error.notDraft': 'Only a draft package version can be changed.',
-  'pkg.error.lockedImmutable': 'Locked package version {versionNumber} cannot be changed.',
   'pkg.error.invalidCode': 'Use capital letters A–Z, digits and hyphens (max 32), starting with a letter or digit.',
   'pkg.error.codeTaken': 'The package code {code} is already in use.',
   'pkg.error.nameRequired': 'A name is required.',

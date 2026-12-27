@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import type { LibraryData, Requirement, RequirementVersion } from '../../core/models'
 import { formatDate } from '../../core/time'
 import {
@@ -64,7 +64,15 @@ function VersionView({ version }: { version: RequirementVersion }) {
   )
 }
 
-function DraftEditor({ requirement, draft }: { requirement: Requirement; draft: RequirementVersion }) {
+function DraftEditor({
+  requirement,
+  draft,
+  onDirtyChange,
+}: {
+  requirement: Requirement
+  draft: RequirementVersion
+  onDirtyChange?: (dirty: boolean) => void
+}) {
   const { t } = useI18n()
   const { run, issues, busy } = useOps()
   const [title, setTitle] = useState(draft.title)
@@ -75,6 +83,18 @@ function DraftEditor({ requirement, draft }: { requirement: Requirement; draft: 
 
   const dirty =
     title !== draft.title || text !== draft.text || obligation !== draft.obligation || source !== (draft.sourceReference ?? '')
+
+  // Unsaved draft edits live only in memory: ask the browser to warn before the tab is closed or reloaded.
+  useEffect(() => {
+    onDirtyChange?.(dirty)
+    if (!dirty) return
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault()
+    window.addEventListener('beforeunload', warn)
+    return () => {
+      window.removeEventListener('beforeunload', warn)
+      onDirtyChange?.(false)
+    }
+  }, [dirty, onDirtyChange])
 
   const save = async () => {
     const r = await run((d, ctx) => editDraft(d, requirement.id, { title, text, obligation, sourceReference: source }, ctx))
@@ -229,6 +249,8 @@ export function RequirementDetail({ data, requirement }: { data: LibraryData; re
   const { gate, dialog: authorDialog } = useAuthorGate(Boolean(author))
   const [dialog, setDialog] = useState<DialogName>()
   const [comparing, setComparing] = useState(false)
+  // Publishing uses the saved draft, so unsaved edits must be saved (or reverted) first.
+  const [draftDirty, setDraftDirty] = useState(false)
 
   const versions = versionsOf(data, requirement.id)
   const published = currentPublishedVersion(data, requirement.id)
@@ -279,7 +301,7 @@ export function RequirementDetail({ data, requirement }: { data: LibraryData; re
           </Button>
         )}
         {draft && (
-          <Button variant="primary" onClick={gate(() => open('publish'))}>
+          <Button variant="primary" onClick={gate(() => open('publish'))} disabled={draftDirty} aria-describedby={draftDirty ? 'publish-save-first' : undefined}>
             {t('req.action.publish')}
           </Button>
         )}
@@ -297,6 +319,11 @@ export function RequirementDetail({ data, requirement }: { data: LibraryData; re
           </Button>
         )}
       </div>
+      {draft && draftDirty && (
+        <p id="publish-save-first" className="-mt-2 mb-4 text-sm text-neutral-700">
+          {t('req.publish.saveFirst')}
+        </p>
+      )}
       {!dialog && <IssueList issues={issues} className="mb-4" />}
       {status === 'withdrawn' && (
         <p className="mb-4 rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-900">{t('req.withdrawnNotice')}</p>
@@ -307,7 +334,7 @@ export function RequirementDetail({ data, requirement }: { data: LibraryData; re
           {comparing && versions.length >= 2 && <ComparePanel versions={versions} />}
           {draft && (
             <Panel title={t('req.draft.title', { n: draft.versionNumber })}>
-              <DraftEditor key={draft.id} requirement={requirement} draft={draft} />
+              <DraftEditor key={draft.id} requirement={requirement} draft={draft} onDirtyChange={setDraftDirty} />
             </Panel>
           )}
           <Panel title={t('req.published.title')}>

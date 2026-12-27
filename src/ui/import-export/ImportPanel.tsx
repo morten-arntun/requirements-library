@@ -1,7 +1,6 @@
 import { useId, useState, type ChangeEvent } from 'react'
 import { config } from '../../config.generated'
-import { ajvValidator } from '../../core/validation/ajvValidator'
-import { planImportFile, type CollectionSummary, type ImportPlan } from '../../import-export/importJson'
+import type { CollectionSummary, ImportPlan } from '../../import-export/importJson'
 import { totals } from './issues'
 import { Button, ConfirmDialog, cx } from '../components'
 import { useI18n } from '../i18n/I18nContext'
@@ -27,7 +26,14 @@ export function ImportPanel() {
   const [backupFile, setBackupFile] = useState<string>()
   const [backupError, setBackupError] = useState<string>()
 
-  const plan = (file: File) => planImportFile(file, { validator: ajvValidator, existing: data, config })
+  // The import pipeline and the Ajv validators are loaded on demand to keep the initial bundle small.
+  const plan = async (file: File) => {
+    const [{ planImportFile }, { ajvValidator }] = await Promise.all([
+      import('../../import-export/importJson'),
+      import('../../core/validation/ajvValidator'),
+    ])
+    return planImportFile(file, { validator: ajvValidator, existing: data, config })
+  }
 
   const onFile = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]

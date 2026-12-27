@@ -12,8 +12,9 @@ export interface LibraryValue {
   data: LibraryData | undefined
   /**
    * The ONLY way UI code writes library data. Applies the change in memory,
-   * runs all domain checks (validateDomain) on the result, and writes to the
-   * repository in one transaction only if there are no errors.
+   * checks history immutability, JSON Schema and all domain rules on the result
+   * (core/validation/validateChange), and writes to the repository in one
+   * transaction only if there are no errors.
    */
   apply: (changes: ChangeSet) => Promise<ApplyResult>
   /** Replace everything (restore after a validated import). */

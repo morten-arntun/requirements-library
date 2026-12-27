@@ -2,7 +2,6 @@ import type { coreEn } from './core.en'
 
 export const coreNbNO: { readonly [K in keyof typeof coreEn]: string } = {
   'app.title': 'Kravbibliotek',
-  'app.languageLabel': 'Språk',
   'language.nb-NO': 'Norsk bokmål',
   'language.en': 'English',
   'obligation.shall': 'Skal',

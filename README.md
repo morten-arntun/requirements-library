@@ -8,6 +8,15 @@ Built with Vite, React, TypeScript, Tailwind CSS, Dexie and Ajv (precompiled val
 
 This repository is public. Never commit real requirement data (backups, exports, per-subject files) to it. Real data belongs in the private `requirements-data` repository; see [docs/data-repo-ci.md](docs/data-repo-ci.md) for how that repository validates its files against the schemas here. Test fixtures in `tests/fixtures/` contain made-up data only.
 
+## Using the App
+
+- The app opens in Norwegian (Bokmål). Switch to English with the "Språk" selector in the header; the choice is remembered in this browser and does not change your data or exports.
+- On first run, create your library on the Bibliotek (Library) page and enter your name and title under Innstillinger (Settings) (the author is free text, stored only in this browser).
+- Your data lives only in this browser's IndexedDB, on this PC and in this browser profile. Nothing is sent to a server. Clearing site data, IT policy or the browser itself can delete it, and it is not a backup.
+- Export a complete backup regularly (Import/eksport → "Eksporter komplett sikkerhetskopi"). The header shows when you last exported and warns about unexported changes. Keep backups in the private data repository or another safe place, never in this repository.
+- To restore or move to another PC, open Import/eksport and import a backup file. The app validates the file, shows a preview of what will be added or changed and asks for confirmation. A file that is invalid or conflicts with published history is rejected as a whole and nothing is changed.
+- "Eksporter for deling" (Export for sharing) can remove author names and source references; it does not count as a backup.
+
 ## Development
 
 Requires Node.js LTS.

@@ -1,0 +1,233 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { expect, test, type Page } from '@playwright/test'
+
+/**
+ * Main authoring flow in the built app (docs/acceptance.md): first run -> library ->
+ * author -> subject area -> requirement -> publish (code assigned) -> revision ->
+ * compare -> package -> lock -> export backup -> new empty browser context ->
+ * import -> export again gives a byte-identical file (except header.createdAt).
+ * No request may leave the app origin, and no CSP violation may occur.
+ */
+
+const fixture = join(import.meta.dirname, '..', 'fixtures', 'valid', 'backup-full.json')
+const normalise = (s: string) => s.replace(/("createdAt": )"[^"]*"/, '$1"<normalised>"')
+
+/** Collect foreign requests, page errors and CSP violations for a page. */
+async function watch(page: Page, appOrigin: string) {
+  const problems: string[] = []
+  page.on('request', (req) => {
+    const url = req.url()
+    if (url.startsWith('data:') || url.startsWith('blob:')) return
+    if (new URL(url).origin !== appOrigin) problems.push(`foreign request: ${url}`)
+  })
+  page.on('pageerror', (err) => problems.push(`pageerror: ${err.message}`))
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') problems.push(`console: ${msg.text()}`)
+  })
+  await page.addInitScript(() => {
+    document.addEventListener('securitypolicyviolation', (e) => {
+      console.error(`CSP violation: ${e.violatedDirective} ${e.blockedURI}`)
+    })
+  })
+  return problems
+}
+
+async function exportBackup(page: Page): Promise<string> {
+  await page.goto('./#/import-export')
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Export complete backup', exact: true }).click(),
+  ])
+  return readFileSync(await download.path(), 'utf8')
+}
+
+async function importFile(page: Page, file: string | { name: string; mimeType: string; buffer: Buffer }) {
+  await page.goto('./#/import-export')
+  await page.getByTestId('io-import-input').setInputFiles(file)
+  const preview = page.getByTestId('io-import-preview')
+  await expect(preview.getByText('The file passed all checks', { exact: false })).toBeVisible()
+  await preview.getByRole('button', { name: 'Import…' }).click()
+  await page.getByRole('dialog', { name: 'Import this file?' }).getByRole('button', { name: 'Import', exact: true }).click()
+  await expect(page.getByText(/^Imported /)).toBeVisible()
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('reqlib.language')) localStorage.setItem('reqlib.language', 'en')
+  })
+})
+
+test('author, publish, revise, compare, package, lock, export and restore in an empty browser', async ({ page, browser, baseURL }) => {
+  test.setTimeout(60_000)
+  const origin = new URL(baseURL!).origin
+  const problems = await watch(page, origin)
+
+  // First run: create the library and the local author
+  await page.goto('./#/library')
+  await expect(page.getByRole('heading', { name: 'Create your library' })).toBeVisible()
+  await page.getByLabel('Library name').fill('E2E library')
+  await page.getByLabel('Library prefix').fill('nfk')
+  await page.getByLabel('Name', { exact: true }).fill('Kari Nordmann')
+  await page.getByLabel('Title or role').fill('BMS engineer')
+  await page.getByRole('button', { name: 'Create library' }).click()
+  await expect(page.getByRole('heading', { name: 'Create your library' })).toHaveCount(0)
+
+  // Subject area in Settings
+  await page.goto('./#/settings')
+  const newArea = page.locator('form').filter({ has: page.getByRole('heading', { name: 'New subject area' }) })
+  await newArea.getByLabel('Name', { exact: true }).fill('Building automation')
+  await newArea.getByLabel('Subject prefix').fill('SD')
+  await newArea.getByRole('button', { name: 'Add subject area' }).click()
+  await expect(page.getByText('Next number: 1', { exact: false })).toBeVisible()
+
+  // New requirement (draft, no code yet)
+  await page.goto('./#/library')
+  await page.getByRole('button', { name: 'New requirement' }).first().click()
+  const newReq = page.getByRole('dialog', { name: 'New requirement' })
+  await newReq.getByLabel('Title').fill('BACnet device instance numbers')
+  await newReq.getByLabel('Requirement text').fill('Each BACnet device shall have a unique device instance number.')
+  await newReq.getByRole('button', { name: 'Create draft' }).click()
+  await expect(page).toHaveURL(/#\/requirement\//)
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Draft')
+
+  // First publication: comment is prefilled, code is assigned
+  await page.getByRole('toolbar', { name: 'Requirement actions' }).getByRole('button', { name: 'Publish revision' }).click()
+  const publish = page.getByRole('dialog', { name: 'Publish revision' })
+  await expect(publish.getByLabel('Revision comment')).toHaveValue('First publication')
+  await publish.getByRole('button', { name: 'Publish revision' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('NFK-SD-0001')
+
+  // Revision: edit the draft, save, publish with a comment
+  await page.getByRole('button', { name: 'Create revision' }).click()
+  await page.getByLabel('Requirement text').fill('Each BACnet device shall have a device instance number that is unique across the site.')
+  await page.getByRole('button', { name: 'Save draft' }).click()
+  await expect(page.getByText('Draft saved in this browser')).toBeVisible()
+  await page.getByRole('toolbar', { name: 'Requirement actions' }).getByRole('button', { name: 'Publish revision' }).click()
+  const publish2 = page.getByRole('dialog', { name: 'Publish revision' })
+  await expect(publish2.getByLabel('Revision comment')).toHaveValue('')
+  await publish2.getByRole('button', { name: 'Publish revision' }).click()
+  await expect(publish2.getByText('A comment is required')).toBeVisible()
+  await publish2.getByLabel('Revision comment').fill('Unique across the site')
+  await publish2.getByRole('button', { name: 'Publish revision' }).click()
+  await expect(publish2).toHaveCount(0)
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('NFK-SD-0001')
+
+  // Compare versions 1 and 2: word diff and both revision comments
+  await page.getByRole('button', { name: 'Compare versions' }).click()
+  const compare = page.getByRole('region', { name: 'Compare versions' }).or(page.locator('section').filter({ has: page.getByRole('heading', { name: 'Compare versions' }) }))
+  await expect(compare.locator('ins').filter({ hasText: 'across' })).toBeVisible()
+  await expect(compare.getByText('First publication', { exact: true })).toBeVisible()
+  await expect(compare.getByText('Unique across the site', { exact: true })).toBeVisible()
+
+  // Package: create, add the requirement, lock (empty lock would be rejected)
+  await page.goto('./#/packages')
+  await page.getByRole('button', { name: 'New package' }).first().click()
+  const createPkg = page.getByRole('dialog', { name: 'New requirement package' })
+  await createPkg.getByLabel('Package code').fill('TENDER-2027')
+  await createPkg.getByLabel('Name').fill('Tender 2027')
+  await createPkg.getByRole('button', { name: 'Create package' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Tender 2027')
+  await page.getByRole('button', { name: '+ Add requirement' }).click()
+  const picker = page.getByRole('dialog', { name: 'Add requirement' })
+  await picker.getByRole('button', { name: 'Add NFK-SD-0001' }).click()
+  await expect(picker.getByText('NFK-SD-0001 was added.')).toBeVisible()
+  await picker.getByRole('button', { name: 'Close' }).last().click()
+  await page.getByRole('button', { name: 'Lock package version' }).click()
+  const lock = page.getByRole('dialog', { name: 'Lock package version 1' })
+  await lock.getByLabel('Revision comment').fill('Issued for tender')
+  await lock.getByRole('button', { name: 'Lock version' }).click()
+  await expect(page.getByText('This package version is locked and can never be changed.')).toBeVisible()
+
+  // Export the complete backup
+  const backup = await exportBackup(page)
+  const doc = JSON.parse(backup)
+  expect(doc.header.fileType).toBe('backup')
+  expect(doc.requirements.map((r: { code: string }) => r.code)).toEqual(['NFK-SD-0001'])
+  expect(doc.requirementVersions.map((v: { revisionComment: string }) => v.revisionComment)).toEqual(['First publication', 'Unique across the site'])
+  expect(doc.packageVersions[0]).toMatchObject({ status: 'locked', revisionComment: 'Issued for tender' })
+  expect(problems).toEqual([])
+
+  // Restore in a new, empty browser context (like cleared site data)
+  const fresh = await browser.newContext()
+  const page2 = await fresh.newPage()
+  await page2.addInitScript(() => localStorage.setItem('reqlib.language', 'en'))
+  const problems2 = await watch(page2, origin)
+  await page2.goto('./#/library')
+  await expect(page2.getByRole('heading', { name: 'Create your library' })).toBeVisible()
+  await importFile(page2, { name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(backup) })
+  await page2.reload()
+  await page2.goto('./#/library')
+  await expect(page2.getByRole('link', { name: /NFK-SD-0001/ }).first()).toBeVisible()
+  const again = await exportBackup(page2)
+  expect(normalise(again)).toBe(normalise(backup))
+  expect(problems2).toEqual([])
+  await fresh.close()
+})
+
+test('a restored backup shows its requirements after reload and opens a requirement', async ({ page, baseURL }) => {
+  const problems = await watch(page, new URL(baseURL!).origin)
+  await importFile(page, fixture)
+  await page.reload()
+  await page.goto('./#/library')
+  const link = page.getByRole('link', { name: /NFK-SD-0001/ }).first()
+  await expect(link).toBeVisible()
+  await link.click()
+  await expect(page).toHaveURL(/#\/requirement\//)
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('NFK-SD-0001')
+  await expect(page.getByRole('heading', { name: 'History' })).toBeVisible()
+  expect(problems).toEqual([])
+})
+
+test('the language choice survives a reload and does not change library data', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem('started')) {
+      sessionStorage.setItem('started', '1')
+      localStorage.removeItem('reqlib.language')
+    }
+  })
+  await page.goto('./#/library')
+  // Default UI language is Norwegian Bokmål
+  await expect(page.locator('html')).toHaveAttribute('lang', 'nb')
+  await expect(page.getByRole('navigation', { name: 'Hovednavigasjon' })).toBeVisible()
+  await page.getByLabel('Språk').selectOption('en')
+  await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeVisible()
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+
+  // Library data and exports do not depend on the language
+  await importFile(page, fixture)
+  const en = await exportBackup(page)
+  await page.getByLabel('Language').selectOption('nb-NO')
+  await page.reload()
+  await expect(page.getByRole('navigation', { name: 'Hovednavigasjon' })).toBeVisible()
+  await expect(page.getByTestId('io-current-library')).toContainText('Example OT requirements library')
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Eksporter komplett sikkerhetskopi', exact: true }).click(),
+  ])
+  const nb = readFileSync(await download.path(), 'utf8')
+  expect(normalise(nb)).toBe(normalise(en))
+  expect(normalise(en)).toBe(normalise(readFileSync(fixture, 'utf8')))
+})
+
+test('imported text is shown as plain text, never as HTML', async ({ page, baseURL }) => {
+  const problems = await watch(page, new URL(baseURL!).origin)
+  const doc = JSON.parse(readFileSync(fixture, 'utf8'))
+  const v = doc.requirementVersions.find((x: { status: string }) => x.status === 'published')
+  const req = doc.requirements.find((r: { id: string }) => r.id === v.requirementId)
+  v.title = '<img src=x onerror="window.__xss=1">Title'
+  v.text = '<script>window.__xss=1</script>\n<b>bold</b>'
+  v.sourceReference = 'javascript:window.__xss=1'
+  await page.addInitScript(() => window.addEventListener('dialog', () => ((window as unknown as { __xss: number }).__xss = 1)))
+  await importFile(page, { name: 'xss.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(doc, null, 2) + '\n') })
+  await page.goto(`./#/requirement/${req.id}`)
+  const main = page.getByRole('main')
+  await expect(main.getByText('<script>window.__xss=1</script>', { exact: false })).toBeVisible()
+  await expect(main.getByRole('heading', { level: 1 })).toContainText('<img src=x')
+  await expect(main.locator('img, script, b')).toHaveCount(0)
+  await expect(main.getByText('javascript:window.__xss=1')).toHaveJSProperty('tagName', 'SPAN')
+  expect(await page.evaluate(() => (window as unknown as { __xss?: number }).__xss)).toBeUndefined()
+  expect(problems).toEqual([])
+})

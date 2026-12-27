@@ -60,6 +60,7 @@ export const requirementsNbNO: { readonly [K in keyof typeof requirementsEn]: st
   'req.notFound.text': 'Det finnes ikke noe krav med ID {id} i dette biblioteket.',
 
   'req.draft.title': 'Utkast (versjon {n})',
+  'req.publish.saveFirst': 'Lagre utkastet før du publiserer.',
   'req.draft.unsaved': 'Ulagrede endringer',
   'req.draft.saved': 'Utkastet er lagret i denne nettleseren',
   'req.draft.lastChange': 'Sist endret {date}',
@@ -127,10 +128,6 @@ export const requirementsNbNO: { readonly [K in keyof typeof requirementsEn]: st
   'req.error.categoryHasChildren': 'Slett underkategoriene først',
   'req.error.categoryInUse': 'Kategorien brukes av krav',
   'req.error.subjectAreaHasCodes': 'Fagområdet har tildelte kravkoder og kan ikke slettes',
-  'req.error.publishedImmutable': 'Publiserte versjoner kan ikke endres eller slettes',
-  'req.error.codeImmutable': 'En kravkode endres aldri',
-  'req.error.lifecycleImmutable': 'Historikken for tilbaketrekking og reaktivering kan ikke endres',
-  'req.error.sequenceDecreased': 'Neste løpenummer kan aldri bli lavere',
   'req.error.noLibrary': 'Opprett et bibliotek først',
 
   'settings.save': 'Lagre',

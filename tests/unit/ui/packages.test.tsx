@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen, within } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { Language, LibraryData, RequirementVersion } from '../../../src/core/models'
@@ -257,5 +257,20 @@ describe('packages view', () => {
     await user.click(screen.getByRole('button', { name: 'Oppdater alle' }))
     expect(within(dialog()).getByRole('heading', { name: 'Er du sikker?' })).toBeTruthy()
     expect(within(dialog()).getByText('1 referanse blir endret til nyeste publiserte kravversjon.')).toBeTruthy()
+  })
+})
+
+describe('LibraryProvider.apply()', () => {
+  it('rejects a change to a locked package version and writes nothing', async () => {
+    const repo = setup()
+    await waitFor(() => expect(lib.data).toBeDefined())
+    const locked = lib.data!.packageVersions.find((v) => v.status === 'locked')!
+    const before = await repo.load()
+    let result: Awaited<ReturnType<LibraryValue['apply']>> | undefined
+    await act(async () => {
+      result = await lib.apply({ upsert: { packageVersions: [{ ...locked, items: [] }] } })
+    })
+    expect(result).toMatchObject({ ok: false, issues: [expect.objectContaining({ code: 'domain.historyChanged' })] })
+    expect(await repo.load()).toEqual(before)
   })
 })
