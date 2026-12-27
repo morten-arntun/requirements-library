@@ -1,0 +1,12 @@
+import type { AppConfig, LibraryData } from '../models'
+import type { ValidationIssue } from './schemaValidator'
+import { validateHistory, validateLimits } from './validateHistory'
+import { validateReferences } from './validateReferences'
+
+/**
+ * All domain checks beyond JSON Schema. Use for imports and before saving
+ * app changes (publish, lock, ...). Returns errors and warnings.
+ */
+export function validateDomain(data: LibraryData, cfg?: AppConfig): ValidationIssue[] {
+  return [...validateReferences(data), ...validateHistory(data), ...validateLimits(data, cfg)]
+}
