@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { Language } from './core/models'
 import { MemoryRepository } from './storage/memoryRepository'
 import type { Repository } from './storage/repository'
+import { createIndexedDbRepository } from './storage/indexeddb'
 import { I18nProvider } from './ui/i18n/I18nProvider'
 import { AppShell } from './ui/layout/AppShell'
 import { RouteView } from './ui/Router'
@@ -9,7 +10,7 @@ import { useHashRoute } from './ui/routing'
 import { RepositoryProvider } from './ui/storage/RepositoryProvider'
 import { useRepository } from './ui/storage/RepositoryContext'
 
-/** Swap for the IndexedDB adapter when it is merged. */
+/** IndexedDB working store (not a backup). */
 function createRepository(): Repository {
   // Dev-only: ?demo=unexported shows the unexported-changes state (removed from production builds).
   if (import.meta.env.DEV && new URLSearchParams(window.location.search).get('demo') === 'unexported') {
@@ -17,7 +18,7 @@ function createRepository(): Repository {
       initialStatus: { lastSavedAt: '2026-12-27T19:08:00Z', lastExportedAt: '2026-12-20T08:00:00Z', changedSinceExport: true },
     })
   }
-  return new MemoryRepository()
+  return createIndexedDbRepository()
 }
 
 function Shell() {
