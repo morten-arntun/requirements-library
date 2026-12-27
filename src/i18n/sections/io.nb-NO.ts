@@ -1,4 +1,88 @@
 import type { ioEn } from './io.en'
 
 export const ioNbNO: { readonly [K in keyof typeof ioEn]: string } = {
+  'io.library.none': 'Det finnes ikke noe bibliotek i denne nettleseren ennå. Importer en komplett sikkerhetskopi for å gjenopprette.',
+  'io.library.current': 'Bibliotek i denne nettleseren: {name} ({prefix}), {requirements} krav, {packages} pakker.',
+
+  'io.export.backupHelp':
+    'Bare eksporterte filer er sikkerhetskopier. Lagringen i nettleseren er en arbeidskopi og kan gå tapt. Eksporter en komplett sikkerhetskopi jevnlig, og lagre filen på et trygt sted.',
+  'io.export.backupButton': 'Eksporter komplett sikkerhetskopi',
+  'io.export.backupDone': 'Sikkerhetskopien er lagret som {file}.',
+  'io.export.noLibrary': 'Det er ingenting å eksportere ennå.',
+  'io.export.failed': 'Eksporten mislyktes: {message}',
+  'io.export.sharingHelp':
+    'En fil for deling med andre. Du kan fjerne forfatternavn og kildehenvisninger, for eksempel interne lenker.',
+  'io.export.sharingOptions': 'Valg',
+  'io.export.sharingNotBackup': 'En delingsfil er ikke en sikkerhetskopi og oppdaterer ikke «Sist eksportert».',
+  'io.export.sharingButton': 'Eksporter for deling',
+  'io.export.sharingDone': 'Delingsfilen er lagret som {file}. Dette er ikke en sikkerhetskopi.',
+
+  'io.persist.title': 'Behold data i denne nettleseren',
+  'io.persist.help':
+    'Be nettleseren om ikke å slette biblioteket når det blir lite diskplass. Det reduserer risikoen for å miste data, men det er ikke en sikkerhetskopi.',
+  'io.persist.state': 'Nåværende status',
+  'io.persist.stateOn': 'Nettleseren beholder dataene',
+  'io.persist.stateOff': 'Nettleseren kan slette data når det blir lite plass',
+  'io.persist.stateUnknown': 'Ukjent (støttes ikke av denne nettleseren)',
+  'io.persist.button': 'Be nettleseren beholde data',
+  'io.persist.result.granted': 'Nettleseren beholder dataene. Fortsett likevel å eksportere sikkerhetskopier.',
+  'io.persist.result.denied': 'Nettleseren sa nei. Data kan bli slettet når det blir lite plass. Eksporter sikkerhetskopier jevnlig.',
+  'io.persist.result.unsupported': 'Denne nettleseren støtter ikke forespørselen. Eksporter sikkerhetskopier jevnlig.',
+
+  'io.import.help':
+    'Gjenopprett fra en komplett JSON-sikkerhetskopi (maks {maxMB} MB). Filen kontrolleres først, og du får se en forhåndsvisning. Ingenting endres før du bekrefter.',
+  'io.import.chooseFile': 'Velg JSON-fil …',
+  'io.import.reading': 'Kontrollerer {file} …',
+  'io.import.previewTitle': 'Forhåndsvisning av import',
+  'io.import.okNotice': 'Filen besto alle kontroller. Se gjennom sammendraget og advarslene, og importer deretter.',
+  'io.import.errorsCancel': 'Filen inneholder feil. Rett filen og prøv igjen.',
+  'io.import.headerTitle': 'Filinformasjon',
+  'io.import.summaryTitle': 'Endringer per samling',
+  'io.import.collection': 'Samling',
+  'io.import.conflicts': 'Konflikter',
+  'io.import.errors': 'Feil',
+  'io.import.warnings': 'Advarsler',
+  'io.import.replaceNotice':
+    'Importen oppdaterer biblioteket i denne nettleseren. Objekter som bare finnes i ditt bibliotek, beholdes. Eksporter en komplett sikkerhetskopi først, slik at du kan gå tilbake.',
+  'io.import.exportFirst': 'Eksporter komplett sikkerhetskopi først',
+  'io.import.importButton': 'Importer …',
+  'io.import.closePreview': 'Lukk forhåndsvisning',
+  'io.import.confirmTitle': 'Vil du importere denne filen?',
+  'io.import.confirmButton': 'Importer',
+  'io.import.confirmCounts': '{new} nye, {changed} endrede og {identical} identiske objekter.',
+  'io.import.confirmExisting': 'Biblioteket i denne nettleseren blir oppdatert. {kept} objekter som bare finnes lokalt, beholdes.',
+  'io.import.confirmEmpty': 'Biblioteket blir opprettet i denne nettleseren.',
+  'io.import.confirmNoBackup': 'Du har ikke eksportert en sikkerhetskopi av det nåværende biblioteket.',
+  'io.import.done': '{file} er importert.',
+  'io.import.doneCounts': '{new} nye, {changed} endret, {identical} identiske, {kept} beholdt.',
+  'io.import.doneBackupHint': 'Dataene er nå bare lagret i denne nettleseren. Ta vare på den importerte filen, eller eksporter en ny sikkerhetskopi.',
+  'io.import.failed': 'Kunne ikke importere {file}.',
+
+  'io.issue.path': 'Plassering',
+  'io.issue.firstPath': 'Første forekomst:',
+  'io.issue.more': '{count} til vises ikke.',
+  'io.issue.unknown': 'Valideringsproblem ({code})',
+
+  'io.header.fileType': 'Filtype',
+  'io.header.title': 'Tittel',
+  'io.header.createdAt': 'Opprettet',
+  'io.header.generator': 'Laget av',
+  'io.header.redacted': 'Sladdet',
+  'io.header.comment': 'Kommentar',
+  'io.redactedField.author': 'Forfatternavn',
+  'io.redactedField.sourceReference': 'Kildehenvisninger',
+
+  'io.fileType.backup': 'Komplett sikkerhetskopi',
+  'io.fileType.sharing': 'Delingsfil',
+  'io.fileType.subject': 'Fagområdefil',
+  'io.fileType.package': 'Pakkefil',
+  'io.fileType.manifest': 'Manifest',
+
+  'io.collection.library': 'Bibliotek',
+  'io.collection.categories': 'Kategorier',
+  'io.collection.requirements': 'Krav',
+  'io.collection.requirementVersions': 'Kravversjoner',
+  'io.collection.packages': 'Pakker',
+  'io.collection.packageVersions': 'Pakkeversjoner',
+  'io.collection.relations': 'Relasjoner',
 }
