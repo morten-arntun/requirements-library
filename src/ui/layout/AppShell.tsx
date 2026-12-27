@@ -17,6 +17,9 @@ const NAV_LABEL: Record<ViewName, MessageKey> = {
 
 const MAIN_ID = 'main-content'
 
+/** Requirements are opened from the library; the route stays but is not a nav entry. */
+const HIDDEN_FROM_NAV = new Set<ViewName>(['requirement'])
+
 export function AppShell({ route, status, children }: { route: Route; status: StorageStatus | undefined; children: ReactNode }) {
   const { t, language, setLanguage } = useI18n()
 
@@ -70,8 +73,8 @@ export function AppShell({ route, status, children }: { route: Route; status: St
       <div className="mx-auto flex w-full max-w-screen-2xl flex-1 flex-col md:flex-row">
         <nav aria-label={t('nav.main')} className="border-b border-neutral-300 bg-white md:w-52 md:shrink-0 md:border-r md:border-b-0 md:bg-transparent">
           <ul className="flex flex-wrap gap-1 px-2 py-1.5 md:flex-col md:flex-nowrap md:px-2 md:py-3">
-            {NAV_VIEWS.map((view) => {
-              const active = route.view === view
+            {NAV_VIEWS.filter((view) => !HIDDEN_FROM_NAV.has(view)).map((view) => {
+              const active = route.view === view || (view === 'library' && route.view === 'requirement')
               return (
                 <li key={view} className="shrink-0">
                   <a

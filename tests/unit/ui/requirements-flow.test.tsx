@@ -1,0 +1,242 @@
+// @vitest-environment jsdom
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import App from '../../../src/App'
+import type { LibraryData } from '../../../src/core/models'
+import { MemoryRepository } from '../../../src/storage/memoryRepository'
+import { setAuthor } from '../../../src/ui/settings/author'
+
+beforeEach(() => {
+  localStorage.clear()
+  window.location.hash = ''
+})
+afterEach(cleanup)
+
+async function goTo(hash: string) {
+  await act(async () => {
+    window.location.hash = hash
+    window.dispatchEvent(new HashChangeEvent('hashchange'))
+  })
+}
+
+const dialog = () => screen.getByRole('dialog')
+const h1 = () => screen.getByRole('heading', { level: 1 })
+
+async function createLibraryAndArea(user: ReturnType<typeof userEvent.setup>) {
+  await screen.findByRole('heading', { level: 1, name: 'Create your library' })
+  await user.type(screen.getByLabelText('Library name'), 'OT library')
+  await user.type(screen.getByLabelText(/^Library prefix/), 'nfk')
+  await user.type(screen.getByLabelText('Name'), 'Kari Nordmann')
+  await user.type(screen.getByLabelText('Title or role'), 'BMS engineer')
+  await user.click(screen.getByRole('button', { name: 'Create library' }))
+  await screen.findByRole('heading', { level: 1, name: 'Library' })
+  expect(screen.getByText('OT library (NFK)')).toBeTruthy()
+
+  await goTo('#/settings')
+  const form = screen.getByRole('heading', { name: 'New subject area' }).closest('form')!
+  await user.type(within(form).getByLabelText('Name'), 'Building automation')
+  await user.type(within(form).getByLabelText(/^Subject prefix/), 'sd')
+  await user.click(within(form).getByRole('button', { name: 'Add subject area' }))
+  await screen.findByDisplayValue('Building automation')
+  await goTo('#/library')
+}
+
+async function newRequirement(user: ReturnType<typeof userEvent.setup>, title: string, text: string) {
+  await user.click(screen.getByRole('button', { name: 'New requirement' }))
+  await user.type(within(dialog()).getByLabelText('Title'), title)
+  await user.type(within(dialog()).getByLabelText('Requirement text'), text)
+  await user.click(within(dialog()).getByRole('button', { name: 'Create draft' }))
+  await waitFor(() => expect(window.location.hash).toMatch(/^#\/requirement\//))
+  await act(async () => window.dispatchEvent(new HashChangeEvent('hashchange')))
+  await screen.findByRole('heading', { name: /Draft \(version 1\)/ })
+}
+
+async function publishWith(user: ReturnType<typeof userEvent.setup>, comment?: string) {
+  await user.click(within(screen.getByRole('toolbar')).getByRole('button', { name: 'Publish revision' }))
+  const box = within(dialog()).getByLabelText('Revision comment')
+  if (comment !== undefined) {
+    await user.clear(box)
+    if (comment) await user.type(box, comment)
+  }
+  await user.click(within(dialog()).getByRole('button', { name: 'Publish revision' }))
+}
+
+describe('requirements flow', () => {
+  it('create library → requirement → publish → revision → publish → compare', async () => {
+    const user = userEvent.setup()
+    const repo = new MemoryRepository()
+    render(<App repository={repo} initialLanguage="en" />)
+    await createLibraryAndArea(user)
+
+    await newRequirement(user, 'BACnet device instance numbers', 'Each device shall have a unique instance number.')
+    expect(h1().textContent).toContain('Draft')
+
+    // Empty comment is rejected in the dialog.
+    await publishWith(user, '')
+    expect(within(dialog()).getByRole('alert').textContent).toContain('A comment is required')
+    await user.type(within(dialog()).getByLabelText('Revision comment'), 'First publication')
+    await user.click(within(dialog()).getByRole('button', { name: 'Publish revision' }))
+    await waitFor(() => expect(h1().textContent).toContain('NFK-SD-0001'))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.getByText('Published versions cannot be changed. Create a revision to make changes.')).toBeTruthy()
+
+    await user.click(screen.getByRole('button', { name: 'Create revision' }))
+    await screen.findByRole('heading', { name: 'Draft (version 2)' })
+    const text = screen.getByLabelText('Requirement text')
+    await user.clear(text)
+    await user.type(text, 'Each device shall have a site-wide unique instance number.')
+    await user.click(screen.getByRole('button', { name: 'Save draft' }))
+    await screen.findByText('Draft saved in this browser')
+
+    await publishWith(user, 'Clarified scope')
+    await waitFor(() => expect(screen.queryByRole('heading', { name: /Draft \(version/ })).toBeNull())
+    expect(h1().textContent).toContain('NFK-SD-0001')
+
+    await user.click(screen.getByRole('button', { name: 'Compare versions' }))
+    const compare = screen.getByRole('heading', { name: 'Compare versions', level: 2 }).closest('section')!
+    const diff = within(compare).getByLabelText('Requirement text')
+    expect(diff.querySelector('ins')?.textContent).toContain('site-wide')
+    expect(within(compare).getByText('First publication')).toBeTruthy()
+    expect(within(compare).getByText('Clarified scope')).toBeTruthy()
+
+    // History shows both versions with dates.
+    const history = screen.getByRole('heading', { name: 'History' }).closest('section')!
+    expect(within(history).getByText('Version 1')).toBeTruthy()
+    expect(within(history).getByText('Version 2')).toBeTruthy()
+    expect(within(history).getAllByText(/^\d{4}-\d{2}-\d{2}$/).length).toBeGreaterThanOrEqual(2)
+
+    const stored = (await repo.load()) as LibraryData
+    expect(stored.requirements[0].code).toBe('NFK-SD-0001')
+    expect(stored.requirementVersions.map((v) => v.status)).toEqual(['published', 'published'])
+    expect(stored.categories[0].nextSequenceNumber).toBe(2)
+
+    // The library list shows the code and status.
+    await goTo('#/library')
+    const list = await screen.findByRole('list', { name: 'Requirements' })
+    expect(within(list).getByText('NFK-SD-0001')).toBeTruthy()
+    expect(within(list).getByText('Published')).toBeTruthy()
+  })
+
+  it('withdraws and reactivates with mandatory comments', async () => {
+    const user = userEvent.setup()
+    render(<App repository={new MemoryRepository()} initialLanguage="en" />)
+    await createLibraryAndArea(user)
+    await newRequirement(user, 'Time sync', 'All controllers shall use NTP.')
+    await publishWith(user)
+    await waitFor(() => expect(h1().textContent).toContain('NFK-SD-0001'))
+
+    await user.click(screen.getByRole('button', { name: 'Withdraw' }))
+    await user.click(within(dialog()).getByRole('button', { name: 'Withdraw' }))
+    expect(within(dialog()).getByRole('alert').textContent).toContain('A comment is required')
+    await user.type(within(dialog()).getByLabelText('Comment'), 'Covered by the network standard')
+    await user.click(within(dialog()).getByRole('button', { name: 'Withdraw' }))
+    await screen.findByText(/This requirement is withdrawn/)
+    expect(screen.queryByRole('button', { name: 'Create revision' })).toBeNull()
+
+    await user.click(screen.getByRole('button', { name: 'Reactivate' }))
+    await user.type(within(dialog()).getByLabelText('Comment'), 'Still needed')
+    await user.click(within(dialog()).getByRole('button', { name: 'Reactivate' }))
+    await waitFor(() => expect(screen.queryByText(/This requirement is withdrawn/)).toBeNull())
+    const history = screen.getByRole('heading', { name: 'History' }).closest('section')!
+    expect(within(history).getByText('Covered by the network standard')).toBeTruthy()
+    expect(within(history).getByText('Still needed')).toBeTruthy()
+    expect(within(history).getByText('Reactivated')).toBeTruthy()
+  })
+
+  it('deletes an unpublished requirement and never reuses its number', async () => {
+    const user = userEvent.setup()
+    const repo = new MemoryRepository()
+    render(<App repository={repo} initialLanguage="en" />)
+    await createLibraryAndArea(user)
+    await newRequirement(user, 'First', 'Text one.')
+    await publishWith(user)
+    await waitFor(() => expect(h1().textContent).toContain('NFK-SD-0001'))
+    await goTo('#/library')
+    await newRequirement(user, 'Second', 'Text two.')
+    await user.click(screen.getByRole('button', { name: 'Delete unpublished requirement' }))
+    await user.click(within(dialog()).getByRole('button', { name: 'Delete unpublished requirement' }))
+    await waitFor(() => expect(window.location.hash).toBe('#/library'))
+    await act(async () => window.dispatchEvent(new HashChangeEvent('hashchange')))
+    await newRequirement(user, 'Third', 'Text three.')
+    await publishWith(user)
+    await waitFor(() => expect(h1().textContent).toContain('NFK-SD-0002'))
+    const stored = (await repo.load()) as LibraryData
+    expect(stored.requirements.map((r) => r.code).sort()).toEqual(['NFK-SD-0001', 'NFK-SD-0002'])
+  })
+
+  it('asks for an author before creating a requirement', async () => {
+    const user = userEvent.setup()
+    render(<App repository={new MemoryRepository()} initialLanguage="en" />)
+    await screen.findByRole('heading', { level: 1, name: 'Create your library' })
+    await user.type(screen.getByLabelText('Library name'), 'Lib')
+    await user.type(screen.getByLabelText(/^Library prefix/), 'AB')
+    await user.click(screen.getByRole('button', { name: 'Create library' }))
+    await screen.findByRole('heading', { level: 1, name: 'Library' })
+    expect(screen.getByText(/Set your name or title in Settings/)).toBeTruthy()
+    await goTo('#/settings')
+    const form = screen.getByRole('heading', { name: 'New subject area' }).closest('form')!
+    await user.type(within(form).getByLabelText('Name'), 'Area')
+    await user.type(within(form).getByLabelText(/^Subject prefix/), 'AR')
+    await user.click(within(form).getByRole('button', { name: 'Add subject area' }))
+    await screen.findByDisplayValue('Area')
+    await goTo('#/library')
+    await user.click(screen.getByRole('button', { name: 'New requirement' }))
+    expect(within(dialog()).getByRole('heading', { name: 'Author required' })).toBeTruthy()
+    expect(within(dialog()).getByRole('link', { name: 'Go to Settings' }).getAttribute('href')).toBe('#/settings')
+  })
+
+  it('shows source references as text and only links http(s) URLs', async () => {
+    setAuthor({ name: 'Kari' })
+    const user = userEvent.setup()
+    render(<App repository={new MemoryRepository()} initialLanguage="en" />)
+    await createLibraryAndArea(user)
+    await newRequirement(user, 'Ref', 'Text.')
+    const src = screen.getByLabelText(/^Source reference/)
+    await user.type(src, 'javascript:alert(1)')
+    await user.click(screen.getByRole('button', { name: 'Save draft' }))
+    await publishWith(user)
+    await waitFor(() => expect(h1().textContent).toContain('NFK-SD-0001'))
+    expect(screen.getByText('javascript:alert(1)').tagName).toBe('SPAN')
+
+    await user.click(screen.getByRole('button', { name: 'Create revision' }))
+    const src2 = await screen.findByLabelText(/^Source reference/)
+    await user.clear(src2)
+    await user.type(src2, 'https://example.org/spec')
+    await user.click(screen.getByRole('button', { name: 'Save draft' }))
+    await publishWith(user, 'Link')
+    const link = await screen.findByRole('link', { name: 'https://example.org/spec' })
+    expect(link.getAttribute('rel')).toBe('noopener noreferrer')
+  })
+
+  it('confirms a library prefix change and keeps existing codes', async () => {
+    const user = userEvent.setup()
+    const repo = new MemoryRepository()
+    render(<App repository={repo} initialLanguage="en" />)
+    await createLibraryAndArea(user)
+    await newRequirement(user, 'A', 'Text.')
+    await publishWith(user)
+    await waitFor(() => expect(h1().textContent).toContain('NFK-SD-0001'))
+    await goTo('#/settings')
+    const prefix = screen.getByLabelText(/^Library prefix/)
+    await user.clear(prefix)
+    await user.type(prefix, 'OTL')
+    await user.click(screen.getAllByRole('button', { name: 'Save' })[0])
+    expect(within(dialog()).getByText(/Existing codes never change/)).toBeTruthy()
+    await user.click(within(dialog()).getByRole('button', { name: 'Change prefix' }))
+    await waitFor(async () => expect(((await repo.load()) as LibraryData).library.prefix).toBe('OTL'))
+    expect(((await repo.load()) as LibraryData).requirements[0].code).toBe('NFK-SD-0001')
+  })
+
+  it('works in Norwegian', async () => {
+    setAuthor({ name: 'Kari' })
+    const user = userEvent.setup()
+    render(<App repository={new MemoryRepository()} />)
+    await screen.findByRole('heading', { level: 1, name: 'Opprett kravbiblioteket' })
+    await user.type(screen.getByLabelText('Navn på biblioteket'), 'Bibliotek')
+    await user.type(screen.getByLabelText(/^Bibliotekprefiks/), 'NFK')
+    await user.click(screen.getByRole('button', { name: 'Opprett bibliotek' }))
+    await screen.findByRole('heading', { level: 1, name: 'Bibliotek' })
+    expect(screen.getByRole('button', { name: 'Nytt krav' })).toBeTruthy()
+  })
+})

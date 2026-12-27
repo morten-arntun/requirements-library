@@ -1,19 +1,12 @@
-import { EmptyState, PageHeader, Panel } from '../components'
+import { FirstRun } from '../requirements/FirstRun'
+import { LibraryOverview } from '../requirements/LibraryOverview'
 import { useI18n } from '../i18n/I18nContext'
+import { useLibrary } from '../storage/LibraryContext'
 
 export function LibraryView() {
   const { t } = useI18n()
-  return (
-    <>
-      <PageHeader title={t('ui.library.title')} intro={t('ui.library.intro')} />
-      <div className="grid gap-4 md:grid-cols-[minmax(12rem,16rem)_1fr]">
-        <Panel title={t('ui.library.subjectAreas')}>
-          <EmptyState description={t('ui.library.subjectAreasEmpty')} />
-        </Panel>
-        <Panel title={t('ui.library.requirements')}>
-          <EmptyState title={t('ui.library.requirementsEmptyTitle')} description={t('ui.library.requirementsEmpty')} />
-        </Panel>
-      </div>
-    </>
-  )
+  const { loading, data } = useLibrary()
+  if (loading) return <p className="text-sm text-neutral-700">{t('ui.loading')}</p>
+  if (!data) return <FirstRun />
+  return <LibraryOverview data={data} />
 }
