@@ -1,0 +1,64 @@
+import { useState, type FormEvent } from 'react'
+import { createLibrary } from '../../modules/requirements'
+import { Button, PageHeader, Panel, TextField } from '../components'
+import { useI18n } from '../i18n/I18nContext'
+import { useAuthor } from '../settings/author'
+import { IssueList } from './parts'
+import { useOps } from './useOps'
+
+/** First start: create the library and set the local author identity. */
+export function FirstRun() {
+  const { t } = useI18n()
+  const { run, issues } = useOps()
+  const [author, setAuthor] = useAuthor()
+  const [name, setName] = useState('')
+  const [prefix, setPrefix] = useState('')
+  const [authorName, setAuthorName] = useState(author?.name ?? '')
+  const [authorTitle, setAuthorTitle] = useState(author?.title ?? '')
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault()
+    const ok = await run((_d, ctx) => createLibrary({ name, prefix: prefix.trim().toUpperCase() }, ctx))
+    if (ok && (authorName.trim() || authorTitle.trim())) setAuthor({ name: authorName.trim(), title: authorTitle.trim() })
+  }
+
+  return (
+    <>
+      <PageHeader title={t('req.firstRun.title')} intro={t('req.firstRun.intro')} />
+      <form onSubmit={submit} className="flex max-w-2xl flex-col gap-4" noValidate>
+        <Panel title={t('settings.library.title')}>
+          <div className="grid gap-3 sm:grid-cols-[1fr_12rem]">
+            <TextField label={t('settings.library.name')} value={name} onChange={(e) => setName(e.target.value)} required autoComplete="off" />
+            <TextField
+              label={t('settings.library.prefix')}
+              hint={t('settings.library.prefixHint')}
+              value={prefix}
+              onChange={(e) => setPrefix(e.target.value.toUpperCase())}
+              required
+              maxLength={10}
+              autoComplete="off"
+            />
+          </div>
+        </Panel>
+        <Panel title={t('settings.author.title')}>
+          <p className="mb-3 text-sm text-neutral-700">{t('settings.author.intro')}</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <TextField label={t('settings.author.name')} value={authorName} onChange={(e) => setAuthorName(e.target.value)} autoComplete="name" />
+            <TextField
+              label={t('settings.author.role')}
+              value={authorTitle}
+              onChange={(e) => setAuthorTitle(e.target.value)}
+              autoComplete="organization-title"
+            />
+          </div>
+        </Panel>
+        <IssueList issues={issues} />
+        <div>
+          <Button type="submit" variant="primary">
+            {t('req.firstRun.create')}
+          </Button>
+        </div>
+      </form>
+    </>
+  )
+}

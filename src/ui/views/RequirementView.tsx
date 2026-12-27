@@ -1,25 +1,27 @@
 import { EmptyState, PageHeader } from '../components'
 import { useI18n } from '../i18n/I18nContext'
+import { RequirementDetail } from '../requirements/RequirementDetail'
 import { routeHref } from '../routing'
+import { useLibrary } from '../storage/LibraryContext'
 
 export function RequirementView({ id }: { id?: string }) {
   const { t } = useI18n()
+  const { loading, data } = useLibrary()
+  if (loading) return <p className="text-sm text-neutral-700">{t('ui.loading')}</p>
+  const requirement = id ? data?.requirements.find((r) => r.id === id || r.code === id) : undefined
+  if (data && requirement) return <RequirementDetail key={requirement.id} data={data} requirement={requirement} />
   return (
     <>
       <PageHeader title={t('ui.requirement.title')} />
-      {id ? (
-        <EmptyState description={t('ui.requirement.selected', { id })} />
-      ) : (
-        <EmptyState
-          title={t('ui.requirement.emptyTitle')}
-          description={t('ui.requirement.empty')}
-          action={
-            <a className="text-sm font-medium text-accent-700 underline underline-offset-2" href={routeHref({ view: 'library' })}>
-              {t('action.backToLibrary')}
-            </a>
-          }
-        />
-      )}
+      <EmptyState
+        title={id ? t('req.notFound.title') : t('ui.requirement.emptyTitle')}
+        description={id ? t('req.notFound.text', { id }) : t('ui.requirement.empty')}
+        action={
+          <a className="text-sm font-medium text-accent-700 underline underline-offset-2" href={routeHref({ view: 'library' })}>
+            {t('action.backToLibrary')}
+          </a>
+        }
+      />
     </>
   )
 }

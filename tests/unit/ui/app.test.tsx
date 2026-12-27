@@ -9,6 +9,9 @@ import { I18nProvider } from '../../../src/ui/i18n/I18nProvider'
 import { AppShell } from '../../../src/ui/layout/AppShell'
 import { RepositoryContext, useRepository, type RepositoryValue } from '../../../src/ui/storage/RepositoryContext'
 import { RepositoryProvider } from '../../../src/ui/storage/RepositoryProvider'
+import { libraryFrom } from '../helpers/fixtures'
+
+const seeded = () => new MemoryRepository({ initialData: libraryFrom('valid/backup-minimal.json') })
 
 beforeEach(() => {
   localStorage.clear()
@@ -26,11 +29,11 @@ async function goTo(hash: string) {
 describe('language', () => {
   it('defaults to Norwegian and switches to English', async () => {
     const user = userEvent.setup()
-    render(<App repository={new MemoryRepository()} />)
+    render(<App repository={seeded()} />)
     expect(document.documentElement.lang).toBe('nb')
     const nav = screen.getByRole('navigation', { name: 'Hovednavigasjon' })
     expect(within(nav).getByRole('link', { name: 'Pakker' })).toBeTruthy()
-    expect(screen.getByRole('heading', { level: 1, name: 'Bibliotek' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Bibliotek' })).toBeTruthy()
 
     await user.selectOptions(screen.getByLabelText('Språk'), 'en')
 
@@ -43,26 +46,37 @@ describe('language', () => {
     expect(localStorage.getItem('reqlib.language')).toBe('en')
   })
 
-  it('restores the stored language', () => {
+  it('restores the stored language', async () => {
     localStorage.setItem('reqlib.language', 'en')
-    render(<App repository={new MemoryRepository()} />)
-    expect(screen.getByRole('heading', { level: 1, name: 'Library' })).toBeTruthy()
+    render(<App repository={seeded()} />)
+    expect(await screen.findByRole('heading', { level: 1, name: 'Library' })).toBeTruthy()
     expect(document.documentElement.lang).toBe('en')
   })
 })
 
 describe('navigation', () => {
+  it('has no Requirement entry in the main navigation', () => {
+    render(<App repository={new MemoryRepository()} initialLanguage="en" />)
+    const nav = screen.getByRole('navigation', { name: 'Main navigation' })
+    expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual(['Library', 'Packages', 'Import/Export', 'Settings'])
+  })
+
+  it('shows the first-run form for an empty store', async () => {
+    render(<App repository={new MemoryRepository()} initialLanguage="en" />)
+    expect(await screen.findByRole('heading', { level: 1, name: 'Create your library' })).toBeTruthy()
+  })
+
   const cases: [string, string, string][] = [
     ['#/library', 'Library', 'Library'],
-    ['#/requirement', 'Requirement', 'Requirement'],
+    ['#/requirement', 'Library', 'Requirement'],
     ['#/packages', 'Packages', 'Packages'],
     ['#/import-export', 'Import/Export', 'Import/Export'],
     ['#/settings', 'Settings', 'Settings'],
   ]
   it.each(cases)('%s shows its view and marks the nav link', async (hash, linkName, heading) => {
-    render(<App repository={new MemoryRepository()} initialLanguage="en" />)
+    render(<App repository={seeded()} initialLanguage="en" />)
     await goTo(hash)
-    expect(screen.getByRole('heading', { level: 1, name: heading })).toBeTruthy()
+    expect(await screen.findByRole('heading', { level: 1, name: heading })).toBeTruthy()
     const nav = screen.getByRole('navigation', { name: 'Main navigation' })
     expect(within(nav).getByRole('link', { name: linkName }).getAttribute('aria-current')).toBe('page')
     expect(within(nav).getAllByRole('link').filter((a) => a.getAttribute('aria-current'))).toHaveLength(1)
@@ -79,7 +93,7 @@ describe('navigation', () => {
   it('shows a requirement id from the hash and a not-found view for unknown paths', async () => {
     render(<App repository={new MemoryRepository()} initialLanguage="en" />)
     await goTo('#/requirement/NFK-SD-0042')
-    expect(screen.getByText('Details for requirement NFK-SD-0042 will be shown here.')).toBeTruthy()
+    expect(await screen.findByText('There is no requirement with ID NFK-SD-0042 in this library.')).toBeTruthy()
     await goTo('#/nope')
     expect(screen.getByRole('heading', { level: 1, name: 'Page not found' })).toBeTruthy()
   })
