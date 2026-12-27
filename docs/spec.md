@@ -1,6 +1,6 @@
 # Specification: Overview and Scope
 
-**Version:** 0.8  
+**Version:** 0.9  
 **Status:** Governing MVP specification  
 **Language:** English for specification and code. The UI defaults to Norwegian Bokmål (`nb-NO`), with English selectable (set in `config.md`).
 
@@ -59,6 +59,7 @@ Prioritise simplicity, traceability, safe file handling and room for later exten
 
 | Version | Date | Change |
 | --- | --- | --- |
+| 0.9 | 2026-12-27 | MVP implementation details: import merges by object ID (new, identical, changed; the file wins only for drafts and other non-historical objects; any change to a published or locked version, code, lifecycle history or a decreasing sequence number is a conflict that cancels the whole import; objects only in the browser are kept; a file from another library keeps the local library identity with a warning; the merged result is validated and written in one transaction). Every in-app write goes through one enforcement point that checks history immutability, JSON Schema and domain rules. Drafts are saved with an explicit "Save draft" action; publishing requires a saved draft and closing the tab with unsaved edits warns. The comment for a first publication is prefilled ("First publication") and editable. "Discard draft" exists only when a published version exists; otherwise the unpublished requirement is deleted. Locking an empty package version is rejected. In an anonymised sharing export an author without a title gets the translated title "Anonymous". Validators and the import pipeline are loaded on demand. Review results in `mvp-review.md`. |
 | 0.8 | 2026-12-27 | Default UI language set to `nb-NO` with English selectable; `defaultLanguage` and `availableLanguages` in `config.md`. App code in a public repository, requirement data in a separate private repository. |
 | 0.7 | 2026-12-27 | Data model rewritten on JSON Schema Draft 2020-12 and ReqIF 1.2. Added formatting conventions (encoding, ordering, timestamps, no nulls). Requirement holds identity and lifecycle only; current version and active draft are derived instead of stored as pointers. Withdraw/reactivate kept as lifecycle events. Package versions are an ordered tree of sections and requirement references (max depth 3). Relations stored and round-tripped without UI. Common file envelope with ReqIF-style header and `fileType`. New schema files `document`, `common`, `relation`, `manifest`. Domain check list and ReqIF field mapping added. |
 | 0.6 | 2026-12-27 | Specification translated to English and split into `docs/` (replaces `specfolio.md`). English is the source language for code, schemas, documentation and default UI. Added localisation section with `en` source pack and `nb-NO` language pack, build-time key checking, English fallback and locally stored language choice. Added `defaultLanguage` to `config.md`. Stored enum values are language-neutral; only labels are translated. Validation errors shown via language packs. Example package file renamed to `bms-installation.json`. New acceptance criterion for language packs. |

@@ -1,6 +1,6 @@
 # Documentation Index
 
-Requirements Library specification, version 0.8 (2026-12-27). These files are the master specification; the change log is in `spec.md`.
+Requirements Library specification, version 0.9 (2026-12-27). These files are the master specification; the change log is in `spec.md`.
 
 | File | Contents |
 | --- | --- |
@@ -11,4 +11,5 @@ Requirements Library specification, version 0.8 (2026-12-27). These files are th
 | `ui.md` | Screens, actions and localisation (`en`, `nb-NO`) |
 | `decisions.md` | Technology stack, module structure, validator choice |
 | `acceptance.md` | Acceptance criteria |
+| `mvp-review.md` | MVP review: status and evidence for every acceptance criterion and binding principle |
 | `example-domain.json` | Not yet created: needs 5–10 real requirements |
