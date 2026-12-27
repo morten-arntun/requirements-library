@@ -1,0 +1,58 @@
+import { useSyncExternalStore } from 'react'
+
+/**
+ * Hash routing (#/library, #/requirement/<id>, ...). GitHub Pages has no server
+ * rewrites, so the History API is not used.
+ */
+export type ViewName = 'library' | 'requirement' | 'packages' | 'import-export' | 'settings'
+
+export type Route =
+  | { view: 'library' }
+  | { view: 'requirement'; id?: string }
+  | { view: 'packages' }
+  | { view: 'import-export' }
+  | { view: 'settings' }
+  | { view: 'not-found'; path: string }
+
+export const NAV_VIEWS: readonly ViewName[] = ['library', 'requirement', 'packages', 'import-export', 'settings']
+
+export function parseHash(hash: string): Route {
+  const path = hash.replace(/^#/, '').replace(/^\/+|\/+$/g, '')
+  const [head, ...rest] = path.split('/')
+  switch (head) {
+    case '':
+    case 'library':
+      return { view: 'library' }
+    case 'requirement': {
+      const id = rest.length ? decodeURIComponent(rest.join('/')) : undefined
+      return id ? { view: 'requirement', id } : { view: 'requirement' }
+    }
+    case 'packages':
+    case 'import-export':
+    case 'settings':
+      return rest.length ? { view: 'not-found', path } : { view: head }
+    default:
+      return { view: 'not-found', path }
+  }
+}
+
+export function routeHref(route: Exclude<Route, { view: 'not-found' }>): string {
+  if (route.view === 'requirement' && route.id) return `#/requirement/${encodeURIComponent(route.id)}`
+  return `#/${route.view}`
+}
+
+export function navigate(route: Exclude<Route, { view: 'not-found' }>) {
+  window.location.hash = routeHref(route)
+}
+
+function subscribe(cb: () => void) {
+  window.addEventListener('hashchange', cb)
+  return () => window.removeEventListener('hashchange', cb)
+}
+
+const getHash = () => window.location.hash
+
+export function useHashRoute(): Route {
+  const hash = useSyncExternalStore(subscribe, getHash, () => '')
+  return parseHash(hash)
+}
