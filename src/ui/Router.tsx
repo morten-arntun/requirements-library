@@ -1,0 +1,19 @@
+import type { Route } from './routing'
+import { ImportExportView, LibraryView, NotFoundView, PackagesView, RequirementView, SettingsView } from './views'
+
+export function RouteView({ route }: { route: Route }) {
+  switch (route.view) {
+    case 'library':
+      return <LibraryView />
+    case 'requirement':
+      return <RequirementView id={route.id} />
+    case 'packages':
+      return <PackagesView />
+    case 'import-export':
+      return <ImportExportView />
+    case 'settings':
+      return <SettingsView />
+    case 'not-found':
+      return <NotFoundView />
+  }
+}

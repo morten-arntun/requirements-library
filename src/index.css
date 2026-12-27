@@ -1,1 +1,32 @@
 @import "tailwindcss";
+
+/* One restrained accent (steel blue). All text uses are >= 4.5:1 on white. */
+@theme {
+  --color-accent-50: #eef4fa;
+  --color-accent-100: #dae7f3;
+  --color-accent-200: #b9d1e8;
+  --color-accent-600: #2a6496;
+  --color-accent-700: #1f5282;
+  --color-accent-800: #183f66;
+  --color-accent-900: #122f4d;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", "Segoe UI Mono", Consolas, "Liberation Mono", monospace;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-neutral-100 font-sans text-neutral-900 antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-accent-700);
+    outline-offset: 2px;
+  }
+  /* Programmatic focus targets (view heading, main) are not interactive; no ring. */
+  [tabindex="-1"]:focus {
+    outline: none;
+  }
+}
