@@ -211,3 +211,23 @@ test('the language choice survives a reload and does not change library data', a
   expect(normalise(nb)).toBe(normalise(en))
   expect(normalise(en)).toBe(normalise(readFileSync(fixture, 'utf8')))
 })
+
+test('imported text is shown as plain text, never as HTML', async ({ page, baseURL }) => {
+  const problems = await watch(page, new URL(baseURL!).origin)
+  const doc = JSON.parse(readFileSync(fixture, 'utf8'))
+  const v = doc.requirementVersions.find((x: { status: string }) => x.status === 'published')
+  const req = doc.requirements.find((r: { id: string }) => r.id === v.requirementId)
+  v.title = '<img src=x onerror="window.__xss=1">Title'
+  v.text = '<script>window.__xss=1</script>\n<b>bold</b>'
+  v.sourceReference = 'javascript:window.__xss=1'
+  await page.addInitScript(() => window.addEventListener('dialog', () => ((window as unknown as { __xss: number }).__xss = 1)))
+  await importFile(page, { name: 'xss.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(doc, null, 2) + '\n') })
+  await page.goto(`./#/requirement/${req.id}`)
+  const main = page.getByRole('main')
+  await expect(main.getByText('<script>window.__xss=1</script>', { exact: false })).toBeVisible()
+  await expect(main.getByRole('heading', { level: 1 })).toContainText('<img src=x')
+  await expect(main.locator('img, script, b')).toHaveCount(0)
+  await expect(main.getByText('javascript:window.__xss=1')).toHaveJSProperty('tagName', 'SPAN')
+  expect(await page.evaluate(() => (window as unknown as { __xss?: number }).__xss)).toBeUndefined()
+  expect(problems).toEqual([])
+})
