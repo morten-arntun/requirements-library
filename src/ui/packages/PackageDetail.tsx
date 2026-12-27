@@ -107,6 +107,7 @@ export function PackageDetail({ id }: { id: string }) {
                 <Select
                   label={t('pkg.version.select')}
                   inline
+                  labelClassName="whitespace-nowrap"
                   value={pv.id}
                   onChange={(e) => {
                     setSelectedId(e.target.value)

@@ -46,8 +46,7 @@ export function PackageList() {
                 <caption className="sr-only">{t('pkg.list.caption')}</caption>
                 <thead className="border-b border-neutral-200 bg-neutral-50 text-xs text-neutral-700">
                   <tr>
-                    <th scope="col" className="px-3 py-2 font-semibold">{t('pkg.list.code')}</th>
-                    <th scope="col" className="px-3 py-2 font-semibold">{t('pkg.list.name')}</th>
+                                        <th scope="col" className="px-3 py-2 font-semibold">{t('pkg.list.package')}</th>
                     <th scope="col" className="px-3 py-2 font-semibold whitespace-nowrap">{t('pkg.list.latest')}</th>
                     <th scope="col" className="px-3 py-2 font-semibold max-sm:hidden">{t('pkg.list.changed')}</th>
                   </tr>
@@ -57,15 +56,13 @@ export function PackageList() {
                     const latest = latestPackageVersion(data, p.id)
                     return (
                       <tr key={p.id} className="border-b border-neutral-100 last:border-0 align-top">
-                        <td className="px-3 py-2">
+                        <td className="min-w-32 px-3 py-2 text-neutral-900">
                           <a
                             href={routeHref({ view: 'packages', id: p.id })}
-                            className="font-mono text-sm font-medium break-all text-accent-700 underline underline-offset-2"
+                            className="mb-0.5 block font-mono text-sm font-medium [overflow-wrap:anywhere] text-accent-700 underline underline-offset-2"
                           >
                             {p.code}
                           </a>
-                        </td>
-                        <td className="min-w-32 px-3 py-2 text-neutral-900">
                           {p.name}
                           {p.description && <p className="mt-0.5 line-clamp-2 text-xs text-neutral-600">{p.description}</p>}
                         </td>

@@ -8,6 +8,7 @@ export const packagesNbNO: { readonly [K in keyof typeof packagesEn]: string } =
   'pkg.empty': 'Opprett en kravpakke for å samle krav til en anskaffelse, et prosjekt eller en leveranse.',
   'pkg.list.caption': 'Kravpakker',
   'pkg.list.code': 'Kode',
+  'pkg.list.package': 'Kravpakke',
   'pkg.list.name': 'Navn',
   'pkg.list.latest': 'Siste versjon',
   'pkg.list.status': 'Status',

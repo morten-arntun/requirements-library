@@ -14,7 +14,6 @@ import {
   type NodePath,
 } from '../../modules/packages'
 import { Badge, Button, cx, ObligationBadge } from '../components'
-import { fieldClass } from '../components/TextField'
 import { useI18n } from '../i18n/I18nContext'
 import { routeHref } from '../routing'
 
@@ -82,7 +81,7 @@ function SectionNode({
   const Heading = (['h3', 'h4', 'h5'] as const)[Math.min(depth, 3) - 1]
   return (
     <section className={cx('rounded border border-neutral-200', depth === 1 ? 'bg-white' : 'bg-neutral-50')}>
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-200 px-3 py-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-200 px-2 py-2 sm:px-3">
         <Heading className="min-w-0 text-sm font-semibold break-words text-neutral-900">{node.title}</Heading>
         {ctx.editable && (
           <div className="flex flex-wrap items-center gap-1.5">
@@ -101,7 +100,7 @@ function SectionNode({
           </div>
         )}
       </div>
-      <div className="px-3 py-2">
+      <div className="px-2 py-2 sm:px-3">
         {node.children.length === 0 ? (
           <p className="text-sm text-neutral-700">{ctx.editable ? t('pkg.tree.emptyDraft') : t('pkg.tree.empty')}</p>
         ) : (
@@ -123,7 +122,7 @@ function RequirementNode({ ctx, versionId, path, siblings }: { ctx: Ctx; version
   return (
     <div
       className={cx(
-        'flex flex-wrap items-start justify-between gap-x-3 gap-y-2 rounded border bg-white px-3 py-2',
+        'flex flex-wrap items-start justify-between gap-x-3 gap-y-2 rounded border bg-white px-2 py-2 sm:px-3',
         r.newerVersion ? 'border-amber-300' : 'border-neutral-200',
       )}
       data-testid="pkg-ref"
@@ -174,9 +173,9 @@ function NodeControls({ ctx, path, node, name, siblings }: { ctx: Ctx; path: Nod
     (s) => !samePath(s.path, parent) && !isPrefix(path, s.path) && s.depth + height <= MAX_SECTION_DEPTH,
   )
   return (
-    <>
+    <span className="flex items-center gap-0.5">
       <Button size="sm" variant="ghost" disabled={index === 0} aria-label={t('pkg.aria.moveUp', { name })} title={t('pkg.action.moveUp')} onClick={() => void ctx.actions.run(moveNode(ctx.data, ctx.pv.id, path, 'up'))}>
-        <span aria-hidden="true">↑</span>
+        <span aria-hidden="true" className="text-sm">↑</span>
       </Button>
       <Button
         size="sm"
@@ -186,12 +185,12 @@ function NodeControls({ ctx, path, node, name, siblings }: { ctx: Ctx; path: Nod
         title={t('pkg.action.moveDown')}
         onClick={() => void ctx.actions.run(moveNode(ctx.data, ctx.pv.id, path, 'down'))}
       >
-        <span aria-hidden="true">↓</span>
+        <span aria-hidden="true" className="text-sm">↓</span>
       </Button>
       {targets.length > 0 && (
         <select
           aria-label={t('pkg.moveTo.label', { name })}
-          className={cx(fieldClass, 'h-7 w-auto max-w-40 py-0 text-xs')}
+          className="h-7 w-32 rounded border border-neutral-400 bg-white px-1.5 text-xs text-neutral-900"
           value=""
           onChange={(e) => {
             const target = targets[Number(e.target.value)]
@@ -219,6 +218,6 @@ function NodeControls({ ctx, path, node, name, siblings }: { ctx: Ctx; path: Nod
       >
         <span aria-hidden="true">✕</span>
       </Button>
-    </>
+    </span>
   )
 }

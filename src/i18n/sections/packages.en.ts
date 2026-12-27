@@ -7,6 +7,7 @@ export const packagesEn = {
   'pkg.empty': 'Create a package to collect requirements for a tender, project or delivery.',
   'pkg.list.caption': 'Requirement packages',
   'pkg.list.code': 'Code',
+  'pkg.list.package': 'Package',
   'pkg.list.name': 'Name',
   'pkg.list.latest': 'Latest version',
   'pkg.list.status': 'Status',
