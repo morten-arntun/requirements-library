@@ -1,66 +1,119 @@
 /**
- * Validate exchange JSON files (backup, sharing, subject, package, manifest)
- * against schemas/document.schema.json.
+ * Validate exchange JSON files (backup, sharing, subject, package, manifest).
  *
  *   npm run validate:files -- <paths or globs...>
  *
- * Relative paths and globs are resolved against the directory npm was started
- * from. Prints one line per error with a JSON Pointer to the failing value and
- * exits with code 1 if any file fails. In GitHub Actions, errors are also
- * emitted as workflow annotations.
+ * 1. JSON Schema (schemas/document.schema.json) with the app's own precompiled
+ *    validator (src/core/validation/ajvValidator.ts), so results are identical
+ *    to the app, including JSON Pointer paths.
+ * 2. For complete files (`backup`, `sharing`): all domain checks from
+ *    src/core/validation/validateDomain.ts (references, history, limits).
+ *    Domain warnings are printed but do not fail the file.
  *
- * Domain checks (cross-file references etc.) are not run yet; they will be
- * added from src/core/validation/ later.
+ * Relative paths and globs are resolved against the directory npm was started
+ * from. Prints one line per issue with a JSON Pointer and exits with code 1 if
+ * any file fails. In GitHub Actions, issues are also emitted as annotations.
+ *
+ * The app code needs generated files (validators, types, config). They are
+ * (re)generated with scripts/generate.ts when missing or older than their inputs.
  */
+import { execFileSync } from 'node:child_process'
+import { createRequire } from 'node:module'
 import { existsSync, globSync, readFileSync, readdirSync, statSync } from 'node:fs'
-import { isAbsolute, join, relative, resolve, dirname } from 'node:path'
-import { fileURLToPath } from 'node:url'
-import type { ErrorObject } from 'ajv'
-import { createAjv } from './ajv.ts'
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
-const schemaDir = join(root, 'schemas')
-const DOCUMENT_ID = 'https://reqlib.invalid/schemas/1.0/document.schema.json'
 
 export interface FileIssue {
   path: string
   code: string
   message: string
   params: Record<string, unknown>
+  severity: 'error' | 'warning'
 }
 
-/** Same filtering and JSON Pointer mapping as src/core/validation/ajvValidator.ts. */
-const NOISE = new Set(['if', 'oneOf', 'anyOf', 'allOf'])
+/** File types that contain a complete library, so domain checks can run on the single file. */
+export const DOMAIN_CHECKED_FILE_TYPES = ['backup', 'sharing']
 
-function toIssue(e: ErrorObject): FileIssue {
-  const params = { ...e.params } as Record<string, unknown>
-  let path = e.instancePath || ''
-  if (e.keyword === 'required') path += '/' + String(params.missingProperty)
-  if (e.keyword === 'unevaluatedProperties') path += '/' + String(params.unevaluatedProperty)
-  return { path: path || '/', code: 'schema.' + e.keyword, message: e.message ?? '', params }
+const GENERATED = ['src/core/validation/generated/validators.js', 'src/core/models/generated.ts', 'src/config.generated.ts']
+
+function generatorInputs(): string[] {
+  const schemas = readdirSync(join(root, 'schemas'))
+    .filter((f) => f.endsWith('.json'))
+    .map((f) => join('schemas', f))
+  return [...schemas, 'config.md', 'scripts/generate.ts', 'scripts/ajv.ts']
 }
 
-export function createDocumentValidator() {
-  const ajv = createAjv()
-  for (const f of readdirSync(schemaDir).filter((f) => f.endsWith('.schema.json')).sort()) {
-    ajv.addSchema(JSON.parse(readFileSync(join(schemaDir, f), 'utf8')))
-  }
-  const validate = ajv.getSchema(DOCUMENT_ID)
-  if (!validate) throw new Error('document.schema.json not found in ' + schemaDir)
+/** Run scripts/generate.ts if a generated file is missing or older than schemas/config. */
+export function ensureGenerated(): void {
+  const mtime = (p: string) => statSync(join(root, p)).mtimeMs
+  const missing = GENERATED.some((p) => !existsSync(join(root, p)))
+  const newestInput = Math.max(...generatorInputs().map(mtime))
+  if (!missing && Math.min(...GENERATED.map(mtime)) >= newestInput) return
+  execFileSync(process.execPath, ['--import', 'tsx', join(root, 'scripts', 'generate.ts')], {
+    cwd: root,
+    stdio: ['ignore', 'ignore', 'inherit'],
+  })
+}
 
-  return (data: unknown): FileIssue[] => {
-    if (validate(data)) return []
-    const seen = new Set<string>()
-    return ((validate.errors ?? []) as ErrorObject[])
-      .filter((e) => !NOISE.has(e.keyword))
-      .map(toIssue)
-      .filter((i) => {
-        const k = i.path + '|' + i.code
-        if (seen.has(k)) return false
-        seen.add(k)
-        return true
-      })
+type Data = Record<string, unknown>
+
+/**
+ * Create the validator. Async because the app modules are imported only after
+ * the generated files exist.
+ */
+export async function createFileValidator() {
+  ensureGenerated()
+  const load = <T>(p: string): Promise<T> => import(pathToFileURL(join(root, p)).href)
+  // The precompiled Ajv code calls require() for runtime helpers (ajv-formats,
+  // ajv/dist/runtime/*). Vite bundles these for the browser; in Node ESM there
+  // is no require, so provide one while the module is evaluated.
+  const g = globalThis as { require?: unknown }
+  const hadRequire = 'require' in g
+  if (!hadRequire) g.require = createRequire(join(root, 'src/core/validation/generated/validators.js'))
+  try {
+    await load('src/core/validation/generated/validators.js')
+  } finally {
+    if (!hadRequire) delete g.require
   }
+  const [{ ajvValidator }, { validateDomain }, { issueMessageKey }, { translate }, { config }] = await Promise.all([
+    load<typeof import('../src/core/validation/ajvValidator')>('src/core/validation/ajvValidator.ts'),
+    load<typeof import('../src/core/validation/validateDomain')>('src/core/validation/validateDomain.ts'),
+    load<typeof import('../src/core/validation/issues')>('src/core/validation/issues.ts'),
+    load<typeof import('../src/i18n')>('src/i18n/index.ts'),
+    load<typeof import('../src/config.generated')>('src/config.generated.ts'),
+  ])
+
+  type AppIssue = { path: string; code: string; params: Record<string, unknown>; severity: 'error' | 'warning' }
+  const toFileIssue = (i: AppIssue): FileIssue => ({
+    path: i.path,
+    code: i.code,
+    params: i.params,
+    severity: i.severity,
+    message: translate('en', issueMessageKey(i.code), messageParams(i)),
+  })
+
+  /** JSON Schema only (same as ajvValidator in the app). */
+  const schema = (data: unknown): FileIssue[] => ajvValidator.validateDocument(data).issues.map(toFileIssue)
+
+  /** Schema, then domain checks for backup/sharing files. */
+  const file = (data: unknown): FileIssue[] => {
+    const issues = schema(data)
+    if (issues.length) return issues
+    const fileType = String(((data as Data).header as Data | undefined)?.fileType ?? '')
+    if (!DOMAIN_CHECKED_FILE_TYPES.includes(fileType)) return issues
+    return validateDomain(data as never, config).map(toFileIssue)
+  }
+
+  return { schema, file }
+}
+
+/** Ajv reports `missingProperty`; the message templates use `{property}`. */
+function messageParams(i: { path: string; params: Record<string, unknown> }) {
+  const p = { ...i.params }
+  if (p.property === undefined) p.property = p.missingProperty ?? i.path.split('/').pop() ?? ''
+  return p
 }
 
 function expand(args: string[], base: string): string[] {
@@ -83,7 +136,7 @@ function expand(args: string[], base: string): string[] {
   return [...out].sort()
 }
 
-function main() {
+async function main() {
   const args = process.argv.slice(2).filter((a) => a !== '--')
   if (args.length === 0) {
     console.error('usage: npm run validate:files -- <paths or globs...>')
@@ -91,7 +144,7 @@ function main() {
   }
   const base = process.env.INIT_CWD ?? process.cwd()
   const files = expand(args, base)
-  const validate = createDocumentValidator()
+  const validator = await createFileValidator()
   const gha = process.env.GITHUB_ACTIONS === 'true'
   let failed = 0
 
@@ -102,19 +155,18 @@ function main() {
     try {
       const data = JSON.parse(readFileSync(file, 'utf8'))
       fileType = String(data?.header?.fileType ?? '?')
-      issues = validate(data)
+      issues = validator.file(data)
     } catch (err) {
-      issues = [{ path: '/', code: 'file.unreadable', message: (err as Error).message, params: {} }]
+      issues = [{ path: '/', code: 'file.unreadable', message: (err as Error).message, params: {}, severity: 'error' }]
     }
-    if (issues.length === 0) {
-      console.log(`ok    ${shown} (${fileType})`)
-      continue
-    }
-    failed++
-    console.log(`FAIL  ${shown} (${fileType})`)
-    for (const i of issues) {
-      console.log(`      ${i.path}  ${i.code}: ${i.message}`)
-      if (gha) console.log(`::error file=${shown},title=${i.code}::${i.path} ${i.message}`)
+    const errors = issues.filter((i) => i.severity === 'error')
+    const warnings = issues.filter((i) => i.severity === 'warning')
+    if (errors.length) failed++
+    console.log(`${errors.length ? 'FAIL' : 'ok  '}  ${shown} (${fileType})`)
+    for (const i of [...errors, ...warnings]) {
+      const label = i.severity === 'error' ? '' : 'warning '
+      console.log(`      ${label}${i.path}  ${i.code}: ${i.message}`)
+      if (gha) console.log(`::${i.severity} file=${shown},title=${i.code}::${i.path} ${i.message}`)
     }
   }
 
@@ -122,4 +174,4 @@ function main() {
   if (failed > 0 || files.length === 0) process.exitCode = 1
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main()
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main()
