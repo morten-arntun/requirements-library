@@ -1,0 +1,68 @@
+import { readFileSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { ajvValidator } from '../../src/core/validation/ajvValidator'
+import { createAjv } from '../../scripts/ajv'
+
+const fx = join(import.meta.dirname, '..', 'fixtures')
+const read = (p: string) => JSON.parse(readFileSync(join(fx, p), 'utf8'))
+const expected: Record<string, string> = read('invalid-expected.json')
+
+describe('document schema: valid fixtures', () => {
+  for (const f of readdirSync(join(fx, 'valid'))) {
+    it(`accepts ${f}`, () => {
+      const res = ajvValidator.validateDocument(read('valid/' + f))
+      expect(res.issues).toEqual([])
+      expect(res.valid).toBe(true)
+    })
+  }
+})
+
+describe('document schema: invalid fixtures', () => {
+  for (const f of readdirSync(join(fx, 'invalid'))) {
+    it(`rejects ${f} with a JSON Pointer to the error`, () => {
+      const res = ajvValidator.validateDocument(read('invalid/' + f))
+      expect(res.valid).toBe(false)
+      const paths = res.issues.map((i) => i.path)
+      expect(paths.some((p) => p === expected[f] || p.startsWith(expected[f] + '/')), paths.join(', ')).toBe(true)
+    })
+  }
+  it('has an expectation for every invalid fixture', () => {
+    expect(Object.keys(expected).sort()).toEqual(readdirSync(join(fx, 'invalid')).sort())
+  })
+})
+
+describe('validator does not mutate input', () => {
+  it('leaves the document byte-identical', () => {
+    const raw = readFileSync(join(fx, 'valid/backup-full.json'), 'utf8')
+    const doc = JSON.parse(raw)
+    ajvValidator.validateDocument(doc)
+    expect(JSON.stringify(doc, null, 2) + '\n').toBe(raw)
+  })
+})
+
+describe('precompiled validator matches runtime Ajv', () => {
+  const ajv = createAjv()
+  const dir = join(import.meta.dirname, '..', '..', 'schemas')
+  for (const f of readdirSync(dir)) ajv.addSchema(JSON.parse(readFileSync(join(dir, f), 'utf8')))
+  const runtime = ajv.getSchema('https://reqlib.invalid/schemas/1.0/document.schema.json')!
+  for (const kind of ['valid', 'invalid']) {
+    for (const f of readdirSync(join(fx, kind))) {
+      it(`${kind}/${f}`, () => {
+        const doc = read(`${kind}/${f}`)
+        expect(ajvValidator.validateDocument(doc).valid).toBe(runtime(doc) as boolean)
+      })
+    }
+  }
+})
+
+describe('schema files', () => {
+  const dir = join(import.meta.dirname, '..', '..', 'schemas')
+  for (const f of readdirSync(dir)) {
+    it(`${f} declares Draft 2020-12 and a stable $id`, () => {
+      const s = JSON.parse(readFileSync(join(dir, f), 'utf8'))
+      expect(s.$schema).toBe('https://json-schema.org/draft/2020-12/schema')
+      expect(s.$id).toBe('https://reqlib.invalid/schemas/1.0/' + f)
+    })
+  }
+})

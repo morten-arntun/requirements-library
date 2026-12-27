@@ -1,0 +1,19 @@
+{
+  "author-empty.json": "/requirementVersions/0/author",
+  "backup-marked-redacted.json": "/header/redacted",
+  "bad-code.json": "/requirements/0/code",
+  "bad-node-kind.json": "/packageVersions/0/items/2",
+  "bad-obligation.json": "/requirementVersions/0/obligation",
+  "bad-timestamp.json": "/requirements/0/createdAt",
+  "bad-uuid.json": "/requirements/0/id",
+  "draft-with-publishedAt.json": "/requirementVersions/1/publishedAt",
+  "locked-without-lockedAt.json": "/packageVersions/0/lockedAt",
+  "missing-relations.json": "/relations",
+  "missing-title.json": "/requirementVersions/0/title",
+  "published-without-comment.json": "/requirementVersions/0/revisionComment",
+  "redacted-without-fields.json": "/header/redactedFields",
+  "subcategory-with-prefix.json": "/categories/1/subjectPrefix",
+  "text-leading-space.json": "/requirementVersions/0/title",
+  "unknown-property.json": "/requirements/0/color",
+  "wrong-schema-version.json": "/schemaVersion"
+}

@@ -1,0 +1,67 @@
+# Specification: Overview and Scope
+
+**Version:** 0.8  
+**Status:** Governing MVP specification  
+**Language:** English for specification and code. The UI defaults to Norwegian Bokmål (`nb-NO`), with English selectable (set in `config.md`).
+
+## Goals and Scope
+
+Build a simple, modular requirements management app for personal use. It is opened via URL on a managed work PC without software installation, its own login or a database server. Requirements are processed locally in the browser. One logical requirements library is organised into several subject areas.
+
+Prioritise simplicity, traceability, safe file handling and room for later extensions. Do not build SaaS, a professional forum or a central requirements hub in the MVP.
+
+### Binding Principles
+
+- No installation or administrator rights on the user's PC.
+- No login for local use; an optional GitHub connection may later require authorisation.
+- Static hosting serves only HTML/CSS/JavaScript; no requirement data is sent to the host.
+- **IndexedDB is the working store** with automatic local saving. It is not a backup.
+- **JSON is the portable data, export and archive format.** Revision history and revision comments travel with each requirement, independent of Git.
+- **GitHub is optional** for file history, backup and possible sharing; it is not needed for daily use.
+- Published requirement versions and locked package versions cannot be overwritten.
+- Business logic, file validation and storage adapters are kept separate from the UI.
+- **JSON Schema Draft 2020-12 is the authoritative contract for all stored and exchanged JSON data.** Use one schema source, not parallel Zod schemas.
+- **English is the source language** for code, identifiers, schemas, comments, documentation and default UI text. All user-facing strings come from language packs (see `ui.md`).
+
+## Security and Practical Constraints
+
+- No requirement data is sent to the app host or third-party analytics.
+- Browser data can be deleted by IT policy, the user or the browser; regular file export is necessary.
+- Static hosting, file download, IndexedDB and any service worker must work on the work PC.
+- Do not assume direct write access to OneDrive/SharePoint or GitHub without permissions.
+- One active working copy at a time. Do not build automatic merging of changes from different PCs.
+- App code and requirement data live in separate repositories. The app repository (code, schemas, docs, test fixtures with made-up data) may be public. The data repository (backups and per-subject exports) is private unless the requirements are approved for public sharing. Real requirement data must never be committed to the app repository.
+- Without login there is no verifiable identity or formal approval signature. The author field is free text and informational only.
+
+## Scope and Development Order
+
+**MVP:** Requirements register, categories and subject areas, drafts, published and withdrawn requirements, mandatory revision comments, history, comparison, packages with draft/locking, IndexedDB, complete JSON import/export, sharing export with redaction, shared file validation, backup, and English UI with `nb-NO` language pack.
+
+**After MVP:** Per-subject GitHub export and optional Octokit read access; then possibly secure write access, conflict detection and publishing status.
+
+**Out of scope for now:** Project baselines, SaaS, multi-tenancy, professional forum, public requirements hub, subscriptions, payment systems and advanced approval.
+
+### Work Order for Perplexity CLI
+
+1. Read this document and propose a minimal data model, JSON schema and implementation plan before coding.
+2. Build the project skeleton, shared domain models, storage interface and i18n setup with `en` and `nb-NO` packs.
+3. Define authoritative JSON Schema files (Draft 2020-12), generate TypeScript types and implement the validator, reference/history checks and safe complete JSON import/export **early**.
+4. Implement IndexedDB with atomic updates.
+5. Build the requirements register and subject areas.
+6. Build the revision flow and version comparison.
+7. Build packages with locked version references.
+8. Build per-subject export, then any GitHub adapter as a separate delivery.
+9. Run automated tests and report concrete results before each delivery is approved.
+
+**Working rule:** Implement one bounded feature at a time. Do not introduce extra process logic or new infrastructure without a justified need and approval.
+
+## Change Log
+
+| Version | Date | Change |
+| --- | --- | --- |
+| 0.8 | 2026-12-27 | Default UI language set to `nb-NO` with English selectable; `defaultLanguage` and `availableLanguages` in `config.md`. App code in a public repository, requirement data in a separate private repository. |
+| 0.7 | 2026-12-27 | Data model rewritten on JSON Schema Draft 2020-12 and ReqIF 1.2. Added formatting conventions (encoding, ordering, timestamps, no nulls). Requirement holds identity and lifecycle only; current version and active draft are derived instead of stored as pointers. Withdraw/reactivate kept as lifecycle events. Package versions are an ordered tree of sections and requirement references (max depth 3). Relations stored and round-tripped without UI. Common file envelope with ReqIF-style header and `fileType`. New schema files `document`, `common`, `relation`, `manifest`. Domain check list and ReqIF field mapping added. |
+| 0.6 | 2026-12-27 | Specification translated to English and split into `docs/` (replaces `specfolio.md`). English is the source language for code, schemas, documentation and default UI. Added localisation section with `en` source pack and `nb-NO` language pack, build-time key checking, English fallback and locally stored language choice. Added `defaultLanguage` to `config.md`. Stored enum values are language-neutral; only labels are translated. Validation errors shown via language packs. Example package file renamed to `bms-installation.json`. New acceptance criterion for language packs. |
+| 0.5 | 2026-12-27 | Obligation level reduced to shall/should. Requirement codes per subject area (`NFK-SD-0042`), assigned at first publication; prefixes set by an administrator. Unpublished requirements can be deleted. Reactivation with comment. "Update all" in packages with confirmation. Import conflict cancels the import. Limits moved to `config.md`. Fixed date format `YYYY-MM-DD`. Author has name and title; sharing export can anonymise author and omit source references. Source reference is free text/URL. Hosting set to GitHub Pages. |
+| 0.4 | 2026-12-27 | Added `draft`/`locked` status and lifecycle for package versions. Added `withdrawn` for requirements with withdrawal rules. At most one active draft per requirement, and rules for discarding drafts and deleting unpublished requirements. Subject areas defined as top-level categories. Format, assignment and import rules for requirement codes. Requirement text is plain text. New fields: obligation level, source reference, author. Concrete limits for file size, object count and text length. Simple conflict handling. MVP import source limited to complete JSON. Ajv chosen with precompiled validators for strict CSP; Hyperjump evaluation removed as a requirement. shadcn/ui made optional. New acceptance criteria for byte-identical round trip, CSP and package rules. |
+| 0.3 | – | Governing MVP specification (starting point, in Norwegian). |

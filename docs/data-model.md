@@ -1,0 +1,370 @@
+# Data Model
+
+The data model combines two standards:
+
+- **ReqIF** ([OMG ReqIF 1.2](https://www.omg.org/spec/ReqIF/1.2/PDF/)) supplies the *concepts*: identifiable requirement objects, hierarchical specifications, typed relations, an exchange header and `lastChange` timestamps.
+- **JSON Schema Draft 2020-12** ([json-schema.org](https://json-schema.org/draft/2020-12)) supplies the *contract*: structure, types, formats, conditional rules and reuse via `$defs`/`$ref`.
+
+ReqIF is used as a conceptual reference, not as the file format. Our files are plain JSON, but every entity maps cleanly onto a ReqIF element so that a ReqIF adapter can be built later (see the mapping section at the end).
+
+## Design Principles
+
+1. **Identity is separate from content** (ReqIF `SpecObject`). A `Requirement` holds only identity, classification and lifecycle. All wording lives in immutable `RequirementVersion` records.
+2. **Specifications reference, never own** (ReqIF `Specification`/`SpecHierarchy`). A `PackageVersion` is an ordered tree of references to exact requirement versions. Requirements exist independently of packages.
+3. **Relations are first-class objects** (ReqIF `SpecRelation`), with source, target and type. Stored and round-tripped in the MVP; no UI until after the MVP.
+4. **Every exchange file has a header** (ReqIF `REQ-IF-HEADER`) stating what it is, who created it and whether it is redacted.
+5. **Fixed, typed fields instead of a dynamic attribute system.** ReqIF's `SpecType`/`AttributeDefinition` machinery is not adopted. Each fixed field maps to a recommended ReqIF attribute name instead.
+6. **No derived data is stored.** "Current published version" and "active draft" are computed from the versions, not stored as pointers, so they can never disagree with the history. The one exception is `nextSequenceNumber`, which is stored because codes must never be reused.
+7. **Schema for structure, domain checks for meaning.** JSON Schema enforces shape, types, formats and per-object conditional rules. Cross-object rules (references, history, uniqueness, immutability) are domain checks.
+
+## Formatting Conventions
+
+These apply to every stored and exported file:
+
+| Topic | Rule |
+| --- | --- |
+| Encoding | UTF-8 without BOM, LF line endings, final newline |
+| Indentation | 2 spaces, no tabs |
+| Property names | `camelCase`, English |
+| Property order | Fixed order as defined in the schemas (identity first, then content, then timestamps) |
+| Array order | Sorted for deterministic output: by `code` where present, otherwise by `id`; versions by `requirementId`, then `versionNumber`; package tree items keep their user-defined order |
+| Identifiers | UUID (RFC 9562), lowercase, `format: "uuid"` |
+| Timestamps | ISO 8601 / RFC 3339 in UTC with `Z`, second precision, e.g. `2026-12-27T19:08:00Z`, `format: "date-time"`. The UI shows only `YYYY-MM-DD` |
+| Enum values | Lowercase English, language-neutral (`shall`, `draft`, `withdrawn`). Labels are translated in language packs |
+| Text | Plain text, `\n` for line breaks, no HTML/Markdown interpreted. No leading/trailing whitespace on single-line fields |
+| Optional fields | Omitted when empty. No `null` values and no empty strings |
+| Unknown properties | Rejected (`unevaluatedProperties: false`) |
+| Text length limits | Enforced by domain checks using `config.md`, not hard-coded in the schemas, so limits can change without a schema version change |
+
+## Entities
+
+### Library
+
+The root object, one per library (ReqIF `ReqIFContent` owner).
+
+| Field | Type | Req. | Notes |
+| --- | --- | --- | --- |
+| `id` | uuid | yes | Permanent |
+| `name` | string | yes | Single line |
+| `prefix` | string | yes | `^[A-Z][A-Z0-9]{1,9}$`, e.g. `NFK`. Set by an administrator |
+| `description` | string | no | |
+| `createdAt` | date-time | yes | |
+| `lastChange` | date-time | yes | ReqIF `lastChange` |
+
+### Category
+
+Subject areas and categories share one type. A subject area is a category without `parentId`, and only subject areas have `subjectPrefix` and `nextSequenceNumber`.
+
+| Field | Type | Req. | Notes |
+| --- | --- | --- | --- |
+| `id` | uuid | yes | |
+| `name` | string | yes | User data, not translated |
+| `parentId` | uuid | no | Absent = subject area |
+| `subjectPrefix` | string | subject areas only | `^[A-Z][A-Z0-9]{0,9}$`, e.g. `SD`. Unique in the library |
+| `nextSequenceNumber` | integer ≥ 1 | subject areas only | Next number to assign. Never decreases |
+| `description` | string | no | |
+| `lastChange` | date-time | yes | |
+
+JSON Schema rule: `if` `parentId` is absent `then` `subjectPrefix` and `nextSequenceNumber` are required, `else` both are forbidden.
+
+### Requirement
+
+Identity and lifecycle only (ReqIF `SpecObject`).
+
+| Field | Type | Req. | Notes |
+| --- | --- | --- | --- |
+| `id` | uuid | yes | Permanent |
+| `code` | string | after first publication | `^[A-Z][A-Z0-9]{1,9}-[A-Z][A-Z0-9]{0,9}-[0-9]{4,}$`, e.g. `NFK-SD-0042`. Never changes |
+| `primarySubjectAreaId` | uuid | yes | Must be a top-level category |
+| `categoryIds` | uuid[] | no | Unique items, sorted. Additional categories for search |
+| `lifecycle` | `LifecycleEvent[]` | no | Ordered withdraw/reactivate history, see below. Empty or absent = active |
+| `createdAt` | date-time | yes | |
+| `lastChange` | date-time | yes | |
+
+The lifecycle status is the `status` of the last `lifecycle` event, or `active` if there are none. Storing the events rather than a status field keeps the full withdraw/reactivate history with comments.
+
+**LifecycleEvent:** `status` (`withdrawn` / `active`), `comment` (required, non-empty), `author`, `at` (date-time).
+
+### RequirementVersion
+
+The content of a requirement at one point in time (ReqIF `AttributeValue`s on a `SpecObject`, versioned).
+
+| Field | Type | Req. | Notes |
+| --- | --- | --- | --- |
+| `id` | uuid | yes | Referenced by packages |
+| `requirementId` | uuid | yes | |
+| `versionNumber` | integer ≥ 1 | yes | Consecutive per requirement |
+| `status` | `draft` / `published` | yes | |
+| `title` | string | yes | Single line |
+| `text` | string | yes | Plain text, multi-line |
+| `obligation` | `shall` / `should` | yes | |
+| `sourceReference` | string | no | Free text or URL |
+| `author` | `Author` | yes | See below |
+| `revisionComment` | string | when published | Non-empty |
+| `createdAt` | date-time | yes | |
+| `publishedAt` | date-time | when published | |
+| `lastChange` | date-time | yes | Equals `publishedAt` once published |
+
+JSON Schema rule: `if` `status` is `published` `then` `revisionComment` (with `minLength: 1`) and `publishedAt` are required, `else` `publishedAt` is forbidden.
+
+**Author:** `name` (optional) and `title` (optional), with `anyOf` requiring at least one. Anonymised exports drop `name` and keep `title`.
+
+Derived, not stored:
+- **Current published version** = the published version with the highest `versionNumber`.
+- **Active draft** = the version with `status: draft`. At most one per requirement (domain check).
+
+### Package
+
+Identity of a requirement package (ReqIF `Specification` identity).
+
+| Field | Type | Req. | Notes |
+| --- | --- | --- | --- |
+| `id` | uuid | yes | |
+| `code` | string | yes | `^[A-Z0-9][A-Z0-9-]{0,31}$`, unique in the library |
+| `name` | string | yes | |
+| `description` | string | no | |
+| `createdAt` | date-time | yes | |
+| `lastChange` | date-time | yes | |
+
+### PackageVersion
+
+A versioned, hierarchical list of exact requirement versions (ReqIF `Specification` + `SpecHierarchy`).
+
+| Field | Type | Req. | Notes |
+| --- | --- | --- | --- |
+| `id` | uuid | yes | |
+| `packageId` | uuid | yes | |
+| `versionNumber` | integer ≥ 1 | yes | Consecutive per package |
+| `status` | `draft` / `locked` | yes | |
+| `items` | `PackageNode[]` | yes | Ordered tree, may be empty in a draft |
+| `author` | `Author` | yes | |
+| `revisionComment` | string | when locked | Non-empty |
+| `createdAt` | date-time | yes | |
+| `lockedAt` | date-time | when locked | |
+| `lastChange` | date-time | yes | |
+
+**PackageNode** is one of two kinds, selected with `kind` (JSON Schema `oneOf` with a `const` discriminator):
+
+- **Section:** `kind: "section"`, `title`, `children` (`PackageNode[]`). Defined recursively with `$ref`. Maximum depth 3 (domain check).
+- **Requirement reference:** `kind: "requirement"`, `requirementVersionId`.
+
+Unlike ReqIF, where every `SpecHierarchy` node points to a `SpecObject`, sections here are plain headings. A ReqIF adapter exports them as heading objects (`ReqIF.ChapterName`).
+
+### Relation (stored in MVP, no UI yet)
+
+A directed link between two requirements (ReqIF `SpecRelation`).
+
+| Field | Type | Req. | Notes |
+| --- | --- | --- | --- |
+| `id` | uuid | yes | |
+| `type` | `refines` / `dependsOn` / `conflictsWith` / `replaces` | yes | |
+| `sourceRequirementId` | uuid | yes | |
+| `targetRequirementId` | uuid | yes | Must differ from source |
+| `comment` | string | no | |
+| `createdAt` | date-time | yes | |
+| `lastChange` | date-time | yes | |
+
+Relations point to requirements, not versions, like ReqIF. Packages are the only objects that pin exact versions.
+
+## Requirement Codes
+
+- Format: `<libraryPrefix>-<subjectPrefix>-<sequenceNumber>` with at least four digits, e.g. `NFK-SD-0042`.
+- Each subject area has its own sequence. The number is assigned automatically **at first publication**; drafts that were never published have no code and can be deleted without leaving gaps.
+- Library prefix and subject prefixes are defined by an administrator in the library settings. There is no login; "administrator" here means whoever changes the settings, and the change requires explicit confirmation.
+- A changed prefix applies only to new codes. Published codes are permanent and never change, not even when the primary subject area or a prefix changes.
+- Codes are never reused, including for withdrawn requirements.
+- On import, code and UUID are kept. A code that collides with a different requirement (different UUID) is a blocking error. Import from a library with a different prefix is allowed; codes are kept unchanged so that requirements can be shared between organisations.
+
+## Requirement Text
+
+Requirement text and revision comments are **plain text** with line breaks in the MVP. No Markdown or HTML is interpreted. Comparison is done at word/line level on plain text. Requirement content is never translated by the app; language packs apply only to the UI.
+
+## File Types
+
+All exchange files share one envelope: `schemaVersion`, `header`, then content.
+
+```json
+{
+  "schemaVersion": "1.0",
+  "header": {
+    "fileType": "backup",
+    "createdAt": "2026-12-27T19:08:00Z",
+    "generator": { "name": "requirements-library", "version": "0.1.0" },
+    "libraryId": "550e8400-e29b-41d4-a716-446655440000",
+    "title": "OT requirements library",
+    "redacted": false
+  }
+}
+```
+
+**Header** (ReqIF `REQ-IF-HEADER`): `fileType` (`backup` / `sharing` / `subject` / `package` / `manifest`), `createdAt`, `generator` (`name`, `version`; ReqIF `REQ-IF-TOOL-ID`), `libraryId`, `title`, optional `comment`, `redacted` (boolean), and `redactedFields` (required and non-empty if `redacted` is `true`; values `author.name`, `sourceReference`).
+
+| `fileType` | Contents | Valid as restore |
+| --- | --- | --- |
+| `backup` | `library`, `categories`, `requirements`, `requirementVersions`, `packages`, `packageVersions`, `relations` | yes (`redacted` must be `false`) |
+| `sharing` | Same as backup, with redaction applied | no, warning on import |
+| `subject` | `library`, the subject area and its subcategories, its requirements and their versions, relations whose source is in the file | no, only as part of a set |
+| `package` | `library`, one package and its package versions | no, only as part of a set |
+| `manifest` | `library` and `files[]` with `path`, `fileType` (`subject`/`package`) and `checksum` (`sha256:<hex>`) | together with its files |
+
+`fileType` selects the content schema with `if`/`then`, so one entry schema (`document.schema.json`) validates every file type.
+
+### Complete Backup Example
+
+```json
+{
+  "schemaVersion": "1.0",
+  "header": {
+    "fileType": "backup",
+    "createdAt": "2026-12-27T19:08:00Z",
+    "generator": { "name": "requirements-library", "version": "0.1.0" },
+    "libraryId": "550e8400-e29b-41d4-a716-446655440000",
+    "title": "OT requirements library",
+    "redacted": false
+  },
+  "library": {
+    "id": "550e8400-e29b-41d4-a716-446655440000",
+    "name": "OT requirements library",
+    "prefix": "NFK",
+    "createdAt": "2026-12-27T18:00:00Z",
+    "lastChange": "2026-12-27T18:00:00Z"
+  },
+  "categories": [
+    {
+      "id": "0b9e7c2a-6f4d-4f43-9d5e-2a1c3b4d5e6f",
+      "name": "Building automation",
+      "subjectPrefix": "SD",
+      "nextSequenceNumber": 2,
+      "lastChange": "2026-12-27T18:05:00Z"
+    }
+  ],
+  "requirements": [
+    {
+      "id": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "code": "NFK-SD-0001",
+      "primarySubjectAreaId": "0b9e7c2a-6f4d-4f43-9d5e-2a1c3b4d5e6f",
+      "createdAt": "2026-12-27T18:10:00Z",
+      "lastChange": "2026-12-27T18:20:00Z"
+    }
+  ],
+  "requirementVersions": [
+    {
+      "id": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
+      "requirementId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
+      "versionNumber": 1,
+      "status": "published",
+      "title": "BACnet device instance numbers",
+      "text": "Each BACnet device shall have a device instance number that is unique across the site.",
+      "obligation": "shall",
+      "sourceReference": "Building automation installation spec, ch. 4.2",
+      "author": { "name": "Morten", "title": "BMS engineer" },
+      "revisionComment": "First publication",
+      "createdAt": "2026-12-27T18:10:00Z",
+      "publishedAt": "2026-12-27T18:20:00Z",
+      "lastChange": "2026-12-27T18:20:00Z"
+    }
+  ],
+  "packages": [],
+  "packageVersions": [],
+  "relations": []
+}
+```
+
+## Schema Files
+
+```text
+schemas/
+  document.schema.json          # Entry point: envelope + header, selects content by fileType
+  common.schema.json            # $defs: uuid, dateTime, singleLine, plainText, prefix, code, author
+  library.schema.json
+  category.schema.json
+  requirement.schema.json       # incl. LifecycleEvent
+  requirement-version.schema.json
+  package.schema.json
+  package-version.schema.json   # incl. recursive PackageNode
+  relation.schema.json
+  manifest.schema.json
+  config.schema.json            # For the JSON block in config.md
+```
+
+Schema conventions:
+
+- Every file starts with `"$schema": "https://json-schema.org/draft/2020-12/schema"` and a stable `$id` under `https://reqlib.invalid/schemas/1.0/`. The `.invalid` domain is reserved and never resolves, which makes it obvious that schemas are only loaded locally.
+- Shared definitions live in `common.schema.json` `$defs` and are used through `$ref`. No copy-pasted definitions.
+- Objects use `unevaluatedProperties: false`, which also works correctly with `allOf`/`if`/`then`.
+- Conditional rules use `if`/`then`/`else`, `dependentRequired` and `oneOf` with `const` discriminators.
+- Arrays of IDs use `uniqueItems: true`.
+- Each property has a `description` so that generated TypeScript types are documented.
+- `format: "uuid"` and `format: "date-time"` are enforced as assertions through `ajv-formats`, not just annotations.
+- `schemaVersion` is `const: "1.0"` in this schema version. A new file format version gets a new `$id` path (`/schemas/1.1/`) and an explicit migration.
+
+## Configuration (`config.md`)
+
+Limits are kept in `config.md` in the repository, as a JSON code block validated against `config.schema.json` and read at build time. Changes require a new build and deployment. Defaults:
+
+```json
+{
+  "maxImportFileSizeMB": 20,
+  "maxImportObjects": 50000,
+  "maxRequirementTextLength": 20000,
+  "warnRequirementTextLength": 5000,
+  "defaultLanguage": "nb-NO",
+  "availableLanguages": ["nb-NO", "en"]
+}
+```
+
+Dates are shown in the UI as `YYYY-MM-DD` (e.g. `2026-12-27`) in all languages and stored as ISO 8601 in JSON. The date format is fixed and not configurable.
+
+## Domain Checks (Beyond JSON Schema)
+
+1. All IDs are unique across the file and the library.
+2. All references resolve: `parentId`, `primarySubjectAreaId`, `categoryIds`, `requirementId`, `packageId`, `requirementVersionId`, relation endpoints.
+3. `primarySubjectAreaId` points to a top-level category; category trees have no cycles.
+4. `versionNumber`s are consecutive from 1 per requirement and per package.
+5. At most one `draft` version per requirement and per package.
+6. A requirement has a `code` if and only if it has at least one published version. The code's prefixes and number are consistent with its subject area at the time of publication, and the number is less than that subject area's `nextSequenceNumber` (only checked for codes with the local library prefix).
+7. Codes, subject prefixes and package codes are unique.
+8. Package nodes reference only `published` requirement versions; section depth ≤ 3; a requirement version appears at most once per package version.
+9. Lifecycle events alternate (`withdrawn` → `active` → …), have comments, and are in chronological order.
+10. Published and locked objects are compared with the existing library on import; any difference is an attempt to change history and blocks the import.
+11. Text lengths and object counts are within the `config.md` limits.
+
+## Using JSON Schema and ReqIF Together
+
+| Need | From JSON Schema | From ReqIF |
+| --- | --- | --- |
+| Stable identity | `format: "uuid"` | `SpecObject` identity separate from content |
+| Change tracking | `format: "date-time"` | `lastChange` on every element |
+| Document structure | Recursive `$ref` for `PackageNode` | `Specification` / `SpecHierarchy` tree |
+| Links | `oneOf`/`enum` for relation types | `SpecRelation` with source/target/type |
+| Exchange metadata | `if`/`then` on `fileType` | `REQ-IF-HEADER` (tool ID, creation time, title) |
+| Attribute typing | Fixed typed properties | Not adopted: `SpecType` / `AttributeDefinition` |
+| Rich text | Not adopted: plain text only | Not adopted: XHTML |
+| Validation errors | Standard output with JSON Pointer paths | – |
+
+### ReqIF Mapping (for a Later Adapter)
+
+Attribute names follow the [prostep ivip ReqIF Implementation Guide](https://www.ps-ent-2023.de/fileadmin/prod-download/prostep-ivip_ImplementationGuide_ReqIF_V1-8.pdf).
+
+| Our field | ReqIF element / attribute |
+| --- | --- |
+| `Requirement.id` | `SpecObject` `IDENTIFIER` |
+| `Requirement.code` | `ReqIF.ForeignID` |
+| `RequirementVersion.title` | `ReqIF.Name` |
+| `RequirementVersion.text` | `ReqIF.Text` (plain text wrapped in XHTML `<div>`) |
+| `RequirementVersion.versionNumber` | `ReqIF.ForeignRevision` |
+| `RequirementVersion.revisionComment` | `ReqIF.ChangeDescription` |
+| `RequirementVersion.author.name` | `ReqIF.ForeignCreatedBy` / `ReqIF.ForeignModifiedBy` |
+| `RequirementVersion.createdAt` | `ReqIF.ForeignCreatedOn` |
+| `lastChange` | `lastChange` |
+| `primarySubjectAreaId`, `categoryIds` | `ReqIF.Category` (enumeration) |
+| `obligation` | Enumeration attribute `obligation` |
+| `sourceReference` | String attribute `sourceReference` |
+| Withdrawn lifecycle | `ReqIF.ForeignDeleted` (boolean) |
+| `Package` + locked `PackageVersion` | `Specification` (`ReqIF.Name`, `ReqIF.Prefix`, `ReqIF.ForeignBaseline`) |
+| Section node | `SpecHierarchy` → heading `SpecObject` with `ReqIF.ChapterName` |
+| Requirement reference node | `SpecHierarchy` → `SpecObject` |
+| `Relation` | `SpecRelation` with `SpecRelationType` per `type` |
+| `header` | `REQ-IF-HEADER` |
+
+A ReqIF export represents one locked package version, with the exact requirement versions it references. Full ReqIF XML import/export is outside the MVP; any adapter is built and tested separately.

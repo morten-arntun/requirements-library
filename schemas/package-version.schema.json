@@ -1,0 +1,131 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://reqlib.invalid/schemas/1.0/package-version.schema.json",
+  "title": "PackageVersion",
+  "description": "Ordered tree of references to exact requirement versions (ReqIF Specification/SpecHierarchy).",
+  "type": "object",
+  "required": [
+    "id",
+    "packageId",
+    "versionNumber",
+    "status",
+    "items",
+    "author",
+    "createdAt",
+    "lastChange"
+  ],
+  "properties": {
+    "id": {
+      "$ref": "common.schema.json#/$defs/uuid"
+    },
+    "packageId": {
+      "$ref": "common.schema.json#/$defs/uuid"
+    },
+    "versionNumber": {
+      "$ref": "common.schema.json#/$defs/positiveInteger"
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "locked"
+      ]
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/node"
+      }
+    },
+    "author": {
+      "$ref": "common.schema.json#/$defs/author"
+    },
+    "revisionComment": {
+      "$ref": "common.schema.json#/$defs/plainText"
+    },
+    "createdAt": {
+      "$ref": "common.schema.json#/$defs/dateTime"
+    },
+    "lockedAt": {
+      "$ref": "common.schema.json#/$defs/dateTime"
+    },
+    "lastChange": {
+      "$ref": "common.schema.json#/$defs/dateTime"
+    }
+  },
+  "if": {
+    "type": "object",
+    "properties": {
+      "status": {
+        "const": "locked"
+      }
+    }
+  },
+  "then": {
+    "type": "object",
+    "required": [
+      "revisionComment",
+      "lockedAt"
+    ]
+  },
+  "else": {
+    "type": "object",
+    "properties": {
+      "lockedAt": false
+    }
+  },
+  "unevaluatedProperties": false,
+  "$defs": {
+    "node": {
+      "title": "PackageNode",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/section"
+        },
+        {
+          "$ref": "#/$defs/requirementRef"
+        }
+      ]
+    },
+    "section": {
+      "title": "PackageSection",
+      "type": "object",
+      "required": [
+        "kind",
+        "title",
+        "children"
+      ],
+      "properties": {
+        "kind": {
+          "const": "section"
+        },
+        "title": {
+          "$ref": "common.schema.json#/$defs/singleLine"
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/node"
+          }
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "requirementRef": {
+      "title": "PackageRequirementRef",
+      "type": "object",
+      "required": [
+        "kind",
+        "requirementVersionId"
+      ],
+      "properties": {
+        "kind": {
+          "const": "requirement"
+        },
+        "requirementVersionId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        }
+      },
+      "unevaluatedProperties": false
+    }
+  }
+}
