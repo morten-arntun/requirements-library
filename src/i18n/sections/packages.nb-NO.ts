@@ -3,7 +3,7 @@ import type { packagesEn } from './packages.en'
 export const packagesNbNO: { readonly [K in keyof typeof packagesEn]: string } = {
   'pkg.title': 'Kravpakker',
   'pkg.intro': 'En kravpakke er en versjonert, strukturert liste over bestemte publiserte kravversjoner.',
-  'pkg.noLibrary': 'Det finnes ikke noe bibliotek ennå. Importer en sikkerhetskopi eller sett opp biblioteket under Innstillinger først.',
+  'pkg.noLibrary': 'Det finnes ikke noe bibliotek ennå. Opprett et på Bibliotek-siden eller importer en sikkerhetskopi først.',
   'pkg.emptyTitle': 'Ingen kravpakker ennå',
   'pkg.empty': 'Opprett en kravpakke for å samle krav til en anskaffelse, et prosjekt eller en leveranse.',
   'pkg.list.caption': 'Kravpakker',

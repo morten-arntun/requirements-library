@@ -2,7 +2,7 @@
 export const packagesEn = {
   'pkg.title': 'Packages',
   'pkg.intro': 'A package is a versioned, structured list of exact published requirement versions.',
-  'pkg.noLibrary': 'There is no library yet. Import a backup or set up the library in Settings first.',
+  'pkg.noLibrary': 'There is no library yet. Create one on the Library page or import a backup first.',
   'pkg.emptyTitle': 'No packages yet',
   'pkg.empty': 'Create a package to collect requirements for a tender, project or delivery.',
   'pkg.list.caption': 'Requirement packages',

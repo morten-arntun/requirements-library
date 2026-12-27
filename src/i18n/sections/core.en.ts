@@ -1,7 +1,6 @@
 /** Core labels and schema validation messages. Owner: step 1. */
 export const coreEn = {
   'app.title': 'Requirements Library',
-  'app.languageLabel': 'Language',
   'language.nb-NO': 'Norsk bokmål',
   'language.en': 'English',
   'obligation.shall': 'Shall',
