@@ -1,12 +1,7 @@
-import { EmptyState, PageHeader } from '../components'
-import { useI18n } from '../i18n/I18nContext'
+import { PackageDetail } from '../packages/PackageDetail'
+import { PackageList } from '../packages/PackageList'
 
-export function PackagesView() {
-  const { t } = useI18n()
-  return (
-    <>
-      <PageHeader title={t('ui.packages.title')} intro={t('ui.packages.intro')} />
-      <EmptyState title={t('ui.packages.emptyTitle')} description={t('ui.packages.empty')} />
-    </>
-  )
+/** #/packages lists packages; #/package/<id> shows one package. */
+export function PackagesView({ id }: { id?: string }) {
+  return id ? <PackageDetail key={id} id={id} /> : <PackageList />
 }
