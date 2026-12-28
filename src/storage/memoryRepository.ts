@@ -1,4 +1,4 @@
-import type { LibraryData } from '../core/models'
+import { emptyCollections, type LibraryData } from '../core/models'
 import { nowUtc } from '../core/time'
 import type { ChangeSet, CollectionName, Repository, StorageStatus } from './repository'
 
@@ -33,15 +33,7 @@ export class MemoryRepository implements Repository {
     // Work on a copy so a failure leaves the stored data unchanged.
     const next: LibraryData = base
       ? structuredClone(base)
-      : {
-          library: changes.library!,
-          categories: [],
-          requirements: [],
-          requirementVersions: [],
-          packages: [],
-          packageVersions: [],
-          relations: [],
-        }
+      : { library: changes.library!, ...emptyCollections() }
     if (changes.library) next.library = structuredClone(changes.library)
     for (const name of Object.keys(changes.upsert ?? {}) as CollectionName[]) {
       const items = (changes.upsert?.[name] ?? []) as { id: string }[]

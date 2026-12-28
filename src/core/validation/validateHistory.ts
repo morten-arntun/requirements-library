@@ -1,19 +1,19 @@
 /**
- * History and lifecycle domain checks (docs/data-model.md "Domain Checks", items 4, 5, 6, 9, 11).
+ * History and lifecycle domain checks (docs/data-model.md "Domain Checks", items 4, 5, 6, 9, 11, 14).
  * Input is assumed to have passed JSON Schema validation.
  */
 import { config as defaultConfig } from '../../config.generated'
-import type { AppConfig, LibraryData } from '../models'
+import { LIBRARY_COLLECTIONS, type AppConfig, type LibraryData } from '../models'
 import { error, warning } from './issues'
 import type { ValidationIssue } from './schemaValidator'
 import { parseCode } from './validateReferences'
 
 type Versioned = { id: string; versionNumber: number; status: string }
 
-/** Checks 4 and 5 for one owner (requirement or package). `paths` maps version index to path. */
+/** Checks 4 and 5 for one owner (requirement, package or project). */
 function checkVersionSeries(
   versions: { v: Versioned; i: number }[],
-  collection: 'requirementVersions' | 'packageVersions',
+  collection: 'requirementVersions' | 'packageVersions' | 'projectBaselines',
   ownerPath: string,
   draftStatus: string,
   issues: ValidationIssue[],
@@ -104,23 +104,55 @@ export function validateHistory(data: LibraryData): ValidationIssue[] {
   data.packages.forEach((p, i) =>
     checkVersionSeries(versionsByPkg.get(p.id) ?? [], 'packageVersions', `/packages/${i}`, 'draft', issues),
   )
-  data.packageVersions.forEach((pv, i) => {
-    const base = `/packageVersions/${i}`
-    if (pv.status === 'locked') {
-      if (!pv.revisionComment?.trim()) issues.push(error(`${base}/revisionComment`, 'domain.revisionCommentMissing', {}))
-      if (pv.lockedAt !== undefined && pv.lastChange !== pv.lockedAt)
-        issues.push(error(`${base}/lastChange`, 'domain.lastChangeMismatch', { expected: pv.lockedAt }))
-      if (pv.lockedAt !== undefined && pv.lockedAt < pv.createdAt) issues.push(error(`${base}/lockedAt`, 'domain.timestampOrder', {}))
-    }
+  data.packageVersions.forEach((pv, i) => checkPublished(pv, `/packageVersions/${i}`, issues))
+
+  // Projects: consecutive baselines, one draft, publication rules, decisions
+  const baselines = data.projectBaselines ?? []
+  const baselinesByProject = groupBy(baselines, (b) => b.projectId)
+  ;(data.projects ?? []).forEach((p, i) =>
+    checkVersionSeries(baselinesByProject.get(p.id) ?? [], 'projectBaselines', `/projects/${i}`, 'draft', issues),
+  )
+  baselines.forEach((b, i) => {
+    const base = `/projectBaselines/${i}`
+    checkPublished(b, base, issues)
+    b.items.forEach((it, j) => {
+      const p = `${base}/items/${j}`
+      if (it.decision === undefined) {
+        if (b.status === 'published') issues.push(error(`${p}/decision`, 'domain.undecidedReviewItem', { id: it.id }))
+        return
+      }
+      if (!it.comment?.trim()) issues.push(error(`${p}/comment`, 'domain.decisionCommentMissing', {}))
+      if (it.decision === 'deviation' && !it.deviationText?.trim())
+        issues.push(error(`${p}/deviationText`, 'domain.deviationTextMissing', {}))
+    })
+    b.entries.forEach((e, j) => {
+      if (!e.deviation) return
+      const p = `${base}/entries/${j}/deviation`
+      if (!e.deviation.text?.trim()) issues.push(error(`${p}/text`, 'domain.deviationTextMissing', {}))
+      if (!e.deviation.comment?.trim()) issues.push(error(`${p}/comment`, 'domain.decisionCommentMissing', {}))
+    })
   })
 
   return issues
 }
 
+/** Rules for a published package version or project baseline: comment, lastChange = publishedAt, order. */
+function checkPublished(
+  v: { status: string; revisionComment?: string; createdAt: string; publishedAt?: string; lastChange: string },
+  base: string,
+  issues: ValidationIssue[],
+) {
+  if (v.status !== 'published') return
+  if (!v.revisionComment?.trim()) issues.push(error(`${base}/revisionComment`, 'domain.revisionCommentMissing', {}))
+  if (v.publishedAt !== undefined && v.lastChange !== v.publishedAt)
+    issues.push(error(`${base}/lastChange`, 'domain.lastChangeMismatch', { expected: v.publishedAt }))
+  if (v.publishedAt !== undefined && v.publishedAt < v.createdAt) issues.push(error(`${base}/publishedAt`, 'domain.timestampOrder', {}))
+}
+
 /** Number of objects counted against maxImportObjects (library + all collection items). */
 export function countObjects(data: Partial<Record<string, unknown>>): number {
   let n = data.library ? 1 : 0
-  for (const k of ['categories', 'requirements', 'requirementVersions', 'packages', 'packageVersions', 'relations'])
+  for (const k of LIBRARY_COLLECTIONS)
     if (Array.isArray(data[k])) n += (data[k] as unknown[]).length
   return n
 }

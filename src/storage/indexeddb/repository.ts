@@ -1,22 +1,15 @@
-import type { LibraryData } from '../../core/models'
+import { LIBRARY_COLLECTIONS, type LibraryData } from '../../core/models'
 import { nowUtc } from '../../core/time'
 import type { ChangeSet, CollectionName, Repository, StorageStatus } from '../repository'
 import { DATA_TABLES, DEFAULT_DB_NAME, type MetaRow, openReqLibDb, type ReqLibDb } from './db'
-import { ImmutableRecordError } from './errors'
+import { type ImmutableCollection, ImmutableRecordError } from './errors'
 
 export interface IndexedDbRepositoryOptions {
   /** Clock used for lastSavedAt. Defaults to nowUtc(). */
   now?: () => string
 }
 
-const COLLECTIONS: CollectionName[] = [
-  'categories',
-  'requirements',
-  'requirementVersions',
-  'packages',
-  'packageVersions',
-  'relations',
-]
+const COLLECTIONS: readonly CollectionName[] = LIBRARY_COLLECTIONS
 
 const byId = <T extends { id: string }>(a: T, b: T) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
 
@@ -50,6 +43,16 @@ export class IndexedDbRepository implements Repository {
     this.now = options.now ?? (() => nowUtc())
   }
 
+  /** Untyped access to a collection table (all tables have primary key `id`). */
+  private table(c: CollectionName) {
+    return this.db[c] as unknown as {
+      bulkAdd(rows: readonly object[]): Promise<unknown>
+      bulkPut(rows: readonly object[]): Promise<unknown>
+      bulkDelete(ids: string[]): Promise<void>
+      bulkGet(ids: string[]): Promise<({ status?: string } | undefined)[]>
+    }
+  }
+
   private get allTables() {
     return [...DATA_TABLES.map((t) => this.db[t]), this.db.meta]
   }
@@ -60,23 +63,10 @@ export class IndexedDbRepository implements Repository {
       const libraries = await db.library.toArray()
       if (libraries.length === 0) return undefined
       // Primary-key order (by id) is guaranteed by IndexedDB; sort again to be explicit.
-      const [categories, requirements, requirementVersions, packages, packageVersions, relations] = await Promise.all([
-        db.categories.toArray(),
-        db.requirements.toArray(),
-        db.requirementVersions.toArray(),
-        db.packages.toArray(),
-        db.packageVersions.toArray(),
-        db.relations.toArray(),
-      ])
-      return {
-        library: libraries[0],
-        categories: categories.sort(byId),
-        requirements: requirements.sort(byId),
-        requirementVersions: requirementVersions.sort(byId),
-        packages: packages.sort(byId),
-        packageVersions: packageVersions.sort(byId),
-        relations: relations.sort(byId),
-      }
+      const lists = await Promise.all(COLLECTIONS.map((c) => (db[c] as unknown as { toArray(): Promise<{ id: string }[]> }).toArray()))
+      const data = { library: libraries[0] } as Record<string, unknown>
+      COLLECTIONS.forEach((c, i) => (data[c] = lists[i].sort(byId)))
+      return data as unknown as LibraryData
     })
   }
 
@@ -85,12 +75,7 @@ export class IndexedDbRepository implements Repository {
     await db.transaction('rw', this.allTables, async () => {
       await Promise.all(DATA_TABLES.map((t) => db[t].clear()))
       await db.library.add(data.library)
-      await db.categories.bulkAdd(data.categories)
-      await db.requirements.bulkAdd(data.requirements)
-      await db.requirementVersions.bulkAdd(data.requirementVersions)
-      await db.packages.bulkAdd(data.packages)
-      await db.packageVersions.bulkAdd(data.packageVersions)
-      await db.relations.bulkAdd(data.relations)
+      for (const c of COLLECTIONS) await this.table(c).bulkAdd(data[c] ?? [])
       await this.touchSaved()
     })
   }
@@ -103,37 +88,33 @@ export class IndexedDbRepository implements Repository {
       // Deletes are applied before upserts.
       for (const c of COLLECTIONS) {
         const ids = changes.delete?.[c]
-        if (ids?.length) await db[c].bulkDelete(ids)
+        if (ids?.length) await this.table(c).bulkDelete(ids)
       }
       if (changes.library) {
         // One library per store: replace any existing root object.
         await db.library.clear()
         await db.library.put(changes.library)
       }
-      const up = changes.upsert ?? {}
-      if (up.categories?.length) await db.categories.bulkPut(up.categories)
-      if (up.requirements?.length) await db.requirements.bulkPut(up.requirements)
-      if (up.requirementVersions?.length) await db.requirementVersions.bulkPut(up.requirementVersions)
-      if (up.packages?.length) await db.packages.bulkPut(up.packages)
-      if (up.packageVersions?.length) await db.packageVersions.bulkPut(up.packageVersions)
-      if (up.relations?.length) await db.relations.bulkPut(up.relations)
+      for (const c of COLLECTIONS) {
+        const rows = changes.upsert?.[c]
+        if (rows?.length) await this.table(c).bulkPut(rows)
+      }
       await this.touchSaved()
     })
   }
 
   /**
-   * Published requirement versions and locked package versions may not be changed or deleted.
+   * Published requirement versions, package versions and project baselines may not be changed or deleted.
    * Re-writing an identical record is allowed (no-op). Runs inside the write transaction.
    */
   private async guardImmutable(changes: ChangeSet): Promise<void> {
-    const db = this.db
     const check = async (
-      collection: 'requirementVersions' | 'packageVersions',
+      collection: ImmutableCollection,
       frozen: string,
       upserts: { id: string }[] = [],
       deletes: string[] = [],
     ) => {
-      const table = db[collection]
+      const table = this.table(collection)
       const delStored = await table.bulkGet(deletes)
       deletes.forEach((id, i) => {
         if (delStored[i]?.status === frozen) throw new ImmutableRecordError(collection, id, 'delete')
@@ -147,7 +128,8 @@ export class IndexedDbRepository implements Repository {
       })
     }
     await check('requirementVersions', 'published', changes.upsert?.requirementVersions, changes.delete?.requirementVersions)
-    await check('packageVersions', 'locked', changes.upsert?.packageVersions, changes.delete?.packageVersions)
+    await check('packageVersions', 'published', changes.upsert?.packageVersions, changes.delete?.packageVersions)
+    await check('projectBaselines', 'published', changes.upsert?.projectBaselines, changes.delete?.projectBaselines)
   }
 
   private async readMeta(): Promise<MetaRow> {

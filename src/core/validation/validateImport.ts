@@ -9,6 +9,7 @@ import { error, hasErrors, warning } from './issues'
 import type { SchemaValidator, ValidationIssue } from './schemaValidator'
 import { validateDomain } from './validateDomain'
 import { countObjects } from './validateHistory'
+import { MIGRATABLE_SCHEMA_VERSIONS, migrateDocument } from '../../import-export/migrate'
 
 export type ImportInput = string | ArrayBuffer | Uint8Array
 
@@ -72,18 +73,21 @@ export function validateImport(input: ImportInput, opts: ImportValidationOptions
     }
     if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed))
       return { issues: [error('/', 'import.notAnObject')] }
-    const obj = parsed as Record<string, unknown>
 
-    // 3. schemaVersion (no migrations exist yet)
-    if (obj.schemaVersion !== SCHEMA_VERSION)
+    // 3. schemaVersion: reject unknown versions, migrate known older ones explicitly
+    const migrated = migrateDocument(parsed as Record<string, unknown>)
+    if (!migrated.ok)
       return {
         issues: [
           error('/schemaVersion', 'import.unsupportedSchemaVersion', {
-            found: obj.schemaVersion === undefined ? '' : String(obj.schemaVersion),
-            supported: SCHEMA_VERSION,
+            found: migrated.found,
+            supported: [...MIGRATABLE_SCHEMA_VERSIONS, SCHEMA_VERSION].join(', '),
           }),
         ],
       }
+    if (migrated.from) issues.push(warning('/schemaVersion', 'import.migrated', { from: migrated.from, to: SCHEMA_VERSION }))
+    parsed = migrated.document
+    const obj = parsed as Record<string, unknown>
 
     // Object count before schema validation, so huge files do not freeze the browser
     const count = countObjects(obj)
@@ -94,6 +98,7 @@ export function validateImport(input: ImportInput, opts: ImportValidationOptions
     if (!schema.valid) return { issues: schema.issues.length ? schema.issues : [error('/', 'schema.unknown')] }
 
     const header = (obj.header ?? {}) as { fileType?: string; redacted?: boolean; redactedFields?: string[] }
+    if (header.fileType === 'project') return { issues: [error('/header/fileType', 'import.projectFile')] }
     if (!(IMPORTABLE_FILE_TYPES as readonly string[]).includes(header.fileType ?? ''))
       return { issues: [error('/header/fileType', 'import.unsupportedFileType', { fileType: header.fileType ?? '' })] }
 

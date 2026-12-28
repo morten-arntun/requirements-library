@@ -76,6 +76,7 @@ export const ioNbNO: { readonly [K in keyof typeof ioEn]: string } = {
   'io.fileType.sharing': 'Delingsfil',
   'io.fileType.subject': 'Fagområdefil',
   'io.fileType.package': 'Pakkefil',
+  'io.fileType.project': 'Prosjektfil',
   'io.fileType.manifest': 'Manifest',
 
   'io.collection.library': 'Bibliotek',
@@ -85,4 +86,6 @@ export const ioNbNO: { readonly [K in keyof typeof ioEn]: string } = {
   'io.collection.packages': 'Pakker',
   'io.collection.packageVersions': 'Pakkeversjoner',
   'io.collection.relations': 'Relasjoner',
+  'io.collection.projects': 'Prosjekter',
+  'io.collection.projectBaselines': 'Prosjektgrunnlag',
 }

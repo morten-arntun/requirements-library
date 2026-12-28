@@ -9,7 +9,8 @@ import type { TranslateFn } from '../i18n/I18nContext'
 const CONFLICT_CODES = new Set([
   'import.idCollision',
   'import.publishedVersionChanged',
-  'import.lockedPackageVersionChanged',
+  'import.publishedPackageVersionChanged',
+  'import.publishedBaselineChanged',
   'import.codeChanged',
   'import.lifecycleChanged',
   'import.sequenceNumberDecreased',

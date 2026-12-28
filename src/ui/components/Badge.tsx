@@ -26,12 +26,11 @@ export function Badge({ tone = 'neutral', children, className }: { tone?: BadgeT
   )
 }
 
-export type StatusValue = 'draft' | 'published' | 'locked' | 'active' | 'withdrawn'
+export type StatusValue = 'draft' | 'published' | 'active' | 'withdrawn'
 
 const statusTone: Record<StatusValue, BadgeTone> = {
   draft: 'warning',
   published: 'success',
-  locked: 'accent',
   active: 'neutral',
   withdrawn: 'danger',
 }

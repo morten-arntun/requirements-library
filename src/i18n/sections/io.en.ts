@@ -75,6 +75,7 @@ export const ioEn = {
   'io.fileType.sharing': 'Sharing file',
   'io.fileType.subject': 'Subject file',
   'io.fileType.package': 'Package file',
+  'io.fileType.project': 'Project file',
   'io.fileType.manifest': 'Manifest',
 
   'io.collection.library': 'Library',
@@ -84,4 +85,6 @@ export const ioEn = {
   'io.collection.packages': 'Packages',
   'io.collection.packageVersions': 'Package versions',
   'io.collection.relations': 'Relations',
+  'io.collection.projects': 'Projects',
+  'io.collection.projectBaselines': 'Project baselines',
 } as const
