@@ -10,6 +10,7 @@ Requirements Library specification, version 0.9 (2026-12-27). These files are th
 | `export.md` | Backup, sharing and per-subject export, GitHub integration and validation |
 | `ui.md` | Screens, actions and localisation (`en`, `nb-NO`) |
 | `decisions.md` | Technology stack, module structure, validator choice |
+| `projects.md` | Project module (proposal): project baselines, change review, read-only project file, package versioning |
 | `acceptance.md` | Acceptance criteria |
 | `mvp-review.md` | MVP review: status and evidence for every acceptance criterion and binding principle |
 | `example-domain.json` | Not yet created: needs 5–10 real requirements |
