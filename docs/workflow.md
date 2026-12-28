@@ -14,11 +14,15 @@
 
 ### Requirement Packages
 
-1. A new package version is created as `draft`, and its contents can be changed freely.
+Package versions are versioned exactly like requirements; there is no manual lock.
+
+1. A new package is created with version 1 as a `draft`, and its contents can be changed freely.
 2. A package version can reference only **published** requirement versions, never drafts.
-3. "Lock package version" requires a revision comment and makes the version immutable (`locked`).
-4. A new package version can be created as a copy of the previous locked version. The app warns when newer requirement versions exist. The user chooses which references to update, either one by one or with "Update all", which requires confirmation ("Are you sure?") and shows how many references will change.
-5. A package can have at most one `draft` package version at a time.
+3. "Publish package version" requires a revision comment and makes the version immutable (`published`). An empty package version cannot be published.
+4. "Create revision" copies the latest published version into a new draft. The app warns when newer requirement versions exist. The user chooses which references to update, either one by one or with "Update all", which requires confirmation ("Are you sure?") and shows how many references will change.
+5. A package can have at most one `draft` package version at a time. "Discard draft" (with confirmation) deletes it when a published version exists; the package then shows the latest published version again.
+6. "Compare versions" shows the added, removed and updated requirement references between two versions of a package, with both revision comments.
+7. A published package version taken into use by a project baseline shows "In use by <project code> (baseline n)" and can never be deleted (see `projects.md`).
 
 **Git commits are supplementary file history, not a replacement for a requirement's revision comment.**
 
@@ -38,7 +42,7 @@
 
 1. Read the file with a file size limit (see Configuration in `data-model.md`) and safe error handling.
 2. Parse JSON; reject invalid syntax.
-3. Check `schemaVersion`; reject unknown versions or apply an explicit migration.
+3. Check `schemaVersion`; reject unknown versions or apply an explicit migration (1.0 → 1.1, see "Versioning and Migration" in `data-model.md`). Project files (`fileType: "project"`) are refused: they are opened in the project module instead.
 4. Validate structure, required fields and data types against JSON Schema Draft 2020-12 with the chosen validator.
 5. Validate UUIDs, unique requirement codes and version numbers.
 6. Check internal references between requirements, revisions, categories and packages.
@@ -56,7 +60,7 @@
 - Published revisions without a comment, inconsistent version history or an attempt to change an already published historical version.
 - Conflict where the same requirement/version has different content locally and in the import (the import is cancelled).
 - A requirement code already used by a different requirement (different UUID).
-- A package version referencing a draft, or a locked package version with differing content.
+- A package version referencing a draft, or a published package version or published project baseline with differing content.
 - A file over the size limit or over the maximum number of objects.
 
 ### Warnings for Review

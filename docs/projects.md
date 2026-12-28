@@ -1,6 +1,6 @@
 # Project Module
 
-**Status:** Proposal for version 0.13. Not yet implemented.
+**Status:** Approved. Implemented in 0.13: foundation (file format 1.1, schemas, migration, domain checks, package versioning, project file export/verification); project UI in progress.
 
 The project module lets the project department take the requirement packages a project needs, freeze them for that project, see what changed in the library later, and decide per requirement what the project does with each change. The result can be exported as a read-only project file.
 

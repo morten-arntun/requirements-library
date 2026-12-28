@@ -135,13 +135,15 @@ A versioned, hierarchical list of exact requirement versions (ReqIF `Specificati
 | `id` | uuid | yes | |
 | `packageId` | uuid | yes | |
 | `versionNumber` | integer ≥ 1 | yes | Consecutive per package |
-| `status` | `draft` / `locked` | yes | |
-| `items` | `PackageNode[]` | yes | Ordered tree, may be empty in a draft |
+| `status` | `draft` / `published` | yes | Since 1.1 (was `draft` / `locked` in 1.0) |
+| `items` | `PackageNode[]` | yes | Ordered tree, may be empty in a draft; a published version is never empty |
 | `author` | `Author` | yes | |
-| `revisionComment` | string | when locked | Non-empty |
+| `revisionComment` | string | when published | Non-empty |
 | `createdAt` | date-time | yes | |
-| `lockedAt` | date-time | when locked | |
-| `lastChange` | date-time | yes | |
+| `publishedAt` | date-time | when published | Forbidden on drafts. Was `lockedAt` in 1.0 |
+| `lastChange` | date-time | yes | Equals `publishedAt` when published |
+
+Package versions are versioned like requirements (see `projects.md`, "Changes to Requirement Packages"): at most one draft per package, publishing requires a revision comment and makes the version immutable, "Create revision" copies the latest published version into a new draft, and a draft can be discarded when a published version exists. A published package version used by a published project baseline can never be deleted.
 
 **PackageNode** is one of two kinds, selected with `kind` (JSON Schema `oneOf` with a `const` discriminator):
 
@@ -164,7 +166,43 @@ A directed link between two requirements (ReqIF `SpecRelation`).
 | `createdAt` | date-time | yes | |
 | `lastChange` | date-time | yes | |
 
-Relations point to requirements, not versions, like ReqIF. Packages are the only objects that pin exact versions.
+Relations point to requirements, not versions, like ReqIF. Packages and project baselines are the only objects that pin exact versions.
+
+### Project (since 1.1)
+
+A building project. Identity only; content lives in its baselines. See `projects.md`.
+
+| Field | Type | Req. | Notes |
+| --- | --- | --- | --- |
+| `id` | uuid | yes | |
+| `code` | string | yes | `^[A-Z0-9][A-Z0-9_-]{0,31}$`, unique in the library, e.g. `P-2027-014` |
+| `name` | string | yes | |
+| `description` | string | no | |
+| `createdAt` | date-time | yes | |
+| `lastChange` | date-time | yes | |
+
+### ProjectBaseline (since 1.1)
+
+One version of a project's requirement set (like a ReqIF baseline). Immutable once published.
+
+| Field | Type | Req. | Notes |
+| --- | --- | --- | --- |
+| `id` | uuid | yes | |
+| `projectId` | uuid | yes | |
+| `versionNumber` | integer ≥ 1 | yes | Consecutive per project |
+| `status` | `draft` / `published` | yes | At most one draft per project, and it is the latest |
+| `packageVersionIds` | uuid[] | yes | Exact **published** package versions taken into use |
+| `entries` | `ProjectEntry[]` | yes | One per requirement |
+| `items` | `ReviewItem[]` | yes | Change review items; kept after publishing as history |
+| `author` | `Author` | yes | |
+| `revisionComment` | string | when published | Non-empty |
+| `createdAt` | date-time | yes | |
+| `publishedAt` | date-time | when published | Forbidden on drafts |
+| `lastChange` | date-time | yes | Equals `publishedAt` when published |
+
+**ProjectEntry:** `requirementId`, `requirementVersionId` (a published version of that requirement), `sourcePackageVersionIds` (uuid[]), optional `deviation` (`text`, `comment`, `author`, `at`; all required).
+
+**ReviewItem:** `id`, `type` (`updated` / `added` / `removed` / `withdrawn` / `deviationOnly`), `requirementId`, optional `fromVersionId`, `toVersionId`, `decision` (`accept` / `reject` / `deviation`), `chosenVersionId`, `deviationText`, `comment`, `author`, `decidedAt`. If `decision` is present, `comment`, `author` and `decidedAt` are required; `decision: "deviation"` also requires `deviationText`. In a published baseline every item has a decision (schema and domain check).
 
 ## Requirement Codes
 
@@ -185,7 +223,7 @@ All exchange files share one envelope: `schemaVersion`, `header`, then content.
 
 ```json
 {
-  "schemaVersion": "1.0",
+  "schemaVersion": "1.1",
   "header": {
     "fileType": "backup",
     "createdAt": "2026-12-27T19:08:00Z",
@@ -197,23 +235,30 @@ All exchange files share one envelope: `schemaVersion`, `header`, then content.
 }
 ```
 
-**Header** (ReqIF `REQ-IF-HEADER`): `fileType` (`backup` / `sharing` / `subject` / `package` / `manifest`), `createdAt`, `generator` (`name`, `version`; ReqIF `REQ-IF-TOOL-ID`), `libraryId`, `title`, optional `comment`, `redacted` (boolean), and `redactedFields` (required and non-empty if `redacted` is `true`; values `author.name`, `sourceReference`).
+**Header** (ReqIF `REQ-IF-HEADER`): `fileType` (`backup` / `sharing` / `subject` / `package` / `project` / `manifest`), `createdAt`, `generator` (`name`, `version`; ReqIF `REQ-IF-TOOL-ID`), `libraryId`, `title`, optional `comment`, `redacted` (boolean), `redactedFields` (required and non-empty if `redacted` is `true`; values `author.name`, `sourceReference`), and for project files `readOnly` (`true`) and `contentHash` (`sha256:<64 hex>`), both required there and optional elsewhere.
 
 | `fileType` | Contents | Valid as restore |
 | --- | --- | --- |
-| `backup` | `library`, `categories`, `requirements`, `requirementVersions`, `packages`, `packageVersions`, `relations` | yes (`redacted` must be `false`) |
+| `backup` | `library`, `categories`, `requirements`, `requirementVersions`, `packages`, `packageVersions`, `relations`, `projects`, `projectBaselines` | yes (`redacted` must be `false`) |
 | `sharing` | Same as backup, with redaction applied | no, warning on import |
 | `subject` | `library`, the subject area and its subcategories, its requirements and their versions, relations whose source is in the file | no, only as part of a set |
 | `package` | `library`, one package and its package versions | no, only as part of a set |
+| `project` | `library`, `categories`, `requirements`, `requirementVersions`, `packages`, `packageVersions`, exactly one project in `projects`, its exported baseline(s) in `projectBaselines`; only referenced data, no `relations` | no; import refuses it, it is opened read-only in the project module |
 | `manifest` | `library` and `files[]` with `path`, `fileType` (`subject`/`package`) and `checksum` (`sha256:<hex>`) | together with its files |
 
 `fileType` selects the content schema with `if`/`then`, so one entry schema (`document.schema.json`) validates every file type.
+
+### Project File
+
+Exported from one published baseline (`exportProjectFile`), optionally with all earlier published baselines of the project. It contains the project, the baseline(s), their package versions and packages, every requirement version referenced by entries, review items and package trees, those requirements, and the categories they use (with parents). The library description, relations and other projects are left out. The same redaction options as the sharing export apply (also to baseline, decision and deviation authors).
+
+`header.contentHash` is `sha256:` over the canonical serialization (same key order, sorting and formatting as every export) of the whole document with `contentHash` removed. When a project file is opened, the hash is recalculated (`verifyProjectFile`); a mismatch is shown as "Modified outside the app". File name: `<project code>-baseline-<n>-YYYY-MM-DD.json`.
 
 ### Complete Backup Example
 
 ```json
 {
-  "schemaVersion": "1.0",
+  "schemaVersion": "1.1",
   "header": {
     "fileType": "backup",
     "createdAt": "2026-12-27T19:08:00Z",
@@ -266,7 +311,9 @@ All exchange files share one envelope: `schemaVersion`, `header`, then content.
   ],
   "packages": [],
   "packageVersions": [],
-  "relations": []
+  "relations": [],
+  "projects": [],
+  "projectBaselines": []
 }
 ```
 
@@ -275,7 +322,7 @@ All exchange files share one envelope: `schemaVersion`, `header`, then content.
 ```text
 schemas/
   document.schema.json          # Entry point: envelope + header, selects content by fileType
-  common.schema.json            # $defs: uuid, dateTime, singleLine, plainText, prefix, code, author
+  common.schema.json            # $defs: uuid, dateTime, singleLine, plainText, prefix, code, projectCode, contentHash, author
   library.schema.json
   category.schema.json
   requirement.schema.json       # incl. LifecycleEvent
@@ -283,20 +330,32 @@ schemas/
   package.schema.json
   package-version.schema.json   # incl. recursive PackageNode
   relation.schema.json
+  project.schema.json
+  project-baseline.schema.json  # incl. ProjectEntry, ProjectDeviation, ReviewItem
   manifest.schema.json
   config.schema.json            # For the JSON block in config.md
 ```
 
 Schema conventions:
 
-- Every file starts with `"$schema": "https://json-schema.org/draft/2020-12/schema"` and a stable `$id` under `https://reqlib.invalid/schemas/1.0/`. The `.invalid` domain is reserved and never resolves, which makes it obvious that schemas are only loaded locally.
+- Every file starts with `"$schema": "https://json-schema.org/draft/2020-12/schema"` and a stable `$id` under `https://reqlib.invalid/schemas/1.1/` (one `BASE` constant in `scripts/generate.ts`). The `.invalid` domain is reserved and never resolves, which makes it obvious that schemas are only loaded locally.
 - Shared definitions live in `common.schema.json` `$defs` and are used through `$ref`. No copy-pasted definitions.
 - Objects use `unevaluatedProperties: false`, which also works correctly with `allOf`/`if`/`then`.
 - Conditional rules use `if`/`then`/`else`, `dependentRequired` and `oneOf` with `const` discriminators.
 - Arrays of IDs use `uniqueItems: true`.
 - Each property has a `description` so that generated TypeScript types are documented.
 - `format: "uuid"` and `format: "date-time"` are enforced as assertions through `ajv-formats`, not just annotations.
-- `schemaVersion` is `const: "1.0"` in this schema version. A new file format version gets a new `$id` path (`/schemas/1.1/`) and an explicit migration.
+- `schemaVersion` is `const: "1.1"` in this schema version. A new file format version gets a new `$id` path and an explicit migration.
+
+## Versioning and Migration
+
+The current file format is **1.1**. Exports are always 1.1. Older versions are migrated explicitly in import step 3 (`src/import-export/migrate.ts`) before JSON Schema validation; unknown versions are rejected. A migrated import shows the warning "The file uses schema version 1.0 and was converted to 1.1". `npm run validate:files` migrates the same way.
+
+| From → to | Changes |
+| --- | --- |
+| 1.0 → 1.1 | Package versions: `status: "locked"` becomes `"published"`, `lockedAt` becomes `publishedAt` (same key position). Backup and sharing files get empty `projects` and `projectBaselines`. `schemaVersion` becomes `"1.1"`. |
+
+The IndexedDB store is migrated the same way when the app opens it: Dexie version 1 (file format 1.0) is upgraded to version 2, which converts stored package versions with the same function and adds the tables `projects` (index `code`) and `projectBaselines` (indexes `projectId`, `[projectId+versionNumber]`). Test fixtures in 1.0 format are kept in `tests/fixtures/legacy-1.0/`.
 
 ## Configuration (`config.md`)
 
@@ -320,14 +379,17 @@ Dates are shown in the UI as `YYYY-MM-DD` (e.g. `2026-12-27`) in all languages a
 1. All IDs are unique across the file and the library.
 2. All references resolve: `parentId`, `primarySubjectAreaId`, `categoryIds`, `requirementId`, `packageId`, `requirementVersionId`, relation endpoints.
 3. `primarySubjectAreaId` points to a top-level category; category trees have no cycles.
-4. `versionNumber`s are consecutive from 1 per requirement and per package.
-5. At most one `draft` version per requirement and per package.
+4. `versionNumber`s are consecutive from 1 per requirement, per package and per project (baselines).
+5. At most one `draft` version per requirement, per package and per project, and it is the latest.
 6. A requirement has a `code` if and only if it has at least one published version. The code's prefixes and number are consistent with its subject area at the time of publication, and the number is less than that subject area's `nextSequenceNumber` (only checked for codes with the local library prefix).
 7. Codes, subject prefixes and package codes are unique.
 8. Package nodes reference only `published` requirement versions; section depth ≤ 3; a requirement version appears at most once per package version.
 9. Lifecycle events alternate (`withdrawn` → `active` → …), have comments, and are in chronological order.
-10. Published and locked objects are compared with the existing library on import; any difference is an attempt to change history and blocks the import.
+10. Published objects (requirement versions, package versions, project baselines) are compared with the existing library on import; any difference is an attempt to change history and blocks the import.
 11. Text lengths and object counts are within the `config.md` limits.
+12. Project codes are unique. Baselines reference an existing project; `packageVersionIds` and `sourcePackageVersionIds` reference published package versions; entries and review items reference existing requirements, and entries reference a published version of the same requirement; one entry per requirement.
+13. A published baseline has a revision comment, `lastChange` = `publishedAt` and no undecided review items. Every decision and every deviation has a comment; a `deviation` decision and an entry deviation have a deviation text.
+14. Published baselines are never changed or deleted in the app; a package version used by a published baseline can never be deleted.
 
 ## Using JSON Schema and ReqIF Together
 
@@ -361,10 +423,10 @@ Attribute names follow the [prostep ivip ReqIF Implementation Guide](https://www
 | `obligation` | Enumeration attribute `obligation` |
 | `sourceReference` | String attribute `sourceReference` |
 | Withdrawn lifecycle | `ReqIF.ForeignDeleted` (boolean) |
-| `Package` + locked `PackageVersion` | `Specification` (`ReqIF.Name`, `ReqIF.Prefix`, `ReqIF.ForeignBaseline`) |
+| `Package` + published `PackageVersion` | `Specification` (`ReqIF.Name`, `ReqIF.Prefix`, `ReqIF.ForeignBaseline`) |
 | Section node | `SpecHierarchy` → heading `SpecObject` with `ReqIF.ChapterName` |
 | Requirement reference node | `SpecHierarchy` → `SpecObject` |
 | `Relation` | `SpecRelation` with `SpecRelationType` per `type` |
 | `header` | `REQ-IF-HEADER` |
 
-A ReqIF export represents one locked package version, with the exact requirement versions it references. Full ReqIF XML import/export is outside the MVP; any adapter is built and tested separately.
+A ReqIF export represents one published package version, with the exact requirement versions it references. Full ReqIF XML import/export is outside the MVP; any adapter is built and tested separately.
