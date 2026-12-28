@@ -129,6 +129,8 @@ For tables only, version the caption inputs with the block:
 
 Preserve the mode and any custom wording in backups, sharing exports and frozen versions. Illustrations continue to use their title.
 
+Store pasted Excel values as ordinary editable table cells, indistinguishable from manually entered text. Preserve displayed strings, including leading zeros, decimal commas, Unicode, embedded line breaks and empty cells. Use displayed formula results only. Never evaluate clipboard content, load external resources or retain formula metadata, macros, HTML, styling or workbook references. Apply the same validation, revision and snapshot rules as for manually entered tables.
+
 Derived, not stored:
 - **Current published version** = the published version with the highest `versionNumber`.
 - **Active draft** = the version with `status: draft`. At most one per requirement (domain check).

@@ -30,6 +30,14 @@ Show a read-only [caption preview](export.md#generated-captions) as the author e
 
 Automatic follows name edits. Custom wording stays independent of the name. Switching back to Automatic restores the name in the preview; retain unsaved custom wording locally for toggling back during the same edit. Do not save hidden wording in Automatic mode. If Custom is blank, show an inline message and allow saving the draft, but prevent publication rather than silently substituting the name.
 
+#### Paste from Excel
+
+1. In a new or existing draft table, offer “Lim inn fra Excel” / “Paste from Excel” with a focused paste target. Also accept Ctrl+V or Cmd+V directly on a selected grid cell. Leave ordinary text-field paste unchanged. Read only the user-initiated paste event, locally, without uploading a workbook or requesting background clipboard access.
+2. Parse one rectangular range. Prefer a single usable HTML table using inert, non-networked text extraction; otherwise accept tab-separated plain text with quoted fields, escaped quotes, embedded line breaks and CRLF or LF row endings. Ignore a final record terminator, not trailing empty cells. Reject ambiguous multiple ranges or inconsistent row widths with a localised explanation and no changes.
+3. Preview the values, dimensions and destination before applying. For a new table, offer “Første rad er kolonneoverskrifter” / “First row contains column headings”. If selected, use the first row as headings only; otherwise retain it as data. For detected merged cells, warn and require confirmation of the flattened preview: place text in the top-left cell and leave covered cells empty.
+4. For an existing table, start at the selected data cell, keep headings and metadata unchanged and preview any extra rows or columns needed. Identify populated cells that would be replaced, including those cleared by incoming blanks. Require explicit overwrite confirmation when applicable.
+5. Apply the complete range and any expansion as one undoable edit. Cancellation or failure leaves the draft unchanged. Never paste into a published version or frozen snapshot.
+
 ### Schema upgrade notices
 
 - In the import preview, show the original and target file formats, upgrade path and number of transitions. Explain that the original file stays unchanged and new backups use the target format. Show no upgrade notice for the current format.

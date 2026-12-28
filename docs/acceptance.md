@@ -16,6 +16,12 @@ These automated checks are mandatory for every schema release. Use synthetic fix
 | Offline UI | In both language packs check preview, impact, controls, success and backup action. Settings shows the complete history and supported versions without network access. |
 | Other storage paths | Test upgrade and rollback of affected IndexedDB stores. Opening a read-only project file never imports it, changes the library or rewrites its stored hash. |
 
+## Paste from Excel
+
+- [Paste a range](ui.md#paste-from-excel) with four columns and four rows, first as Excel HTML and then as plain TSV. With headings enabled expect three data rows; without headings expect four. Check that `001`, `12,5`, `ÆØÅ`, quoted multiline text and trailing blank cells survive editing, JSON reopening and print preview.
+- Paste over populated draft cells from an interior position, extending both dimensions. Verify the preview flags overwrites including blank replacements. Cancel without changes, then confirm and undo once to restore all values and dimensions. Check unaffected cells, headings, classification and custom caption throughout.
+- Verify merged-cell warning and flattening, rejection of ragged TSV without partial edits, and import of a calculated value without its formula. HTML formatting and active content must not survive, execute or cause network requests. Confirm that read-only views cannot be changed by pasting.
+
 ## Block classification and captions
 
 - In the [table builder](ui.md#table-builder-caption-fields), verify that Automatic tracks name edits, Custom initially copies the name and later ignores renames, and toggling modes restores unsaved wording during editing. Saving Automatic omits custom text. Missing mode behaves like Automatic.
