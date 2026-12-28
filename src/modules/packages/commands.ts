@@ -32,7 +32,7 @@ const fail = (code: string, params: Record<string, unknown> = {}, path = ''): { 
   issues: [error(path, code, params)],
 })
 
-export const PACKAGE_CODE_PATTERN = /^[A-Z0-9][A-Z0-9-]{0,31}$/
+export const PACKAGE_CODE_PATTERN = /^[A-Z0-9][A-Z0-9_-]{0,31}$/
 
 /** Single-line field: no line breaks, trimmed, non-empty. */
 const cleanLine = (s: string) => s.replace(/\s+/g, ' ').trim()

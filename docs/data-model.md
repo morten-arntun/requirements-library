@@ -120,7 +120,7 @@ Identity of a requirement package (ReqIF `Specification` identity).
 | Field | Type | Req. | Notes |
 | --- | --- | --- | --- |
 | `id` | uuid | yes | |
-| `code` | string | yes | `^[A-Z0-9][A-Z0-9-]{0,31}$`, unique in the library |
+| `code` | string | yes | `^[A-Z0-9][A-Z0-9_-]{0,31}$` (capital letters, digits, hyphen and underscore, e.g. `TENDER_2027-01`), unique in the library |
 | `name` | string | yes | |
 | `description` | string | no | |
 | `createdAt` | date-time | yes | |

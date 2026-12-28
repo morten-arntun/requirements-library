@@ -83,3 +83,11 @@ describe('NS 3451 subject prefixes', () => {
     }
   })
 })
+
+describe('package codes', () => {
+  it('accept underscores', () => {
+    const doc = read('valid/backup-full.json')
+    doc.packages[0].code = 'ANBUD_2027-01'
+    expect(ajvValidator.validateDocument(doc).issues).toEqual([])
+  })
+})
