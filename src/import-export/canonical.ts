@@ -3,15 +3,17 @@
  * - Fixed property order as defined in schemas/ (identity, content, timestamps).
  * - Unknown properties, undefined, null and empty strings are dropped.
  * - Optional arrays (categoryIds, lifecycle) are omitted when empty; categoryIds are sorted.
+ * - ID lists in project baselines (packageVersionIds, sourcePackageVersionIds) are sorted;
+ *   baseline entries are sorted by requirementId and review items by id.
  * - Collections are sorted per docs/data-model.md "Formatting Conventions".
  * Package tree items keep their user-defined order.
  */
-import type { DocumentHeader, LibraryData, LibraryDocument } from '../core/models'
+import { SCHEMA_VERSION, type DocumentHeader, type LibraryData, type LibraryDocument, type ProjectDocument } from '../core/models'
 
 /** Property order per entity. Must match the `properties` order in schemas/ (checked by a test). */
 export const KEY_ORDER = {
-  document: ['schemaVersion', 'header', 'library', 'categories', 'requirements', 'requirementVersions', 'packages', 'packageVersions', 'relations'],
-  header: ['fileType', 'createdAt', 'generator', 'libraryId', 'title', 'comment', 'redacted', 'redactedFields'],
+  document: ['schemaVersion', 'header', 'library', 'categories', 'requirements', 'requirementVersions', 'packages', 'packageVersions', 'relations', 'projects', 'projectBaselines'],
+  header: ['fileType', 'createdAt', 'generator', 'libraryId', 'title', 'comment', 'redacted', 'redactedFields', 'readOnly', 'contentHash'],
   generator: ['name', 'version'],
   library: ['id', 'name', 'prefix', 'description', 'createdAt', 'lastChange'],
   category: ['id', 'name', 'parentId', 'subjectPrefix', 'nextSequenceNumber', 'description', 'lastChange'],
@@ -20,10 +22,15 @@ export const KEY_ORDER = {
   author: ['name', 'title'],
   requirementVersion: ['id', 'requirementId', 'versionNumber', 'status', 'title', 'text', 'obligation', 'sourceReference', 'author', 'revisionComment', 'createdAt', 'publishedAt', 'lastChange'],
   package: ['id', 'code', 'name', 'description', 'createdAt', 'lastChange'],
-  packageVersion: ['id', 'packageId', 'versionNumber', 'status', 'items', 'author', 'revisionComment', 'createdAt', 'lockedAt', 'lastChange'],
+  packageVersion: ['id', 'packageId', 'versionNumber', 'status', 'items', 'author', 'revisionComment', 'createdAt', 'publishedAt', 'lastChange'],
   section: ['kind', 'title', 'children'],
   requirementRef: ['kind', 'requirementVersionId'],
   relation: ['id', 'type', 'sourceRequirementId', 'targetRequirementId', 'comment', 'createdAt', 'lastChange'],
+  project: ['id', 'code', 'name', 'description', 'createdAt', 'lastChange'],
+  projectBaseline: ['id', 'projectId', 'versionNumber', 'status', 'packageVersionIds', 'entries', 'items', 'author', 'revisionComment', 'createdAt', 'publishedAt', 'lastChange'],
+  projectEntry: ['requirementId', 'requirementVersionId', 'sourcePackageVersionIds', 'deviation'],
+  projectDeviation: ['text', 'comment', 'author', 'at'],
+  reviewItem: ['id', 'type', 'requirementId', 'fromVersionId', 'toVersionId', 'decision', 'chosenVersionId', 'deviationText', 'comment', 'author', 'decidedAt'],
 } as const
 
 type Obj = Record<string, unknown>
@@ -60,6 +67,9 @@ const optionalArray = <T>(f: (a: unknown[]) => T[]) => (v: unknown) => {
   return a.length ? a : undefined
 }
 
+/** Required ID list (never omitted): de-duplicated and sorted. */
+const idList = (v: unknown) => (Array.isArray(v) ? [...new Set(v as string[])].sort(cmp) : [])
+
 function node(n: unknown): Obj {
   const o = (n ?? {}) as Obj
   if (o.kind === 'section') return pick(o, KEY_ORDER.section, { children: (c) => (Array.isArray(c) ? c.map(node) : []) })
@@ -79,6 +89,25 @@ export const canonical = {
   packageVersion: (v: unknown) =>
     pick(v, KEY_ORDER.packageVersion, { items: (a) => (Array.isArray(a) ? a.map(node) : []), author }),
   relation: (v: unknown) => pick(v, KEY_ORDER.relation),
+  project: (v: unknown) => pick(v, KEY_ORDER.project),
+  projectBaseline: (v: unknown) =>
+    pick(v, KEY_ORDER.projectBaseline, {
+      packageVersionIds: idList,
+      entries: (a) =>
+        (Array.isArray(a) ? a : [])
+          .map((e) =>
+            pick(e, KEY_ORDER.projectEntry, {
+              sourcePackageVersionIds: idList,
+              deviation: (d) => pick(d, KEY_ORDER.projectDeviation, { author }),
+            }),
+          )
+          .sort((x, y) => cmp(x.requirementId as string, y.requirementId as string)),
+      items: (a) =>
+        (Array.isArray(a) ? a : [])
+          .map((it) => pick(it, KEY_ORDER.reviewItem, { author }))
+          .sort((x, y) => cmp(x.id as string, y.id as string)),
+      author,
+    }),
   header: (v: unknown) =>
     pick(v, KEY_ORDER.header, {
       generator: (g) => pick(g, KEY_ORDER.generator),
@@ -94,6 +123,8 @@ export const COLLECTIONS = {
   packages: canonical.package,
   packageVersions: canonical.packageVersion,
   relations: canonical.relation,
+  projects: canonical.project,
+  projectBaselines: canonical.projectBaseline,
 } as const
 export type CollectionKey = keyof typeof COLLECTIONS
 export const COLLECTION_KEYS = Object.keys(COLLECTIONS) as CollectionKey[]
@@ -118,12 +149,22 @@ export function canonicalLibrary(data: LibraryData): LibraryData {
       (a, b) => cmp(a.packageId, b.packageId) || cmp(a.versionNumber, b.versionNumber) || cmp(a.id, b.id),
     ),
     relations: c('relations').sort(byId),
+    projects: c('projects').sort(byCodeThenId),
+    projectBaselines: c('projectBaselines').sort(
+      (a, b) => cmp(a.projectId, b.projectId) || cmp(a.versionNumber, b.versionNumber) || cmp(a.id, b.id),
+    ),
   }
 }
 
 /** Build a canonical document object (header + sorted content). */
 export function canonicalDocument(header: DocumentHeader, data: LibraryData): LibraryDocument {
-  return { schemaVersion: '1.0', header: canonical.header(header) as unknown as DocumentHeader, ...canonicalLibrary(data) }
+  return { schemaVersion: SCHEMA_VERSION, header: canonical.header(header) as unknown as DocumentHeader, ...canonicalLibrary(data) }
+}
+
+/** Canonical project file object (no relations). */
+export function canonicalProjectDocument(header: DocumentHeader, data: Omit<LibraryData, 'relations'>): ProjectDocument {
+  const { relations: _r, ...rest } = canonicalLibrary({ ...data, relations: [] })
+  return { schemaVersion: SCHEMA_VERSION, header: canonical.header(header) as unknown as ProjectDocument['header'], ...rest }
 }
 
 /** 2-space indent, LF, final newline. Key order is the insertion order produced above. */

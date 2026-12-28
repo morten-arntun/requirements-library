@@ -83,3 +83,9 @@ Validators are **precompiled at build time** (Ajv standalone code). The app must
 Expose a small `SchemaValidator` interface so that import and domain logic are not tied to the library's API. Hyperjump JSON Schema or other validators are considered only if Ajv turns out not to meet documented requirements (Draft 2020-12, UUID/date formats, readable errors with field path, CSP, offline). Do not build extra adapters in advance.
 
 Validation error messages shown to the user are produced through the language packs, keyed by error type and field path, not by displaying raw Ajv messages.
+
+### File Format 1.1 (0.13)
+
+- Package versions are published instead of locked, so packages, requirements and project baselines share one versioning model (`draft` → `published`, immutable, mandatory revision comment).
+- Migrations are explicit and pure (`src/import-export/migrate.ts`); the same package version migration is used for files and for the Dexie version 1 → 2 upgrade. Only known versions are migrated; anything else is rejected.
+- The project file hash is computed with Web Crypto (`crypto.subtle`, SHA-256) over the canonical serialization without `contentHash`, so it is independent of formatting and key order in the file. It detects accidental or manual edits; it is not a signature.

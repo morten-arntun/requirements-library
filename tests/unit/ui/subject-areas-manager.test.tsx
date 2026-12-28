@@ -19,7 +19,7 @@ function seed(areas: number): LibraryData {
   return {
     library: { id: id(999), name: 'Lib', prefix: 'NFK', createdAt: t, lastChange: t },
     categories,
-    requirements: [], requirementVersions: [], packages: [], packageVersions: [], relations: [],
+    requirements: [], requirementVersions: [], packages: [], packageVersions: [], relations: [], projects: [], projectBaselines: [],
   }
 }
 

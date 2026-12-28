@@ -1,16 +1,16 @@
 /**
  * Cross-object domain checks: identity, uniqueness and references
- * (docs/data-model.md "Domain Checks", items 1, 2, 3, 7, 8).
+ * (docs/data-model.md "Domain Checks", items 1, 2, 3, 7, 8, 12, 13).
  * Input is assumed to have passed JSON Schema validation. Paths are JSON Pointers
  * into a backup document (same collection names as LibraryData).
  */
-import type { Category, LibraryData, PackageNode } from '../models'
+import { LIBRARY_COLLECTIONS, type Category, type LibraryData, type PackageNode } from '../models'
 import { error } from './issues'
 import type { ValidationIssue } from './schemaValidator'
 
 export const MAX_SECTION_DEPTH = 3
 
-const COLLECTIONS = ['categories', 'requirements', 'requirementVersions', 'packages', 'packageVersions', 'relations'] as const
+const COLLECTIONS = LIBRARY_COLLECTIONS
 
 /** Requirement code split into parts, or undefined if malformed. */
 export function parseCode(code: string): { libraryPrefix: string; subjectPrefix: string; number: number } | undefined {
@@ -35,7 +35,7 @@ export function validateReferences(data: LibraryData): ValidationIssue[] {
     else seen.set(id, path)
   }
   addId(data.library.id, '/library/id')
-  for (const c of COLLECTIONS) data[c].forEach((o, i) => addId(o.id, `/${c}/${i}/id`))
+  for (const c of COLLECTIONS) (data[c] ?? []).forEach((o, i) => addId(o.id, `/${c}/${i}/id`))
 
   const categories = new Map(data.categories.map((c) => [c.id, c]))
   const requirements = new Set(data.requirements.map((r) => r.id))
@@ -124,7 +124,72 @@ export function validateReferences(data: LibraryData): ValidationIssue[] {
       issues.push(error(`/relations/${i}/targetRequirementId`, 'domain.relationSelfReference', { id: r.sourceRequirementId }))
   })
 
+  validateProjectReferences(data, issues)
   return issues
+}
+
+/**
+ * 12/13. Projects: unique codes; baselines reference an existing project, published
+ * package versions and published requirement versions of existing requirements.
+ */
+function validateProjectReferences(data: LibraryData, issues: ValidationIssue[]) {
+  const projects = data.projects ?? []
+  const baselines = data.projectBaselines ?? []
+  if (!projects.length && !baselines.length) return
+  const requirements = new Set(data.requirements.map((r) => r.id))
+  const versions = new Map(data.requirementVersions.map((v) => [v.id, v]))
+  const packageVersions = new Map(data.packageVersions.map((v) => [v.id, v]))
+  const projectIds = new Set(projects.map((p) => p.id))
+  const unresolved = (path: string, id: string, target: string) =>
+    issues.push(error(path, 'domain.unresolvedReference', { id, target }))
+
+  const codes = new Map<string, number>()
+  projects.forEach((p, i) => {
+    const first = codes.get(p.code)
+    if (first !== undefined)
+      issues.push(error(`/projects/${i}/code`, 'domain.duplicateProjectCode', { code: p.code, firstPath: `/projects/${first}/code` }))
+    else codes.set(p.code, i)
+  })
+
+  /** A requirement version reference: must exist, be published and belong to `requirementId`. */
+  const checkVersion = (path: string, id: string, requirementId: string) => {
+    const v = versions.get(id)
+    if (!v) return unresolved(path, id, 'requirementVersion')
+    if (v.status !== 'published') issues.push(error(path, 'domain.baselineReferencesDraft', { id }))
+    if (v.requirementId !== requirementId) issues.push(error(path, 'domain.baselineVersionMismatch', { id, requirementId }))
+  }
+
+  baselines.forEach((b, i) => {
+    const base = `/projectBaselines/${i}`
+    if (!projectIds.has(b.projectId)) unresolved(`${base}/projectId`, b.projectId, 'project')
+    b.packageVersionIds.forEach((id, j) => {
+      const pv = packageVersions.get(id)
+      if (!pv) unresolved(`${base}/packageVersionIds/${j}`, id, 'packageVersion')
+      else if (pv.status !== 'published') issues.push(error(`${base}/packageVersionIds/${j}`, 'domain.baselineReferencesDraftPackage', { id }))
+    })
+    const seenReq = new Set<string>()
+    b.entries.forEach((e, j) => {
+      const p = `${base}/entries/${j}`
+      if (!requirements.has(e.requirementId)) unresolved(`${p}/requirementId`, e.requirementId, 'requirement')
+      else checkVersion(`${p}/requirementVersionId`, e.requirementVersionId, e.requirementId)
+      if (seenReq.has(e.requirementId)) issues.push(error(`${p}/requirementId`, 'domain.duplicateBaselineEntry', { id: e.requirementId }))
+      seenReq.add(e.requirementId)
+      e.sourcePackageVersionIds.forEach((id, k) => {
+        if (!packageVersions.has(id)) unresolved(`${p}/sourcePackageVersionIds/${k}`, id, 'packageVersion')
+      })
+    })
+    const itemIds = new Set<string>()
+    b.items.forEach((it, j) => {
+      const p = `${base}/items/${j}`
+      if (itemIds.has(it.id)) issues.push(error(`${p}/id`, 'domain.duplicateId', { id: it.id }))
+      itemIds.add(it.id)
+      if (!requirements.has(it.requirementId)) return unresolved(`${p}/requirementId`, it.requirementId, 'requirement')
+      for (const k of ['fromVersionId', 'toVersionId', 'chosenVersionId'] as const) {
+        const id = it[k]
+        if (id !== undefined) checkVersion(`${p}/${k}`, id, it.requirementId)
+      }
+    })
+  })
 }
 
 /** True if following parentId from `c` leads back to `c`. */

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import type { Author, LibraryData, PackageVersion } from '../../core/models'
 import type { ValidationIssue } from '../../core/validation/schemaValidator'
-import { addableRequirements, findOutdatedReferences, lockPackageVersion, type NodePath, addRequirementReference } from '../../modules/packages'
+import { addableRequirements, findOutdatedReferences, publishPackageVersion, type NodePath, addRequirementReference } from '../../modules/packages'
 import { Button, Dialog, ObligationBadge, TextField } from '../components'
 import { useI18n } from '../i18n/I18nContext'
 import { authorText, plural, usePackageCommand } from './helpers'
@@ -74,27 +74,27 @@ export function TitleDialog({
   )
 }
 
-export function LockDialog({
+export function PublishDialog({
   open,
   data,
   pv,
   author,
   onClose,
-  onLocked,
+  onPublished,
 }: {
   open: boolean
   data: LibraryData
   pv: PackageVersion
   author: Author
   onClose: () => void
-  onLocked: () => void
+  onPublished: () => void
 }) {
   const { t } = useI18n()
   const exec = usePackageCommand()
   const [comment, setComment] = useState('')
   const [issues, setIssues] = useState<ValidationIssue[]>([])
   const outdated = findOutdatedReferences(data, pv).length
-  const formId = 'pkg-lock-form'
+  const formId = 'pkg-publish-form'
   const close = () => {
     setComment('')
     setIssues([])
@@ -104,12 +104,12 @@ export function LockDialog({
     <Dialog
       open={open}
       onClose={close}
-      title={t('pkg.lock.title', { n: pv.versionNumber })}
+      title={t('pkg.publish.title', { n: pv.versionNumber })}
       footer={
         <>
           <Button onClick={close}>{t('action.cancel')}</Button>
           <Button variant="primary" type="submit" form={formId}>
-            {t('pkg.lock.submit')}
+            {t('pkg.publish.submit')}
           </Button>
         </>
       }
@@ -120,29 +120,29 @@ export function LockDialog({
         className="flex flex-col gap-3"
         onSubmit={async (e) => {
           e.preventDefault()
-          const found = await exec(lockPackageVersion(data, pv.id, comment, author))
+          const found = await exec(publishPackageVersion(data, pv.id, comment, author))
           setIssues(found)
           if (!found.length) {
             setComment('')
-            onLocked()
+            onPublished()
           }
         }}
       >
-        <p className="text-neutral-800">{t('pkg.lock.intro', { n: pv.versionNumber })}</p>
+        <p className="text-neutral-800">{t('pkg.publish.intro', { n: pv.versionNumber })}</p>
         {outdated > 0 && (
           <p className="rounded border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-amber-900">
-            {t('pkg.lock.outdatedWarning', { count: outdated })}
+            {t('pkg.publish.outdatedWarning', { count: outdated })}
           </p>
         )}
         <TextArea
-          label={t('pkg.lock.comment')}
-          hint={t('pkg.lock.commentHint')}
+          label={t('pkg.publish.comment')}
+          hint={t('pkg.publish.commentHint')}
           value={comment}
           required
           autoFocus
           onChange={(e) => setComment(e.target.value)}
         />
-        <p className="text-xs text-neutral-700">{t('pkg.lock.as', { author: authorText(author) })}</p>
+        <p className="text-xs text-neutral-700">{t('pkg.publish.as', { author: authorText(author) })}</p>
         <IssueList issues={issues} />
       </form>
     </Dialog>

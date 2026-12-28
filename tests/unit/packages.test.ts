@@ -6,12 +6,12 @@ import {
   addableRequirements,
   addRequirementReference,
   addSection,
-  createNewVersionFromLocked,
+  createPackageRevision,
   createPackage,
   draftPackageVersion,
   findOutdatedReferences,
   latestPackageVersion,
-  lockPackageVersion,
+  publishPackageVersion,
   moveNode,
   moveNodeTo,
   packageVersionsOf,
@@ -23,8 +23,14 @@ import {
   updateAllReferences,
   updateReference,
   currentPublishedVersion,
+  comparePackageVersions,
+  discardPackageDraft,
+  latestPublishedPackageVersion,
+  packageVersionUsage,
+  publishedPackageVersions,
   type CommandResult,
 } from '../../src/modules/packages'
+import { withProject } from './helpers/projects'
 import type { ChangeSet } from '../../src/storage/repository'
 import { changeErrors, libraryFrom } from './helpers/fixtures'
 
@@ -171,7 +177,7 @@ describe('editing drafts', () => {
     expect(validateDomain(data).filter((i) => i.severity === 'error')).toEqual([])
     expect(resolveReference(data, RV.ots3).withdrawn).toBe(true)
     // Lock still works with the withdrawn reference
-    data = run(data, lockPackageVersion(data, versionId, 'Issued', author, LATER))
+    data = run(data, publishPackageVersion(data, versionId, 'Issued', author, LATER))
     expect(addableRequirements(data, undefined).map((a) => a.requirement.code)).not.toContain('DEMO-GEN-0001')
   })
 
@@ -210,7 +216,7 @@ describe('editing drafts', () => {
     expect(codes(removeNode(data, TENDER_V1, [0]))).toEqual(['pkg.error.notDraft'])
     expect(codes(moveNode(data, TENDER_V1, [1], 'up'))).toEqual(['pkg.error.notDraft'])
     expect(codes(updateAllReferences(data, TENDER_V1))).toEqual(['pkg.error.notDraft'])
-    expect(codes(lockPackageVersion(data, TENDER_V1, 'again', author))).toEqual(['pkg.error.notDraft'])
+    expect(codes(publishPackageVersion(data, TENDER_V1, 'again', author))).toEqual(['pkg.error.notDraft'])
     expect(codes(addSection(data, id('fff'), [], 'x'))).toEqual(['pkg.error.notFound'])
   })
 
@@ -222,39 +228,39 @@ describe('editing drafts', () => {
   })
 })
 
-describe('lockPackageVersion', () => {
+describe('publishPackageVersion', () => {
   it('requires a non-empty comment and content', () => {
     let { data, versionId } = withNewPackage()
-    expect(codes(lockPackageVersion(data, versionId, 'x', author))).toEqual(['pkg.error.emptyPackage'])
+    expect(codes(publishPackageVersion(data, versionId, 'x', author))).toEqual(['pkg.error.emptyPackage'])
     data = run(data, addRequirementReference(data, versionId, [], RV.gen2))
-    expect(codes(lockPackageVersion(data, versionId, '  \n ', author))).toEqual(['pkg.error.commentRequired'])
+    expect(codes(publishPackageVersion(data, versionId, '  \n ', author))).toEqual(['pkg.error.commentRequired'])
   })
 
-  it('sets status, comment, author, lockedAt and lastChange', () => {
+  it('sets status, comment, author, publishedAt and lastChange', () => {
     let { data, versionId } = withNewPackage()
     data = run(data, addRequirementReference(data, versionId, [], RV.gen2))
     const locker: Author = { title: 'Approver' }
-    data = run(data, lockPackageVersion(data, versionId, ' Issued for tender ', locker, LATER))
-    expect(pv(data, versionId)).toMatchObject({ status: 'locked', revisionComment: 'Issued for tender', author: locker, lockedAt: LATER, lastChange: LATER, createdAt: NOW })
+    data = run(data, publishPackageVersion(data, versionId, ' Issued for tender ', locker, LATER))
+    expect(pv(data, versionId)).toMatchObject({ status: 'published', revisionComment: 'Issued for tender', author: locker, publishedAt: LATER, lastChange: LATER, createdAt: NOW })
   })
 
-  it('a locked version is immutable: changes and deletion are rejected', () => {
+  it('a published version is immutable: changes and deletion are rejected', () => {
     const data = large()
-    const locked = pv(data, TENDER_V1)
-    const changed: PackageVersion = { ...locked, items: [] }
+    const published = pv(data, TENDER_V1)
+    const changed: PackageVersion = { ...published, items: [] }
     const codes = (c: ChangeSet) => changeErrors(data, c).map((i) => i.code)
     expect(codes({ upsert: { packageVersions: [changed] } })).toEqual(['domain.historyChanged'])
-    const { lockedAt: _l, ...unlocked } = locked
-    expect(codes({ upsert: { packageVersions: [{ ...unlocked, status: 'draft' }] } })).toEqual(['domain.historyChanged'])
+    const { publishedAt: _l, ...unpublished } = published
+    expect(codes({ upsert: { packageVersions: [{ ...unpublished, status: 'draft' }] } })).toEqual(['domain.historyChanged'])
     expect(codes({ delete: { packageVersions: [TENDER_V1] } })).toEqual(['domain.historyDeleted'])
     // Re-saving identical content is fine
-    expect(codes({ upsert: { packageVersions: [structuredClone(locked)] } })).toEqual([])
+    expect(codes({ upsert: { packageVersions: [structuredClone(published)] } })).toEqual([])
   })
 
-  it('a locked package does not change when requirements get new revisions', () => {
+  it('a published package does not change when requirements get new revisions', () => {
     let { data, versionId } = withNewPackage()
     data = run(data, addRequirementReference(data, versionId, [], RV.gen2))
-    data = run(data, lockPackageVersion(data, versionId, 'Issued', author, NOW))
+    data = run(data, publishPackageVersion(data, versionId, 'Issued', author, NOW))
     const before = structuredClone(pv(data, versionId))
     const { data: after, version } = publishNewVersion(data, REQ.gen)
     expect(pv(after, versionId)).toEqual(before)
@@ -263,30 +269,30 @@ describe('lockPackageVersion', () => {
   })
 })
 
-describe('createNewVersionFromLocked', () => {
-  it('copies the latest locked version as the next draft', () => {
+describe('createPackageRevision', () => {
+  it('copies the latest published version as the next draft', () => {
     let { data, versionId, packageId } = withNewPackage()
     data = run(data, addSection(data, versionId, [], 'S'))
     data = run(data, addRequirementReference(data, versionId, [0], RV.gen1))
-    data = run(data, lockPackageVersion(data, versionId, 'Issued', author, NOW))
-    const r = createNewVersionFromLocked(data, packageId, { title: 'Other' }, LATER)
+    data = run(data, publishPackageVersion(data, versionId, 'Issued', author, NOW))
+    const r = createPackageRevision(data, packageId, { title: 'Other' }, LATER)
     data = run(data, r)
     const draft = draftPackageVersion(data, packageId)!
     expect(r.ok && draft.id).toBe(r.ok && r.versionId)
     expect(draft).toMatchObject({ versionNumber: 2, status: 'draft', items: pv(data, versionId).items, author: { title: 'Other' }, createdAt: LATER })
     expect(draft).not.toHaveProperty('revisionComment')
-    expect(draft).not.toHaveProperty('lockedAt')
+    expect(draft).not.toHaveProperty('publishedAt')
     expect(latestPackageVersion(data, packageId)!.id).toBe(draft.id)
   })
 
-  it('allows only one draft per package and requires a locked version', () => {
+  it('allows only one draft per package and requires a published version', () => {
     const data = large()
-    expect(codes(createNewVersionFromLocked(data, TENDER, author))).toEqual(['pkg.error.draftExists'])
+    expect(codes(createPackageRevision(data, TENDER, author))).toEqual(['pkg.error.draftExists'])
     const { data: d2, packageId } = withNewPackage(data)
-    expect(codes(createNewVersionFromLocked(d2, packageId, author))).toEqual(['pkg.error.draftExists'])
+    expect(codes(createPackageRevision(d2, packageId, author))).toEqual(['pkg.error.draftExists'])
     const d3 = applyChangeSet(data, { delete: { packageVersions: [TENDER_V2] } })
-    expect(codes(createNewVersionFromLocked(d3, id('019'), author))).toEqual(['pkg.error.noLockedVersion'])
-    expect(codes(createNewVersionFromLocked(d3, id('fff'), author))).toEqual(['pkg.error.notFound'])
+    expect(codes(createPackageRevision(d3, id('019'), author))).toEqual(['pkg.error.noPublishedVersion'])
+    expect(codes(createPackageRevision(d3, id('fff'), author))).toEqual(['pkg.error.notFound'])
     // A second draft is also rejected by the domain check behind apply()
     const second: PackageVersion = { ...pv(data, TENDER_V2), id: crypto.randomUUID(), versionNumber: 3 }
     expect(changeErrors(data, { upsert: { packageVersions: [second] } }).map((i) => i.code)).toContain('domain.multipleDrafts')
@@ -294,10 +300,10 @@ describe('createNewVersionFromLocked', () => {
 })
 
 describe('outdated references', () => {
-  /** Tender v1 (locked) references GEN v1, OTS-0001 v1 and OTS-0002 v1. */
+  /** Tender v1 (published) references GEN v1, OTS-0001 v1 and OTS-0002 v1. */
   function newTenderDraft() {
     let data = applyChangeSet(large(), { delete: { packageVersions: [TENDER_V2] } })
-    const r = createNewVersionFromLocked(data, TENDER, author, NOW)
+    const r = createPackageRevision(data, TENDER, author, NOW)
     data = run(data, r)
     return { data, versionId: r.ok ? r.versionId : '' }
   }
@@ -319,7 +325,7 @@ describe('outdated references', () => {
     expect(referencedVersionIds(pv(data, versionId))).toEqual([RV.gen2, RV.ots1, RV.remote1])
     expect(codes(updateReference(data, versionId, [0, 0]))).toEqual(['pkg.error.notOutdated'])
     expect(codes(updateReference(data, versionId, [0]))).toEqual(['pkg.error.invalidPath'])
-    // The locked source version is unchanged
+    // The published source version is unchanged
     expect(referencedVersionIds(pv(data, TENDER_V1))).toEqual([RV.gen1, RV.ots1, RV.remote1])
   })
 
@@ -348,5 +354,60 @@ describe('addableRequirements', () => {
     expect(addableRequirements(data, pv(data, TENDER_V2)).map((a) => a.requirement.code)).toEqual(['DEMO-OTS-0002', 'OTHER-SEC-0007'])
     expect(addableRequirements(data, undefined, 'segmented').map((a) => a.requirement.code)).toEqual(['DEMO-OTS-0001'])
     expect(addableRequirements(data, undefined, 'demo-ac').map((a) => a.requirement.code)).toEqual(['DEMO-AC-0001'])
+  })
+})
+
+describe('discardPackageDraft', () => {
+  it('deletes the draft and the package shows the latest published version again', () => {
+    let data = large()
+    data = run(data, discardPackageDraft(data, TENDER, LATER))
+    expect(draftPackageVersion(data, TENDER)).toBeUndefined()
+    expect(latestPackageVersion(data, TENDER)!.id).toBe(TENDER_V1)
+    expect(data.packages.find((p) => p.id === TENDER)!.lastChange).toBe(LATER)
+    expect(validateDomain(data)).toEqual([])
+    // A revision can be created again with the same number
+    const r = createPackageRevision(data, TENDER, author, LATER)
+    expect(r.ok && pv(run(data, r), r.versionId).versionNumber).toBe(2)
+  })
+  it('refuses without a draft, without a published version and for unknown packages', () => {
+    const data = large()
+    const after = run(data, discardPackageDraft(data, TENDER))
+    expect(codes(discardPackageDraft(after, TENDER))).toEqual(['pkg.error.noDraft'])
+    const fresh = withNewPackage()
+    expect(codes(discardPackageDraft(fresh.data, fresh.packageId))).toEqual(['pkg.error.noPublishedVersion'])
+    expect(codes(discardPackageDraft(data, id('fff')))).toEqual(['pkg.error.notFound'])
+  })
+})
+
+describe('comparePackageVersions', () => {
+  it('lists added, removed and updated requirements regardless of sections', () => {
+    const data = large()
+    const diff = comparePackageVersions(data, pv(data, TENDER_V1), pv(data, TENDER_V2))
+    expect(diff.added).toEqual([{ requirementId: REQ.ac, toVersionId: RV.ac1 }])
+    expect(diff.removed).toEqual([{ requirementId: REQ.ots2, fromVersionId: RV.remote1 }])
+    expect(diff.updated).toEqual([
+      { requirementId: REQ.ots1, fromVersionId: RV.ots1, toVersionId: RV.ots3 },
+      { requirementId: REQ.gen, fromVersionId: RV.gen1, toVersionId: RV.gen2 },
+    ])
+    const back = comparePackageVersions(data, pv(data, TENDER_V2), pv(data, TENDER_V1))
+    expect([back.added.length, back.removed.length, back.updated.length]).toEqual([1, 1, 2])
+    expect(comparePackageVersions(data, pv(data, TENDER_V1), pv(data, TENDER_V1))).toEqual({ added: [], removed: [], updated: [] })
+  })
+})
+
+describe('published package version queries', () => {
+  it('latest and all published versions', () => {
+    const data = large()
+    expect(latestPublishedPackageVersion(data, TENDER)!.id).toBe(TENDER_V1)
+    expect(latestPublishedPackageVersion(data, id('019'))).toBeUndefined()
+    expect(publishedPackageVersions(data, TENDER).map((v) => v.id)).toEqual([TENDER_V1])
+  })
+  it('packageVersionUsage lists published baselines that use a version', () => {
+    const data = withProject(large())
+    expect(packageVersionUsage(data, TENDER_V1)).toEqual([
+      { projectId: data.projects[0].id, projectCode: 'P-2027', baselineId: data.projectBaselines[0].id, baselineNumber: 1 },
+    ])
+    expect(packageVersionUsage(data, TENDER_V2)).toEqual([])
+    expect(packageVersionUsage(large(), TENDER_V1)).toEqual([])
   })
 })

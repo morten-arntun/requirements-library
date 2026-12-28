@@ -14,7 +14,7 @@ export interface ExportOptions {
 }
 
 export interface SharingOptions extends ExportOptions {
-  /** Remove author names everywhere (versions, package versions, lifecycle events). */
+  /** Remove author names everywhere (versions, package versions, lifecycle events, project baselines, decisions, deviations). */
   anonymiseAuthor?: boolean
   /** Remove sourceReference from all requirement versions. */
   omitSourceReferences?: boolean
@@ -25,7 +25,7 @@ export interface SharingOptions extends ExportOptions {
   anonymousAuthorTitle?: string
 }
 
-function header(data: LibraryData, fileType: 'backup' | 'sharing', opts: ExportOptions, redactedFields: RedactableField[]): DocumentHeader {
+export function header(data: Pick<LibraryData, 'library'>, fileType: 'backup' | 'sharing' | 'project', opts: ExportOptions, redactedFields: RedactableField[]): DocumentHeader {
   const h: DocumentHeader = {
     fileType,
     createdAt: opts.createdAt ?? nowUtc(),
@@ -64,6 +64,12 @@ export function redactLibrary(data: LibraryData, opts: SharingOptions): LibraryD
       return copy
     }),
     packageVersions: data.packageVersions.map((pv) => ({ ...pv, author: anon(pv.author) })),
+    projectBaselines: (data.projectBaselines ?? []).map((b) => ({
+      ...b,
+      author: anon(b.author),
+      entries: b.entries.map((e) => (e.deviation ? { ...e, deviation: { ...e.deviation, author: anon(e.deviation.author) } } : e)),
+      items: b.items.map((it) => (it.author ? { ...it, author: anon(it.author) } : it)),
+    })),
   }
 }
 

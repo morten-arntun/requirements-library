@@ -45,7 +45,7 @@ describe('precompiled validator matches runtime Ajv', () => {
   const ajv = createAjv()
   const dir = join(import.meta.dirname, '..', '..', 'schemas')
   for (const f of readdirSync(dir)) ajv.addSchema(JSON.parse(readFileSync(join(dir, f), 'utf8')))
-  const runtime = ajv.getSchema('https://reqlib.invalid/schemas/1.0/document.schema.json')!
+  const runtime = ajv.getSchema('https://reqlib.invalid/schemas/1.1/document.schema.json')!
   for (const kind of ['valid', 'invalid']) {
     for (const f of readdirSync(join(fx, kind))) {
       it(`${kind}/${f}`, () => {
@@ -62,7 +62,7 @@ describe('schema files', () => {
     it(`${f} declares Draft 2020-12 and a stable $id`, () => {
       const s = JSON.parse(readFileSync(join(dir, f), 'utf8'))
       expect(s.$schema).toBe('https://json-schema.org/draft/2020-12/schema')
-      expect(s.$id).toBe('https://reqlib.invalid/schemas/1.0/' + f)
+      expect(s.$id).toBe('https://reqlib.invalid/schemas/1.1/' + f)
     })
   }
 })

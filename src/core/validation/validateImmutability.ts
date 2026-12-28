@@ -5,8 +5,10 @@ import { error } from './issues'
 
 /**
  * Compares a library before and after a change. Published requirement versions,
- * locked package versions, assigned codes and recorded lifecycle events are history:
- * they may never be modified or deleted. Used by every in-app write.
+ * published package versions, published project baselines, assigned codes and
+ * recorded lifecycle events are history: they may never be modified or deleted.
+ * A package version used by a published baseline can never be deleted.
+ * Used by every in-app write.
  */
 export function validateImmutability(before: LibraryData, after: LibraryData): ValidationIssue[] {
   const issues: ValidationIssue[] = []
@@ -19,12 +21,28 @@ export function validateImmutability(before: LibraryData, after: LibraryData): V
       issues.push(error(`/requirementVersions/${n.i}`, 'domain.historyChanged', { id: v.id }))
   })
   const afterPv = new Map(after.packageVersions.map((v, i) => [v.id, { v, i }]))
+  const projectCode = new Map((before.projects ?? []).map((p) => [p.id, p.code]))
+  const usedBy = new Map<string, { project: string; baseline: number }>()
+  for (const b of before.projectBaselines ?? [])
+    if (b.status === 'published')
+      for (const id of b.packageVersionIds)
+        if (!usedBy.has(id)) usedBy.set(id, { project: projectCode.get(b.projectId) ?? b.projectId, baseline: b.versionNumber })
   before.packageVersions.forEach((v) => {
-    if (v.status !== 'locked') return
     const n = afterPv.get(v.id)
+    const use = usedBy.get(v.id)
+    if (!n && use) return issues.push(error(`/packageVersions`, 'domain.packageVersionInUse', { id: v.id, ...use }))
+    if (v.status !== 'published') return
     if (!n) issues.push(error(`/packageVersions`, 'domain.historyDeleted', { id: v.id }))
     else if (fingerprint('packageVersions', n.v) !== fingerprint('packageVersions', v))
       issues.push(error(`/packageVersions/${n.i}`, 'domain.historyChanged', { id: v.id }))
+  })
+  const afterBl = new Map((after.projectBaselines ?? []).map((b, i) => [b.id, { b, i }]))
+  ;(before.projectBaselines ?? []).forEach((b) => {
+    if (b.status !== 'published') return
+    const n = afterBl.get(b.id)
+    if (!n) issues.push(error(`/projectBaselines`, 'domain.historyDeleted', { id: b.id }))
+    else if (fingerprint('projectBaselines', n.b) !== fingerprint('projectBaselines', b))
+      issues.push(error(`/projectBaselines/${n.i}`, 'domain.historyChanged', { id: b.id }))
   })
   const afterReq = new Map(after.requirements.map((r, i) => [r.id, { r, i }]))
   before.requirements.forEach((r) => {

@@ -4,12 +4,14 @@ import type {
   Library,
   Package,
   PackageVersion,
+  Project,
+  ProjectBaseline,
   Relation,
   Requirement,
   RequirementVersion,
 } from './generated'
 
-export type FileType = 'backup' | 'sharing' | 'subject' | 'package' | 'manifest'
+export type FileType = 'backup' | 'sharing' | 'subject' | 'package' | 'project' | 'manifest'
 export type RedactableField = 'author.name' | 'sourceReference'
 
 /** Exchange file header (inspired by ReqIF REQ-IF-HEADER). */
@@ -22,6 +24,10 @@ export interface DocumentHeader {
   comment?: string
   redacted: boolean
   redactedFields?: RedactableField[]
+  /** Project files only (required there): the app never edits the file. */
+  readOnly?: true
+  /** Project files only (required there): `sha256:<hex>` of the canonical document without contentHash. */
+  contentHash?: string
 }
 
 /** All objects of one library. This is the in-memory and storage shape. */
@@ -33,13 +39,51 @@ export interface LibraryData {
   packages: Package[]
   packageVersions: PackageVersion[]
   relations: Relation[]
+  projects: Project[]
+  projectBaselines: ProjectBaseline[]
 }
 
 /** Complete backup or sharing export (schemas/document.schema.json). */
 export interface LibraryDocument extends LibraryData {
-  schemaVersion: '1.0'
+  schemaVersion: typeof SCHEMA_VERSION
   header: DocumentHeader
 }
 
-export const SCHEMA_VERSION = '1.0' as const
+/**
+ * Read-only project file (fileType "project"): one project, the exported baseline
+ * (optionally earlier ones) and only the library data they reference. No relations.
+ */
+export interface ProjectDocument extends Omit<LibraryData, 'relations'> {
+  schemaVersion: typeof SCHEMA_VERSION
+  header: DocumentHeader & { fileType: 'project'; readOnly: true; contentHash: string }
+}
+
+/** Current file format version. Older versions are migrated explicitly on import (src/import-export/migrate.ts). */
+export const SCHEMA_VERSION = '1.1' as const
 export const GENERATOR = { name: 'requirements-library', version: '0.1.0' } as const
+
+/** Collections of LibraryData (everything except the library root object), in a fixed order. */
+export const LIBRARY_COLLECTIONS = [
+  'categories',
+  'requirements',
+  'requirementVersions',
+  'packages',
+  'packageVersions',
+  'relations',
+  'projects',
+  'projectBaselines',
+] as const satisfies readonly (keyof LibraryData)[]
+
+/** Empty collections for a new library. */
+export function emptyCollections(): Omit<LibraryData, 'library'> {
+  return {
+    categories: [],
+    requirements: [],
+    requirementVersions: [],
+    packages: [],
+    packageVersions: [],
+    relations: [],
+    projects: [],
+    projectBaselines: [],
+  }
+}

@@ -5,7 +5,7 @@ import { expect, test, type Page } from '@playwright/test'
 /**
  * Main authoring flow in the built app (docs/acceptance.md): first run -> library ->
  * author -> subject area -> requirement -> publish (code assigned) -> revision ->
- * compare -> package -> lock -> export backup -> new empty browser context ->
+ * compare -> package -> publish -> revision -> compare/discard -> export backup -> new empty browser context ->
  * import -> export again gives a byte-identical file (except header.createdAt).
  * No request may leave the app origin, and no CSP violation may occur.
  */
@@ -58,7 +58,7 @@ test.beforeEach(async ({ page }) => {
   })
 })
 
-test('author, publish, revise, compare, package, lock, export and restore in an empty browser', async ({ page, browser, baseURL }) => {
+test('author, publish, revise, compare, package, publish package, export and restore in an empty browser', async ({ page, browser, baseURL }) => {
   test.setTimeout(60_000)
   const origin = new URL(baseURL!).origin
   const problems = await watch(page, origin)
@@ -121,7 +121,7 @@ test('author, publish, revise, compare, package, lock, export and restore in an 
   await expect(compare.getByText('First publication', { exact: true })).toBeVisible()
   await expect(compare.getByText('Unique across the site', { exact: true })).toBeVisible()
 
-  // Package: create, add the requirement, lock (empty lock would be rejected)
+  // Package: create, add the requirement, publish (an empty package would be rejected)
   await page.goto('./#/packages')
   await page.getByRole('button', { name: 'New package' }).first().click()
   const createPkg = page.getByRole('dialog', { name: 'New requirement package' })
@@ -134,19 +134,37 @@ test('author, publish, revise, compare, package, lock, export and restore in an 
   await picker.getByRole('button', { name: 'Add NFK-SD-0001' }).click()
   await expect(picker.getByText('NFK-SD-0001 was added.')).toBeVisible()
   await picker.getByRole('button', { name: 'Close' }).last().click()
-  await page.getByRole('button', { name: 'Lock package version' }).click()
-  const lock = page.getByRole('dialog', { name: 'Lock package version 1' })
-  await lock.getByLabel('Revision comment').fill('Issued for tender')
-  await lock.getByRole('button', { name: 'Lock version' }).click()
-  await expect(page.getByText('This package version is locked and can never be changed.')).toBeVisible()
+  await page.getByRole('button', { name: 'Publish package version' }).click()
+  const publishPkg = page.getByRole('dialog', { name: 'Publish package version 1' })
+  await publishPkg.getByLabel('Revision comment').fill('Issued for tender')
+  await publishPkg.getByRole('button', { name: 'Publish version' }).click()
+  await expect(page.getByText('This package version is published and can never be changed.')).toBeVisible()
+
+  // Revision 2 as a draft: compare with version 1, then discard it again
+  await page.getByRole('button', { name: 'Create revision' }).click()
+  await expect(page.getByLabel('Package version')).toHaveValue(/.+/)
+  await expect(page.getByRole('button', { name: 'Discard draft' })).toBeVisible()
+  await page.getByRole('button', { name: 'Compare versions' }).click()
+  const cmp = page.getByRole('region', { name: 'Compare versions' })
+  await expect(cmp.getByText('No differences in requirements.')).toBeVisible()
+  await expect(cmp.getByText('Issued for tender')).toBeVisible()
+  await cmp.getByRole('button', { name: 'Close comparison' }).click()
+  await page.getByRole('button', { name: 'Discard draft' }).click()
+  await page.getByRole('dialog', { name: 'Discard draft?' }).getByRole('button', { name: 'Discard draft' }).click()
+  await expect(page.getByText('This package version is published and can never be changed.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Discard draft' })).toHaveCount(0)
 
   // Export the complete backup
   const backup = await exportBackup(page)
   const doc = JSON.parse(backup)
   expect(doc.header.fileType).toBe('backup')
+  expect(doc.schemaVersion).toBe('1.1')
+  expect(doc.projects).toEqual([])
+  expect(doc.projectBaselines).toEqual([])
   expect(doc.requirements.map((r: { code: string }) => r.code)).toEqual(['NFK-SD-0001'])
   expect(doc.requirementVersions.map((v: { revisionComment: string }) => v.revisionComment)).toEqual(['First publication', 'Unique across the site'])
-  expect(doc.packageVersions[0]).toMatchObject({ status: 'locked', revisionComment: 'Issued for tender' })
+  expect(doc.packageVersions).toHaveLength(1)
+  expect(doc.packageVersions[0]).toMatchObject({ status: 'published', revisionComment: 'Issued for tender' })
   expect(problems).toEqual([])
 
   // Restore in a new, empty browser context (like cleared site data)
@@ -177,6 +195,20 @@ test('a restored backup shows its requirements after reload and opens a requirem
   await expect(page).toHaveURL(/#\/requirement\//)
   await expect(page.getByRole('heading', { level: 1 })).toContainText('NFK-SD-0001')
   await expect(page.getByRole('heading', { name: 'History' })).toBeVisible()
+  expect(problems).toEqual([])
+})
+
+test('a file format 1.0 backup is migrated on import and exported as 1.1', async ({ page, baseURL }) => {
+  const problems = await watch(page, new URL(baseURL!).origin)
+  const legacy = join(import.meta.dirname, '..', 'fixtures', 'legacy-1.0', 'backup-full.json')
+  await page.goto('./#/import-export')
+  await page.getByTestId('io-import-input').setInputFiles(legacy)
+  await expect(page.getByTestId('io-import-preview').getByText(/1\.0.*1\.1/)).toBeVisible()
+  await importFile(page, legacy)
+  const doc = JSON.parse(await exportBackup(page))
+  expect(doc.schemaVersion).toBe('1.1')
+  expect(JSON.stringify(doc)).not.toContain('locked')
+  expect(normalise(JSON.stringify(doc, null, 2) + '\n')).toBe(normalise(readFileSync(fixture, 'utf8')))
   expect(problems).toEqual([])
 })
 

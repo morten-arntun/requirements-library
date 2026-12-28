@@ -17,7 +17,7 @@ export function issueText(t: TranslateFn, issue: ValidationIssue): string {
 
 /**
  * Runs a package command: shows its issues, or writes through useLibrary().apply()
- * (which enforces immutability of locked versions, JSON Schema and domain checks).
+ * (which enforces immutability of published versions, JSON Schema and domain checks).
  * Returns the issues; an empty list means the change was saved.
  */
 export function usePackageCommand() {

@@ -1,6 +1,6 @@
 # Specification: Overview and Scope
 
-**Version:** 0.12  
+**Version:** 0.13  
 **Status:** Governing MVP specification  
 **Language:** English for specification and code. The UI defaults to Norwegian Bokmål (`nb-NO`), with English selectable (set in `config.md`).
 
@@ -18,7 +18,7 @@ Prioritise simplicity, traceability, safe file handling and room for later exten
 - **IndexedDB is the working store** with automatic local saving. It is not a backup.
 - **JSON is the portable data, export and archive format.** Revision history and revision comments travel with each requirement, independent of Git.
 - **GitHub is optional** for file history, backup and possible sharing; it is not needed for daily use.
-- Published requirement versions and locked package versions cannot be overwritten.
+- Published requirement versions, published package versions and published project baselines cannot be overwritten.
 - Business logic, file validation and storage adapters are kept separate from the UI.
 - **JSON Schema Draft 2020-12 is the authoritative contract for all stored and exchanged JSON data.** Use one schema source, not parallel Zod schemas.
 - **English is the source language** for code, identifiers, schemas, comments, documentation and default UI text. All user-facing strings come from language packs (see `ui.md`).
@@ -35,11 +35,13 @@ Prioritise simplicity, traceability, safe file handling and room for later exten
 
 ## Scope and Development Order
 
-**MVP:** Requirements register, categories and subject areas, drafts, published and withdrawn requirements, mandatory revision comments, history, comparison, packages with draft/locking, IndexedDB, complete JSON import/export, sharing export with redaction, shared file validation, backup, and English UI with `nb-NO` language pack.
+**MVP:** Requirements register, categories and subject areas, drafts, published and withdrawn requirements, mandatory revision comments, history, comparison, packages with draft/published versions, IndexedDB, complete JSON import/export, sharing export with redaction, shared file validation, backup, and English UI with `nb-NO` language pack.
 
 **After MVP:** Per-subject GitHub export and optional Octokit read access; then possibly secure write access, conflict detection and publishing status.
 
-**Out of scope for now:** Project baselines, SaaS, multi-tenancy, professional forum, public requirements hub, subscriptions, payment systems and advanced approval.
+**Project module (0.13):** project baselines, change review and read-only project files, see `projects.md`.
+
+**Out of scope for now:** SaaS, multi-tenancy, professional forum, public requirements hub, subscriptions, payment systems and advanced approval.
 
 ### Work Order for Perplexity CLI
 
@@ -49,7 +51,7 @@ Prioritise simplicity, traceability, safe file handling and room for later exten
 4. Implement IndexedDB with atomic updates.
 5. Build the requirements register and subject areas.
 6. Build the revision flow and version comparison.
-7. Build packages with locked version references.
+7. Build packages with published, versioned references.
 8. Build per-subject export, then any GitHub adapter as a separate delivery.
 9. Run automated tests and report concrete results before each delivery is approved.
 
@@ -59,6 +61,7 @@ Prioritise simplicity, traceability, safe file handling and room for later exten
 
 | Version | Date | Change |
 | --- | --- | --- |
+| 0.13 | 2026-12-28 | Foundation for the project module (`projects.md`). File format 1.1: package versions are `draft`/`published` (`lockedAt` → `publishedAt`), new `Project` and `ProjectBaseline` entities, backups and sharing files contain `projects` and `projectBaselines`, new read-only `project` file type with `readOnly` and `contentHash`. Explicit 1.0 → 1.1 migration on import and on opening the IndexedDB store; exports are always 1.1. New domain checks for projects and baselines. Packages: "Publish package version", "Create revision", "Discard draft", "Compare versions" and "In use by <project> (baseline n)" replace manual locking. |
 | 0.12 | 2026-12-28 | Package codes may contain underscores (`^[A-Z0-9][A-Z0-9_-]{0,31}$`), e.g. `ANBUD_2027-01`. Relaxed pattern, backward compatible. |
 | 0.11 | 2026-12-28 | Settings split into tabs (Subject areas and categories, Library, Author). Subject areas shown as a searchable, scrollable list with one selected area edited at a time; categories as a collapsible tree with per-category actions behind a menu and subcategories at any depth. New subject areas are created in a dialog. Writes are queued and validated against the latest data; existing errors no longer block repairs. |
 | 0.10 | 2026-12-28 | Subject prefixes may be digits only (1–10 letters and/or digits), so NS 3451 building element codes such as `360` or `3601` can be used, e.g. `NFK-360-0042`. Relaxed pattern, backward compatible; `schemaVersion` stays `1.0`. Categories can be chosen when creating a requirement. |

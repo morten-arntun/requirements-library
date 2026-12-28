@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.0",
+  "schemaVersion": "1.1",
   "header": {
     "fileType": "backup",
     "createdAt": "2026-12-27T19:08:00Z",
@@ -128,7 +128,7 @@
       "id": "e5f6a7b8-c9d0-4e1f-8a3b-4c5d6e7f8091",
       "packageId": "d4e5f6a7-b8c9-4d0e-9f2a-3b4c5d6e7f80",
       "versionNumber": 1,
-      "status": "locked",
+      "status": "published",
       "items": [
         {
           "kind": "section",
@@ -163,5 +163,7 @@
       "createdAt": "2026-12-27T18:40:00Z",
       "lastChange": "2026-12-27T18:40:00Z"
     }
-  ]
+  ],
+  "projects": [],
+  "projectBaselines": []
 }

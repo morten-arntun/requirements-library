@@ -6,8 +6,8 @@
  * Merge semantics (no merging of conflicting content in the MVP):
  * - Objects only in the file are new; objects in both with equal canonical content are identical.
  * - Differing drafts and non-historical objects are changed; the file wins.
- * - Any difference in a published requirement version, a locked package version,
- *   an assigned code, recorded lifecycle events or a lower nextSequenceNumber is a conflict.
+ * - Any difference in a published requirement version, a published package version,
+ *   a published project baseline, an assigned code, recorded lifecycle events or a lower nextSequenceNumber is a conflict.
  * - Objects only in the existing library are kept (a restore never deletes local work).
  * - The combined result must pass all domain checks; failures are conflicts.
  * - Any error or conflict cancels the import (`result` is undefined).
@@ -99,6 +99,8 @@ export function planImport(input: ImportInput, opts: PlanImportOptions): ImportP
     packages: doc.packages,
     packageVersions: doc.packageVersions,
     relations: doc.relations,
+    projects: doc.projects,
+    projectBaselines: doc.projectBaselines,
   }
   const existing = opts.existing
   const changes: ObjectChange[] = []
@@ -121,7 +123,7 @@ export function planImport(input: ImportInput, opts: PlanImportOptions): ImportP
 
   // Index existing objects
   const existingById = new Map<string, { collection: CollectionKey; obj: Record<string, unknown> }>()
-  if (existing) for (const c of COLLECTION_KEYS) for (const o of existing[c]) existingById.set(o.id, { collection: c, obj: o as never })
+  if (existing) for (const c of COLLECTION_KEYS) for (const o of existing[c] ?? []) existingById.set(o.id, { collection: c, obj: o as never })
   if (existing) existingById.set(existing.library.id, { collection: 'library' as never, obj: {} })
 
   // Compare (step 8)
@@ -152,7 +154,7 @@ export function planImport(input: ImportInput, opts: PlanImportOptions): ImportP
       changes.push({ collection: c, id: obj.id, kind, path })
     })
     localOnly[c] = []
-    existing?.[c].forEach((obj, i) => {
+    ;(existing?.[c] ?? []).forEach((obj, i) => {
       if (importedIds.has(obj.id)) return
       out.push(obj)
       localOnly[c].push(i)
@@ -182,7 +184,9 @@ function historyConflict(c: CollectionKey, prev: Record<string, unknown>, next: 
     case 'requirementVersions':
       return prev.status === 'published' ? 'import.publishedVersionChanged' : undefined
     case 'packageVersions':
-      return prev.status === 'locked' ? 'import.lockedPackageVersionChanged' : undefined
+      return prev.status === 'published' ? 'import.publishedPackageVersionChanged' : undefined
+    case 'projectBaselines':
+      return prev.status === 'published' ? 'import.publishedBaselineChanged' : undefined
     case 'requirements': {
       const p = prev as unknown as Requirement
       const n = next as unknown as Requirement

@@ -79,7 +79,7 @@ describe('validate-files CLI', () => {
   it('exits 0 for valid files', () => {
     const r = run('tests/fixtures/valid')
     expect(r.code).toBe(0)
-    expect(r.stdout).toContain('4/4 file(s) valid')
+    expect(r.stdout).toContain('5/5 file(s) valid')
   })
 
   it('exits 1 for a domain error and prints a JSON Pointer and annotation', () => {

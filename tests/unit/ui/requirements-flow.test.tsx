@@ -268,7 +268,7 @@ describe('requirements flow', () => {
         { id: BAC, name: 'BACnet', parentId: SD, lastChange: t },
         { id: TREND, name: 'Trends', parentId: BAC, lastChange: t },
       ],
-      requirements: [], requirementVersions: [], packages: [], packageVersions: [], relations: [],
+      requirements: [], requirementVersions: [], packages: [], packageVersions: [], relations: [], projects: [], projectBaselines: [],
     }
     const repo = new MemoryRepository({ initialData: seed })
     const user = userEvent.setup()
@@ -291,7 +291,7 @@ describe('requirements flow', () => {
     const repo = new MemoryRepository({
       initialData: {
         library: { id: '550e8400-e29b-41d4-a716-446655440000', name: 'OT library', prefix: 'NFK', createdAt: t, lastChange: t },
-        categories: [], requirements: [], requirementVersions: [], packages: [], packageVersions: [], relations: [],
+        categories: [], requirements: [], requirementVersions: [], packages: [], packageVersions: [], relations: [], projects: [], projectBaselines: [],
       },
     })
     const user = userEvent.setup()

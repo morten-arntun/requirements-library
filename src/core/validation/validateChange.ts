@@ -3,8 +3,8 @@
  *
  * A ChangeSet is applied in memory and the result must pass, in this order:
  * 1. History immutability against the current data (validateImmutability):
- *    published requirement versions, locked package versions, assigned codes,
- *    lifecycle events and sequence numbers.
+ *    published requirement versions, package versions and project baselines,
+ *    assigned codes, lifecycle events and sequence numbers.
  * 2. JSON Schema Draft 2020-12 on the result, wrapped as a complete backup document,
  *    so the working store always holds data that can be exported and re-imported.
  * 3. All domain checks (validateDomain) on the result.
@@ -12,7 +12,7 @@
  * Pure: nothing is written. Only errors are returned; warnings do not block writes.
  */
 import { applyChangeSet } from '../changeset'
-import { GENERATOR, SCHEMA_VERSION, type AppConfig, type LibraryData, type LibraryDocument } from '../models'
+import { emptyCollections, GENERATOR, SCHEMA_VERSION, type AppConfig, type LibraryData, type LibraryDocument } from '../models'
 import type { ChangeSet } from '../../storage/repository'
 import { error } from './issues'
 import type { SchemaValidator, ValidationIssue } from './schemaValidator'
@@ -20,8 +20,6 @@ import { validateDomain } from './validateDomain'
 import { validateImmutability } from './validateImmutability'
 
 export type ChangeValidationResult = { ok: true; next: LibraryData } | { ok: false; issues: ValidationIssue[] }
-
-const EMPTY = { categories: [], requirements: [], requirementVersions: [], packages: [], packageVersions: [], relations: [] }
 
 /** Wrap library data as a complete backup document for schema validation. */
 export function asBackupDocument(data: LibraryData): LibraryDocument {
@@ -46,7 +44,7 @@ export function validateChange(
   cfg?: AppConfig,
 ): ChangeValidationResult {
   if (!before && !changes.library) return { ok: false, issues: [error('/', 'req.error.noLibrary')] }
-  const base: LibraryData = before ?? { library: changes.library!, ...EMPTY }
+  const base: LibraryData = before ?? { library: changes.library!, ...emptyCollections() }
   const next = applyChangeSet(base, changes)
 
   const history = before ? validateImmutability(before, next) : []

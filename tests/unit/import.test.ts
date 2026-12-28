@@ -55,7 +55,7 @@ describe('invalid fixtures are rejected without a result', () => {
 })
 
 describe('round trip', () => {
-  for (const f of ['backup-full.json', 'backup-minimal.json', 'backup-large.json']) {
+  for (const f of ['backup-full.json', 'backup-minimal.json', 'backup-large.json', 'backup-projects.json']) {
     it(`export -> import into empty -> export is byte-identical (${f})`, () => {
       const raw = readRaw('valid/' + f)
       const createdAt = readDoc('valid/' + f).header.createdAt
@@ -118,7 +118,7 @@ describe('corrupt and partial files', () => {
   it('rejects file types that are not single-file imports', () => {
     const doc = readDoc('valid/backup-full.json') as unknown as Record<string, unknown>
     const pkgDoc = {
-      schemaVersion: '1.0',
+      schemaVersion: '1.1',
       header: { ...(doc.header as object), fileType: 'package' },
       library: doc.library,
       packages: doc.packages,
@@ -203,7 +203,7 @@ describe('comparison with an existing library', () => {
   const conflictCases: [string, (d: LibraryData) => void, string, string][] = [
     ['changed published version', (d) => (d.requirementVersions[0].text = 'Rewritten history.'), '/requirementVersions/0', 'import.publishedVersionChanged'],
     ['edited revision comment', (d) => (d.requirementVersions[2].revisionComment = 'Edited comment'), '/requirementVersions/2', 'import.publishedVersionChanged'],
-    ['changed locked package version', (d) => d.packageVersions[0].items.pop(), '/packageVersions/0', 'import.lockedPackageVersionChanged'],
+    ['changed published package version', (d) => d.packageVersions[0].items.pop(), '/packageVersions/0', 'import.publishedPackageVersionChanged'],
     ['changed code', (d) => (d.requirements[0].code = 'NFK-SD-0000'), '/requirements/0', 'import.codeChanged'],
     ['removed lifecycle event', (d) => delete d.requirements[1].lifecycle, '/requirements/1', 'import.lifecycleChanged'],
     ['edited lifecycle event', (d) => (d.requirements[1].lifecycle![0].comment = 'Other'), '/requirements/1', 'import.lifecycleChanged'],

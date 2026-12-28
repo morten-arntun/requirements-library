@@ -29,10 +29,90 @@ export function draftPackageVersion(data: LibraryData, packageId: string): Packa
   return packageVersionsOf(data, packageId).find((v) => v.status === 'draft')
 }
 
-export function latestLockedPackageVersion(data: LibraryData, packageId: string): PackageVersion | undefined {
+/** Latest published package version (highest versionNumber), the one a project takes into use. */
+export function latestPublishedPackageVersion(data: LibraryData, packageId: string): PackageVersion | undefined {
   return packageVersionsOf(data, packageId)
-    .filter((v) => v.status === 'locked')
+    .filter((v) => v.status === 'published')
     .pop()
+}
+
+/** Published package versions of a package, newest first. */
+export function publishedPackageVersions(data: LibraryData, packageId: string): PackageVersion[] {
+  return packageVersionsOf(data, packageId)
+    .filter((v) => v.status === 'published')
+    .reverse()
+}
+
+/** A published project baseline that uses a package version. */
+export interface PackageVersionUse {
+  projectId: string
+  projectCode: string
+  baselineId: string
+  baselineNumber: number
+}
+
+/**
+ * Projects and published baselines that use a package version ("In use by P-2027-014 (baseline 2)").
+ * Such a package version can never be deleted. Sorted by project code, then baseline number.
+ */
+export function packageVersionUsage(data: LibraryData, packageVersionId: string): PackageVersionUse[] {
+  const projects = new Map((data.projects ?? []).map((p) => [p.id, p]))
+  return (data.projectBaselines ?? [])
+    .filter((b) => b.status === 'published' && b.packageVersionIds.includes(packageVersionId))
+    .map((b) => ({
+      projectId: b.projectId,
+      projectCode: projects.get(b.projectId)?.code ?? b.projectId,
+      baselineId: b.id,
+      baselineNumber: b.versionNumber,
+    }))
+    .sort((a, b) => (a.projectCode < b.projectCode ? -1 : a.projectCode > b.projectCode ? 1 : a.baselineNumber - b.baselineNumber))
+}
+
+/** One requirement in a package version comparison. Version IDs are absent on the side where it is missing. */
+export interface PackageVersionChange {
+  requirementId: string
+  fromVersionId?: string
+  toVersionId?: string
+}
+
+export interface PackageVersionComparison {
+  /** In `to` but not in `from`. */
+  added: PackageVersionChange[]
+  /** In `from` but not in `to`. */
+  removed: PackageVersionChange[]
+  /** In both, with a different requirement version. */
+  updated: PackageVersionChange[]
+}
+
+/** Requirement ID -> referenced requirement version ID for one package version. */
+export function referencesByRequirement(data: LibraryData, pv: PackageVersion): Map<string, string> {
+  const versions = new Map(data.requirementVersions.map((v) => [v.id, v.requirementId]))
+  const out = new Map<string, string>()
+  for (const id of referencedVersionIds(pv)) {
+    const reqId = versions.get(id)
+    if (reqId && !out.has(reqId)) out.set(reqId, id)
+  }
+  return out
+}
+
+/**
+ * Compare two package versions by requirement: added, removed, and updated (same
+ * requirement, different version). Section structure and order are ignored.
+ * Each list is in tree order of the version it comes from (`to` for added/updated).
+ */
+export function comparePackageVersions(data: LibraryData, from: PackageVersion, to: PackageVersion): PackageVersionComparison {
+  const a = referencesByRequirement(data, from)
+  const b = referencesByRequirement(data, to)
+  const added: PackageVersionChange[] = []
+  const updated: PackageVersionChange[] = []
+  const removed: PackageVersionChange[] = []
+  for (const [requirementId, toVersionId] of b) {
+    const fromVersionId = a.get(requirementId)
+    if (fromVersionId === undefined) added.push({ requirementId, toVersionId })
+    else if (fromVersionId !== toVersionId) updated.push({ requirementId, fromVersionId, toVersionId })
+  }
+  for (const [requirementId, fromVersionId] of a) if (!b.has(requirementId)) removed.push({ requirementId, fromVersionId })
+  return { added, removed, updated }
 }
 
 export function findPackage(data: LibraryData, packageId: string): Package | undefined {
