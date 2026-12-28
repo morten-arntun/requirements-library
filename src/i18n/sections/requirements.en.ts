@@ -183,4 +183,6 @@ export const requirementsEn = {
   'settings.category.cannotDelete': 'Only categories without subcategories and requirements can be deleted',
   'settings.category.usage': '{count} requirements',
   'settings.category.actions': 'Actions for {name}',
+  'settings.subject.nameRules': 'Single line of free text, e.g. "Automation". Cannot be empty.',
+  'settings.subject.prefixRules': '1–10 characters: capital letters A–Z and/or digits 0–9, no spaces or other characters (e.g. SD, VENT or an NS 3451 code such as 360). Must be unique in the library. Used in the requirement code, e.g. NFK-360-0001. Can be changed later, but then only applies to new codes.',
 } as const

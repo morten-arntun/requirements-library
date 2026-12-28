@@ -160,10 +160,10 @@ function NewSubjectAreaDialog({ open, onClose, onCreated }: { open: boolean; onC
       }
     >
       <form className="flex flex-col gap-3" noValidate onSubmit={submit}>
-        <TextField label={t('settings.subject.name')} value={name} onChange={(e) => setName(e.target.value)} />
+        <TextField label={t('settings.subject.name')} hint={t('settings.subject.nameRules')} value={name} onChange={(e) => setName(e.target.value)} />
         <TextField
           label={t('settings.subject.prefix')}
-          hint={t('settings.subject.prefixHint')}
+          hint={t('settings.subject.prefixRules')}
           value={prefix}
           maxLength={10}
           onChange={(e) => setPrefix(e.target.value.toUpperCase())}
