@@ -288,7 +288,7 @@ export function ProjectDetail({ id }: { id: string }) {
         )}
 
         {selected && isDraft && (
-          <ReviewPanel data={data} draft={selected} previous={previous} author={author} run={runShown} selectedId={itemId} onSelect={setItemId} />
+          <ReviewPanel data={data} draft={selected} previous={previous} author={author} run={run} selectedId={itemId} onSelect={setItemId} />
         )}
 
         {selected && (

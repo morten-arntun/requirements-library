@@ -178,7 +178,7 @@ export const projectsEn = {
   'project.export.title': 'Export project file – baseline {n}',
   'project.export.intro': 'Downloads a self-contained, read-only file with the project, the baseline and exactly the requirement versions it uses.',
   'project.export.includeHistory': 'Include earlier baselines',
-  'project.export.includeHistoryHint': 'Baselines 1–{n} are included as well.',
+  'project.export.includeHistoryHint': 'The baselines before baseline {n} are included as well.',
   'project.export.noHistory': 'This is the first baseline.',
   'project.export.readOnlyHint': 'The file carries a content hash. If it is changed outside the app, this is shown when it is opened.',
   'project.export.submit': 'Export project file',

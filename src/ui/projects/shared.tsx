@@ -1,6 +1,7 @@
+import { useId, type ReactNode } from 'react'
 import type { ReviewItem } from '../../core/models'
 import type { MessageKey } from '../../i18n'
-import { Badge, type BadgeTone } from '../components'
+import { Badge, cx, type BadgeTone } from '../components'
 import { useI18n } from '../i18n/I18nContext'
 import { routeHref } from '../routing'
 
@@ -62,25 +63,31 @@ export function Checkbox({
   disabled,
   hint,
 }: {
-  label: React.ReactNode
+  label: ReactNode
   checked: boolean
   onChange: (v: boolean) => void
   disabled?: boolean
-  hint?: React.ReactNode
+  hint?: ReactNode
 }) {
+  const hintId = useId()
   return (
-    <label className="flex items-start gap-2 text-sm text-neutral-900">
-      <input
-        type="checkbox"
-        className="mt-0.5 size-4 shrink-0 accent-accent-700"
-        checked={checked}
-        disabled={disabled}
-        onChange={(e) => onChange(e.target.checked)}
-      />
-      <span className="min-w-0">
-        <span className={disabled ? 'text-neutral-600' : undefined}>{label}</span>
-        {hint && <span className="block text-xs text-neutral-600">{hint}</span>}
-      </span>
-    </label>
+    <div className="text-sm text-neutral-900">
+      <label className="flex items-start gap-2">
+        <input
+          type="checkbox"
+          aria-describedby={hint ? hintId : undefined}
+          className="mt-0.5 size-4 shrink-0 accent-accent-700"
+          checked={checked}
+          disabled={disabled}
+          onChange={(e) => onChange(e.target.checked)}
+        />
+        <span className={cx('min-w-0', disabled && 'text-neutral-600')}>{label}</span>
+      </label>
+      {hint && (
+        <p id={hintId} className="ml-6 text-xs text-neutral-600">
+          {hint}
+        </p>
+      )}
+    </div>
   )
 }

@@ -232,7 +232,7 @@ export function ExportProjectDialog({
         <p className="text-neutral-800">{t('project.export.intro')}</p>
         <Checkbox
           label={t('project.export.includeHistory')}
-          hint={hasHistory ? t('project.export.includeHistoryHint', { n: baseline.versionNumber - 1 }) : t('project.export.noHistory')}
+          hint={hasHistory ? t('project.export.includeHistoryHint', { n: baseline.versionNumber }) : t('project.export.noHistory')}
           checked={hasHistory && includeHistory}
           disabled={!hasHistory}
           onChange={setIncludeHistory}

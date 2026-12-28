@@ -180,7 +180,7 @@ export const projectsNbNO: { readonly [K in keyof typeof projectsEn]: string } =
   'project.export.title': 'Eksporter prosjektfil – grunnlag {n}',
   'project.export.intro': 'Laster ned en selvstendig, skrivebeskyttet fil med prosjektet, grunnlaget og nøyaktig de kravversjonene det bruker.',
   'project.export.includeHistory': 'Ta med tidligere grunnlag',
-  'project.export.includeHistoryHint': 'Grunnlag 1–{n} tas også med.',
+  'project.export.includeHistoryHint': 'Grunnlagene før grunnlag {n} tas også med.',
   'project.export.noHistory': 'Dette er det første grunnlaget.',
   'project.export.readOnlyHint': 'Filen har en innholdshash. Hvis den endres utenfor appen, vises det når den åpnes.',
   'project.export.submit': 'Eksporter prosjektfil',
