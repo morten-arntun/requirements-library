@@ -3,7 +3,7 @@ import type { Author } from '../../core/models'
 
 /**
  * The current user's author identity (name + title/role), stored locally in the
- * browser only. Used for new versions, lifecycle events and package locks.
+ * browser only. Used for new versions, lifecycle events and package publications.
  * There is no login, so this is informational, not a verified identity.
  */
 const KEY = 'reqlib.author'

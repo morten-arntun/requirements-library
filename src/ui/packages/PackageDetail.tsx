@@ -2,11 +2,14 @@ import { useState } from 'react'
 import { formatDate } from '../../core/time'
 import {
   addSection,
-  createNewVersionFromLocked,
+  createPackageRevision,
+  discardPackageDraft,
   draftPackageVersion,
   findOutdatedReferences,
   findPackage,
   latestPackageVersion,
+  latestPublishedPackageVersion,
+  packageVersionUsage,
   packageVersionsOf,
   referencedVersionIds,
   removeNode,
@@ -15,18 +18,20 @@ import {
   type NodePath,
 } from '../../modules/packages'
 import { MAX_SECTION_DEPTH } from '../../core/validation/validateReferences'
-import { Button, ConfirmDialog, EmptyState, PageHeader, Select, StatusBadge } from '../components'
+import { Badge, Button, ConfirmDialog, EmptyState, PageHeader, Select, StatusBadge } from '../components'
 import { useI18n } from '../i18n/I18nContext'
 import { routeHref } from '../routing'
 import { useAuthor } from '../settings/author'
 import { useLibrary } from '../storage/LibraryContext'
-import { LockDialog, RequirementPicker, TitleDialog } from './dialogs'
+import { CompareVersions } from './CompareVersions'
+import { PublishDialog, RequirementPicker, TitleDialog } from './dialogs'
 import { PackageTree, type TreeActions } from './PackageTree'
 import { authorText, plural, useCommandWithIssues, usePackageCommand } from './helpers'
 import { AuthorNotice, IssueList } from './shared'
 
 type Modal =
-  | { kind: 'lock' }
+  | { kind: 'publish' }
+  | { kind: 'discard' }
   | { kind: 'updateAll'; count: number }
   | { kind: 'picker'; parent: NodePath; name: string }
   | { kind: 'addSection'; parent: NodePath; name?: string }
@@ -42,6 +47,7 @@ export function PackageDetail({ id }: { id: string }) {
   const [selectedId, setSelectedId] = useState<string | undefined>(undefined)
   const [modal, setModal] = useState<Modal | undefined>(undefined)
   const [notice, setNotice] = useState('')
+  const [comparing, setComparing] = useState(false)
 
   const back = (
     <a href={routeHref({ view: 'packages' })} className="text-sm font-medium text-accent-700 underline underline-offset-2">
@@ -65,7 +71,10 @@ export function PackageDetail({ id }: { id: string }) {
   const pv = versions.find((v) => v.id === selectedId) ?? draft ?? latest
   const editable = pv?.status === 'draft'
   const outdated = pv ? findOutdatedReferences(data, pv) : []
-  const canCreateVersion = !draft && latest?.status === 'locked'
+  const published = latestPublishedPackageVersion(data, pkg.id)
+  const canCreateVersion = !draft && !!published
+  const canDiscard = editable && !!published
+  const usage = pv ? packageVersionUsage(data, pv.id) : []
   const close = () => setModal(undefined)
 
   const exec = async (r: Parameters<typeof run>[0]) => {
@@ -120,25 +129,40 @@ export function PackageDetail({ id }: { id: string }) {
                   }))}
                 />
                 <StatusBadge status={pv.status} />
+                {usage.map((u) => (
+                  <Badge key={u.baselineId} tone="accent">
+                    {t('pkg.inUse', { project: u.projectCode, n: u.baselineNumber })}
+                  </Badge>
+                ))}
               </div>
               <div className="flex flex-wrap gap-2">
                 {editable && (
-                  <Button variant="primary" disabled={!author} onClick={() => setModal({ kind: 'lock' })}>
-                    {t('pkg.action.lock')}
+                  <Button variant="primary" disabled={!author} onClick={() => setModal({ kind: 'publish' })}>
+                    {t('pkg.action.publish')}
                   </Button>
                 )}
-                {canCreateVersion && (
+                {canDiscard && (
+                  <Button variant="danger" onClick={() => setModal({ kind: 'discard' })}>
+                    {t('pkg.action.discardDraft')}
+                  </Button>
+                )}
+                {canCreateVersion && latest && (
                   <Button
                     variant="primary"
                     disabled={!author}
-                    title={t('pkg.newVersion.hint', { n: latest.versionNumber + 1, from: latest.versionNumber })}
+                    title={t('pkg.revision.hint', { n: latest.versionNumber + 1, from: published.versionNumber })}
                     onClick={async () => {
                       if (!author) return
-                      const r = createNewVersionFromLocked(data, pkg.id, author)
+                      const r = createPackageRevision(data, pkg.id, author)
                       if (await exec(r)) setSelectedId(r.ok ? r.versionId : undefined)
                     }}
                   >
-                    {t('pkg.action.newVersion')}
+                    {t('pkg.action.createRevision')}
+                  </Button>
+                )}
+                {versions.length > 1 && (
+                  <Button aria-pressed={comparing} onClick={() => setComparing((c) => !c)}>
+                    {t('pkg.action.compare')}
                   </Button>
                 )}
               </div>
@@ -149,10 +173,10 @@ export function PackageDetail({ id }: { id: string }) {
               <dd className="min-w-0 break-words text-neutral-900">{authorText(pv.author)}</dd>
               <dt className="text-neutral-700">{t('pkg.meta.created')}</dt>
               <dd className="text-neutral-900">{formatDate(pv.createdAt)}</dd>
-              {pv.status === 'locked' && pv.lockedAt ? (
+              {pv.status === 'published' && pv.publishedAt ? (
                 <>
-                  <dt className="text-neutral-700">{t('pkg.meta.lockedAt')}</dt>
-                  <dd className="text-neutral-900">{formatDate(pv.lockedAt)}</dd>
+                  <dt className="text-neutral-700">{t('pkg.meta.publishedAt')}</dt>
+                  <dd className="text-neutral-900">{formatDate(pv.publishedAt)}</dd>
                 </>
               ) : (
                 <>
@@ -162,7 +186,7 @@ export function PackageDetail({ id }: { id: string }) {
               )}
               <dt className="text-neutral-700">{t('pkg.meta.requirements')}</dt>
               <dd className="text-neutral-900">{t('pkg.tree.count', { count: referencedVersionIds(pv).length })}</dd>
-              {pv.status === 'locked' && pv.revisionComment && (
+              {pv.status === 'published' && pv.revisionComment && (
                 <>
                   <dt className="text-neutral-700">{t('pkg.meta.comment')}</dt>
                   <dd className="min-w-0 break-words whitespace-pre-line text-neutral-900 sm:col-span-3">{pv.revisionComment}</dd>
@@ -171,7 +195,8 @@ export function PackageDetail({ id }: { id: string }) {
             </dl>
 
             <div className="flex flex-col gap-3 border-t border-neutral-200 px-3 py-3">
-              <p className="text-sm text-neutral-700">{editable ? t('pkg.draftNotice') : t('pkg.lockedNotice')}</p>
+              <p className="text-sm text-neutral-700">{editable ? t('pkg.draftNotice') : t('pkg.publishedNotice')}</p>
+              {usage.length > 0 && <p className="text-sm text-neutral-700">{t('pkg.inUse.notice')}</p>}
               {!editable && draft && (
                 <p className="flex flex-wrap items-center gap-2 text-sm text-neutral-800">
                   {t('pkg.openDraft', { n: draft.versionNumber })}
@@ -189,7 +214,7 @@ export function PackageDetail({ id }: { id: string }) {
                   <span>
                     <span aria-hidden="true">⚠ </span>
                     {plural(t, 'pkg.outdated', outdated.length)}
-                    {!editable && <> {t('pkg.outdated.lockedHint')}</>}
+                    {!editable && <> {t('pkg.outdated.publishedHint')}</>}
                   </span>
                   {editable && (
                     <Button
@@ -226,20 +251,40 @@ export function PackageDetail({ id }: { id: string }) {
             </div>
           </section>
         )}
+
+        {pv && comparing && versions.length > 1 && (
+          <CompareVersions key={pv.id} data={data} versions={versions} initialTo={pv} onClose={() => setComparing(false)} />
+        )}
       </div>
 
       {pv && editable && author && (
-        <LockDialog
-          open={modal?.kind === 'lock'}
+        <PublishDialog
+          open={modal?.kind === 'publish'}
           data={data}
           pv={pv}
           author={author}
           onClose={close}
-          onLocked={() => {
+          onPublished={() => {
             close()
             setIssues([])
           }}
         />
+      )}
+      {pv && canDiscard && published && (
+        <ConfirmDialog
+          open={modal?.kind === 'discard'}
+          title={t('pkg.discard.title')}
+          confirmLabel={t('pkg.action.discardDraft')}
+          confirmVariant="danger"
+          onCancel={close}
+          onConfirm={async () => {
+            const ok = await exec(discardPackageDraft(data, pkg.id))
+            close()
+            if (ok) setSelectedId(published.id)
+          }}
+        >
+          {t('pkg.discard.text', { n: pv.versionNumber, from: published.versionNumber })}
+        </ConfirmDialog>
       )}
       {pv && editable && (
         <RequirementPicker

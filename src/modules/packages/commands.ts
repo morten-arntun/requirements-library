@@ -18,7 +18,7 @@ import {
   getNode,
   isPrefix,
   isWithdrawn,
-  latestLockedPackageVersion,
+  latestPublishedPackageVersion,
   latestPackageVersion,
   referencedVersionIds,
   sectionHeight,
@@ -194,11 +194,11 @@ export const moveNodeTo = (data: LibraryData, versionId: string, path: NodePath,
   editDraft(data, versionId, { type: 'moveTo', path, parent }, now)
 
 /**
- * Lock a draft package version: requires a non-empty revision comment and at least
- * one requirement reference. Sets status locked, lockedAt = lastChange = now and the
- * locking author. A locked version can never change again.
+ * Publish a draft package version: requires a non-empty revision comment and at least
+ * one requirement reference. Sets status published, publishedAt = lastChange = now and
+ * the publishing author. A published version can never change again.
  */
-export function lockPackageVersion(
+export function publishPackageVersion(
   data: LibraryData,
   versionId: string,
   revisionComment: string,
@@ -211,18 +211,19 @@ export function lockPackageVersion(
   if (!comment) return fail('pkg.error.commentRequired', {}, '/revisionComment')
   if (referencedVersionIds(pv).length === 0) return fail('pkg.error.emptyPackage')
   const pkg = findPackage(data, pv.packageId)
-  const locked: PackageVersion = { ...pv, status: 'locked', author, revisionComment: comment, lockedAt: now, lastChange: now }
+  const published: PackageVersion = { ...pv, status: 'published', author, revisionComment: comment, publishedAt: now, lastChange: now }
   return {
     ok: true,
-    changes: { upsert: { packageVersions: [locked], ...(pkg ? { packages: [{ ...pkg, lastChange: now }] } : {}) } },
+    changes: { upsert: { packageVersions: [published], ...(pkg ? { packages: [{ ...pkg, lastChange: now }] } : {}) } },
   }
 }
 
 /**
- * Create a new draft package version as a copy of the latest locked version.
- * References are copied unchanged (packages are never updated automatically).
+ * Create a revision: a new draft package version copied from the latest published
+ * version. At most one draft per package. References are copied unchanged
+ * (packages are never updated automatically).
  */
-export function createNewVersionFromLocked(
+export function createPackageRevision(
   data: LibraryData,
   packageId: string,
   author: Author,
@@ -231,20 +232,33 @@ export function createNewVersionFromLocked(
   const pkg = findPackage(data, packageId)
   if (!pkg) return fail('pkg.error.notFound')
   if (draftPackageVersion(data, packageId)) return fail('pkg.error.draftExists')
-  const locked = latestLockedPackageVersion(data, packageId)
-  if (!locked) return fail('pkg.error.noLockedVersion')
+  const published = latestPublishedPackageVersion(data, packageId)
+  if (!published) return fail('pkg.error.noPublishedVersion')
   const latest = latestPackageVersion(data, packageId)!
   const pv: PackageVersion = {
     id: newId(),
     packageId,
     versionNumber: latest.versionNumber + 1,
     status: 'draft',
-    items: structuredClone(locked.items),
+    items: structuredClone(published.items),
     author,
     createdAt: now,
     lastChange: now,
   }
   return { ok: true, changes: { upsert: { packageVersions: [pv], packages: [{ ...pkg, lastChange: now }] } }, versionId: pv.id }
+}
+
+/**
+ * Discard the draft package version. Only allowed when the package has a published
+ * version (the package then shows that version again); a package's first draft is kept.
+ */
+export function discardPackageDraft(data: LibraryData, packageId: string, now: string = nowUtc()): CommandResult {
+  const pkg = findPackage(data, packageId)
+  if (!pkg) return fail('pkg.error.notFound')
+  const draft = draftPackageVersion(data, packageId)
+  if (!draft) return fail('pkg.error.noDraft')
+  if (!latestPublishedPackageVersion(data, packageId)) return fail('pkg.error.noPublishedVersion')
+  return { ok: true, changes: { delete: { packageVersions: [draft.id] }, upsert: { packages: [{ ...pkg, lastChange: now }] } } }
 }
 
 /** Point the reference at `path` to the current published version of its requirement. */
