@@ -12,6 +12,14 @@
 - Show status for last local save, last successful file export and changes since export. Do not claim data is backed up just because IndexedDB is updated.
 - GitHub actions are shown only when the optional integration is enabled.
 
+### Schema upgrade notices
+
+- In the import preview, show the original and target file formats, upgrade path and number of transitions. Explain that the original file stays unchanged and new backups use the target format. Show no upgrade notice for the current format.
+- Nest a collapsible section for each transition under “What's new?”. Include every target after the source through the current format, exactly once, newest first. Expand the newest by default, collapse earlier entries and provide expand/collapse all. Each entry separates new features, format changes and effects on existing data.
+- For example, a 1.1 file opened by a hypothetical 1.3 importer shows the path 1.1 → 1.2 → 1.3, with 1.3 expanded and 1.2 collapsed. It does not show the 1.1 release notes. Migration itself runs in the opposite order to the displayed entries.
+- Use an informational notice for routine upgrades. Require explicit acknowledgement of any review warning before enabling “Import and upgrade”. Block unsafe or unsupported imports with an actionable error; acknowledgement cannot override a failure. Keep cancellation available before commit.
+- After success, show the resulting format and offer “Export complete backup”. In Settings, show the application version, current and supported file formats and full schema change history from the same offline catalogue. Localise all entries, controls and messages in every supported language, including English and Norwegian Bokmål.
+
 ### Localisation
 
 - **English (`en`) is the source language pack** and defines every key. **Norwegian Bokmål (`nb-NO`)** is the first additional pack.

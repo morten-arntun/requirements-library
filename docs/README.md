@@ -1,6 +1,8 @@
 # Documentation Index
 
-Requirements Library specification, version 0.9 (2026-12-27). These files are the master specification; the change log is in `spec.md`.
+Requirements Library specification, version 0.14 (2026-12-29). These files are the master specification; the change log is in `spec.md`.
+
+Permanent schema policy: [compatibility and migration](data-model.md#versioning-and-migration), [import pipeline](workflow.md#import-pipeline), [upgrade notices](ui.md#schema-upgrade-notices) and [release checks](acceptance.md#schema-compatibility-and-migration).
 
 | File | Contents |
 | --- | --- |

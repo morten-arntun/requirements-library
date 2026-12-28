@@ -1,6 +1,22 @@
 # Acceptance Criteria
 
-### Acceptance Criteria
+## Schema compatibility and migration
+
+These automated checks are mandatory for every schema release. Use synthetic fixtures only. The 1.2 and 1.3 examples below are test scenarios, not released formats.
+
+| Case | Expected result |
+| --- | --- |
+| Release completeness | Fail the release if any supported path lacks a schema, migration, localised change entry or regression fixture. Exercise each step and the full chain from every supported source in both browser and CLI validation. |
+| 1.1 → 1.2 | Show only 1.2 before confirmation. Cancel leaves the source and working library unchanged. |
+| 1.1 → 1.3 | Apply 1.2 then 1.3 exactly once. Show 1.3 expanded and 1.2 collapsed under one notice. Test independent toggles, expand/collapse all and omission of older entries. |
+| Same format, different app build | No migration or upgrade notice. Normal validation and conflict detection still apply. |
+| Invalid input or chain | Reject missing, malformed, unknown and newer versions, invalid source data, missing steps, invalid intermediate output and lossy mappings. A newer version prompts an app update. No partial writes. |
+| Import safety | Review warnings require acknowledgement; errors cannot be bypassed. Simulate cancellation, a failing second step, a conflict and a transaction failure. Verify unchanged original and working data in every case. |
+| History and round trip | Confirm a legacy import, export a current backup and reimport without false conflicts. Verify all [preservation invariants](data-model.md#permanent-compatibility-contract), including exact published versions and baselines despite newer library revisions. Real edits to published content still conflict. |
+| Offline UI | In both language packs check preview, impact, controls, success and backup action. Settings shows the complete history and supported versions without network access. |
+| Other storage paths | Test upgrade and rollback of affected IndexedDB stores. Opening a read-only project file never imports it, changes the library or rewrites its stored hash. |
+
+## General acceptance criteria
 
 - The app opens via URL without installation or its own login.
 - One library supports several subject areas and requirements in several categories.

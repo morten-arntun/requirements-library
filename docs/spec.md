@@ -1,6 +1,7 @@
 # Specification: Overview and Scope
 
-**Version:** 0.13  
+**Version:** 0.14
+
 **Status:** Governing MVP specification  
 **Language:** English for specification and code. The UI defaults to Norwegian Bokmål (`nb-NO`), with English selectable (set in `config.md`).
 
@@ -19,6 +20,7 @@ Prioritise simplicity, traceability, safe file handling and room for later exten
 - **JSON is the portable data, export and archive format.** Revision history and revision comments travel with each requirement, independent of Git.
 - **GitHub is optional** for file history, backup and possible sharing; it is not needed for daily use.
 - Published requirement versions, published package versions and published project baselines cannot be overwritten.
+- **Schema compatibility is a permanent release requirement.** Import every explicitly supported earlier format without manual intermediate upgrades. Preserve engineering history, explain every intervening change before confirmation and reject unsupported or unsafe conversions without writing data. Every format release must meet the [migration contract](data-model.md#versioning-and-migration) and [release checks](acceptance.md#schema-compatibility-and-migration).
 - Business logic, file validation and storage adapters are kept separate from the UI.
 - **JSON Schema Draft 2020-12 is the authoritative contract for all stored and exchanged JSON data.** Use one schema source, not parallel Zod schemas.
 - **English is the source language** for code, identifiers, schemas, comments, documentation and default UI text. All user-facing strings come from language packs (see `ui.md`).
@@ -61,6 +63,7 @@ Prioritise simplicity, traceability, safe file handling and room for later exten
 
 | Version | Date | Change |
 | --- | --- | --- |
+| 0.14 | 2026-12-29 | Make schema compatibility, sequential migrations, localised cumulative upgrade notices and regression tests permanent requirements. Specification only: no application or file format release. |
 | 0.13 | 2026-12-28 | Foundation for the project module (`projects.md`). File format 1.1: package versions are `draft`/`published` (`lockedAt` → `publishedAt`), new `Project` and `ProjectBaseline` entities, backups and sharing files contain `projects` and `projectBaselines`, new read-only `project` file type with `readOnly` and `contentHash`. Explicit 1.0 → 1.1 migration on import and on opening the IndexedDB store; exports are always 1.1. New domain checks for projects and baselines. Packages: "Publish package version", "Create revision", "Discard draft", "Compare versions" and "In use by <project> (baseline n)" replace manual locking. Project module UI: menu item «Prosjekter» (`#/projects`, `#/project/<id>`) with project list, «Ta i bruk», «Endringer i biblioteket», change review with word diff and Godta/Avvis/Avvik, «Legg til avvik», «Publiser grunnlag», «Forkast utkast», «Eksporter prosjektfil» and a read-only viewer for project files with hash check. |
 | 0.12 | 2026-12-28 | Package codes may contain underscores (`^[A-Z0-9][A-Z0-9_-]{0,31}$`), e.g. `ANBUD_2027-01`. Relaxed pattern, backward compatible. |
 | 0.11 | 2026-12-28 | Settings split into tabs (Subject areas and categories, Library, Author). Subject areas shown as a searchable, scrollable list with one selected area edited at a time; categories as a collapsible tree with per-category actions behind a menu and subcategories at any depth. New subject areas are created in a dialog. Writes are queued and validated against the latest data; existing errors no longer block repairs. |

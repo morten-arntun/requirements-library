@@ -349,7 +349,19 @@ Schema conventions:
 
 ## Versioning and Migration
 
-The current file format is **1.1**. Exports are always 1.1. Older versions are migrated explicitly in import step 3 (`src/import-export/migrate.ts`) before JSON Schema validation; unknown versions are rejected. A migrated import shows the warning "The file uses schema version 1.0 and was converted to 1.1". `npm run validate:files` migrates the same way.
+### Permanent compatibility contract
+
+Use the file's `schemaVersion` to select the format, not the specification revision, application build (`header.generator.version`), IndexedDB version or engineering revision. An application-only update must not trigger a schema notice. New library exports use the current format. Opening a read-only project file is not a library import and must not rewrite the file or replace its original integrity evidence.
+
+Maintain an ordered list of supported formats and explicit transitions, bundled with the app. For each new format retain the source schema and fixtures, define a pure, deterministic migration from its predecessor (even for additive changes), and provide a localised change entry and [automated release checks](acceptance.md#schema-compatibility-and-migration). Each entry identifies source and target, title, new functionality, format changes, data impact and any required review. Keep this catalogue in the application, not in exported user data. Use transition order, not string or decimal sorting.
+
+The browser importer and file validator must use the same migration and validation rules. Reuse applicable transformations for transactional IndexedDB upgrades, without coupling store numbers to file versions. An upgrade failure must leave the prior store intact.
+
+Migration changes representation only. Preserve IDs, codes, wording, obligations, authors, notes, timestamps, revision numbers, lifecycle history, relations, exact package references, frozen baseline contents and deviations. Never publish a draft, create an engineering revision, substitute newer versions, undo redaction or silently discard unknown content. Stop if a lossless mapping is unavailable. Treat missing and empty optional fields as equivalent for conflict checks only where the format explicitly defines that equivalence.
+
+### Implementation baseline: format 1.1
+
+The current file format is **1.1**. The existing importer converts 1.0 before current-schema validation and displays a migration warning. `npm run validate:files` uses the same migration. The [source-validation and multi-step workflow](workflow.md#import-pipeline) and [cumulative preview](ui.md#schema-upgrade-notices) are requirements, not a claim that all controls already ship.
 
 | From → to | Changes |
 | --- | --- |
