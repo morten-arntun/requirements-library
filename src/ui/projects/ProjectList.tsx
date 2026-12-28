@@ -1,6 +1,6 @@
 import { useId, useState } from 'react'
 import { formatDate } from '../../core/time'
-import { verifyProjectFile, type ProjectFileCheck } from '../../import-export/projectFile'
+import type { ProjectFileCheck } from '../../import-export/projectFile'
 import { projectSummaries, reviewProgress } from '../../modules/projects'
 import { Badge, Button, cx, EmptyState, PageHeader } from '../components'
 import { useI18n } from '../i18n/I18nContext'
@@ -29,6 +29,8 @@ export function OpenProjectFileButton({ onOpened }: { onOpened: (fileName: strin
           if (!file) return
           setBusy(true)
           try {
+            // Loaded on demand: keeps the schema validator out of the main bundle.
+            const { verifyProjectFile } = await import('../../import-export/projectFile')
             onOpened(file.name, await verifyProjectFile(await file.text()))
           } finally {
             setBusy(false)

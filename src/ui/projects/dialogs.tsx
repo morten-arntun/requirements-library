@@ -2,7 +2,6 @@ import { useState } from 'react'
 import type { LibraryData, Project, ProjectBaseline } from '../../core/models'
 import type { ValidationIssue } from '../../core/validation/schemaValidator'
 import { nowUtc } from '../../core/time'
-import { exportProjectFile, projectFileName, ProjectExportError } from '../../import-export/projectFile'
 import { latestPublishedPackageVersion, sortedPackages } from '../../modules/packages'
 import type { ProjectResult } from '../../modules/projects'
 import { Button, Dialog, Select } from '../components'
@@ -204,6 +203,8 @@ export function ExportProjectDialog({
             onClick={async () => {
               setBusy(true)
               setError('')
+              // Loaded on demand: keeps the schema validator out of the main bundle.
+              const { exportProjectFile, projectFileName, ProjectExportError } = await import('../../import-export/projectFile')
               try {
                 const createdAt = nowUtc()
                 const text = await exportProjectFile(data, project.id, baseline.id, {
