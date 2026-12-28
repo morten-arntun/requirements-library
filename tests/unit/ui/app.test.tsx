@@ -58,7 +58,7 @@ describe('navigation', () => {
   it('has no Requirement entry in the main navigation', () => {
     render(<App repository={new MemoryRepository()} initialLanguage="en" />)
     const nav = screen.getByRole('navigation', { name: 'Main navigation' })
-    expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual(['Library', 'Packages', 'Import/Export', 'Settings'])
+    expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual(['Library', 'Packages', 'Projects', 'Import/Export', 'Settings'])
   })
 
   it('shows the first-run form for an empty store', async () => {
@@ -70,6 +70,7 @@ describe('navigation', () => {
     ['#/library', 'Library', 'Library'],
     ['#/requirement', 'Library', 'Requirement'],
     ['#/packages', 'Packages', 'Packages'],
+    ['#/projects', 'Projects', 'Projects'],
     ['#/import-export', 'Import/Export', 'Import/Export'],
     ['#/settings', 'Settings', 'Settings'],
   ]

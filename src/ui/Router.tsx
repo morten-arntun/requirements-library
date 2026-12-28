@@ -1,5 +1,5 @@
 import type { Route } from './routing'
-import { ImportExportView, LibraryView, NotFoundView, PackagesView, RequirementView, SettingsView } from './views'
+import { ImportExportView, LibraryView, NotFoundView, PackagesView, ProjectsView, RequirementView, SettingsView } from './views'
 
 export function RouteView({ route }: { route: Route }) {
   switch (route.view) {
@@ -9,6 +9,8 @@ export function RouteView({ route }: { route: Route }) {
       return <RequirementView id={route.id} />
     case 'packages':
       return <PackagesView id={route.id} />
+    case 'projects':
+      return <ProjectsView id={route.id} />
     case 'import-export':
       return <ImportExportView />
     case 'settings':

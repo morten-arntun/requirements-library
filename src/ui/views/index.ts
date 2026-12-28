@@ -1,6 +1,7 @@
 export { LibraryView } from './LibraryView'
 export { RequirementView } from './RequirementView'
 export { PackagesView } from './PackagesView'
+export { ProjectsView } from './ProjectsView'
 export { ImportExportView } from './ImportExportView'
 export { SettingsView } from './SettingsView'
 export { NotFoundView } from './NotFoundView'

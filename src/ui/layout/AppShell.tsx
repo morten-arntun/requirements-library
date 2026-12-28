@@ -11,6 +11,7 @@ const NAV_LABEL: Record<ViewName, MessageKey> = {
   library: 'nav.library',
   requirement: 'nav.requirement',
   packages: 'nav.packages',
+  projects: 'project.nav',
   'import-export': 'nav.importExport',
   settings: 'nav.settings',
 }

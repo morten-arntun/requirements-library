@@ -16,6 +16,7 @@ This repository is public. Never commit real requirement data (backups, exports,
 - Export a complete backup regularly (Import/eksport → "Eksporter komplett sikkerhetskopi"). The header shows when you last exported and warns about unexported changes. Keep backups in the private data repository or another safe place, never in this repository.
 - To restore or move to another PC, open Import/eksport and import a backup file. The app validates the file, shows a preview of what will be added or changed and asks for confirmation. A file that is invalid or conflicts with published history is rejected as a whole and nothing is changed.
 - "Eksporter for deling" (Export for sharing) can remove author names and source references; it does not count as a backup.
+- Prosjekter (Projects): create a project, take one or more published requirement packages into use («Ta i bruk») and the exact versions are frozen as baseline 1. When the library changes later, the project shows «Endringer i biblioteket»; start a change review, decide each item with Godta, Avvis or Avvik (always with a comment) and publish the next baseline. «Eksporter prosjektfil» downloads a read-only file with the baseline and the requirement versions it uses; «Åpne prosjektfil» shows such a file without changing the library and warns «Endret utenfor appen» if its content hash no longer matches.
 
 ## Development
 

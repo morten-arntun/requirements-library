@@ -4,17 +4,18 @@ import { useSyncExternalStore } from 'react'
  * Hash routing (#/library, #/requirement/<id>, ...). GitHub Pages has no server
  * rewrites, so the History API is not used.
  */
-export type ViewName = 'library' | 'requirement' | 'packages' | 'import-export' | 'settings'
+export type ViewName = 'library' | 'requirement' | 'packages' | 'projects' | 'import-export' | 'settings'
 
 export type Route =
   | { view: 'library' }
   | { view: 'requirement'; id?: string }
   | { view: 'packages'; id?: string }
+  | { view: 'projects'; id?: string }
   | { view: 'import-export' }
   | { view: 'settings' }
   | { view: 'not-found'; path: string }
 
-export const NAV_VIEWS: readonly ViewName[] = ['library', 'requirement', 'packages', 'import-export', 'settings']
+export const NAV_VIEWS: readonly ViewName[] = ['library', 'requirement', 'packages', 'projects', 'import-export', 'settings']
 
 export function parseHash(hash: string): Route {
   const path = hash.replace(/^#/, '').replace(/^\/+|\/+$/g, '')
@@ -32,7 +33,13 @@ export function parseHash(hash: string): Route {
       const id = rest.length ? decodeURIComponent(rest.join('/')) : undefined
       return id ? { view: 'packages', id } : { view: 'not-found', path }
     }
+    case 'project': {
+      // Project detail: #/project/<id> (shown in the projects view)
+      const id = rest.length ? decodeURIComponent(rest.join('/')) : undefined
+      return id ? { view: 'projects', id } : { view: 'not-found', path }
+    }
     case 'packages':
+    case 'projects':
     case 'import-export':
     case 'settings':
       return rest.length ? { view: 'not-found', path } : { view: head }
@@ -44,6 +51,7 @@ export function parseHash(hash: string): Route {
 export function routeHref(route: Exclude<Route, { view: 'not-found' }>): string {
   if (route.view === 'requirement' && route.id) return `#/requirement/${encodeURIComponent(route.id)}`
   if (route.view === 'packages' && route.id) return `#/package/${encodeURIComponent(route.id)}`
+  if (route.view === 'projects' && route.id) return `#/project/${encodeURIComponent(route.id)}`
   return `#/${route.view}`
 }
 

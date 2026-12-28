@@ -1,6 +1,6 @@
 # Project Module
 
-**Status:** Approved. Implemented in 0.13: foundation (file format 1.1, schemas, migration, domain checks, package versioning, project file export/verification); project UI in progress.
+**Status:** Approved. Implemented in 0.13 (foundation, domain module `src/modules/projects` and project UI under «Prosjekter»).
 
 The project module lets the project department take the requirement packages a project needs, freeze them for that project, see what changed in the library later, and decide per requirement what the project does with each change. The result can be exported as a read-only project file.
 
@@ -98,6 +98,21 @@ New entities (all JSON Schema Draft 2020-12, same conventions as `data-model.md`
 **File format:** `schemaVersion` becomes `1.1`. On import and on opening the existing IndexedDB store, 1.0 data is migrated explicitly (`locked` → `published`, `lockedAt` → `publishedAt`, empty `projects` and `projectBaselines`). Exports are always 1.1. Project files use `fileType: "project"`.
 
 **Domain rules:** published baselines are immutable; entries reference only published requirement versions; package versions in a published baseline can never be deleted; a draft baseline cannot be published with undecided items; every decision and deviation has a comment; one draft baseline per project.
+
+## Implementation Notes (0.13)
+
+Decisions taken where this spec leaves room:
+
+- **Draft entries are derived.** A draft's entries are always recomputed from the previous published baseline plus the decided items (change items first, then deviations); an undecided item leaves the entry as it was. Re-deciding an item therefore never accumulates side effects.
+- **Updated offers the newest version.** An updated item points from the version in the baseline to the newest published library version, reached directly or through a newer published package version. Its source packages are the new package versions that contain it.
+- **Type priority.** Withdrawn wins over removed and updated. Added skips withdrawn requirements. Taking into use includes withdrawn requirements (the dialog warns with a count); they then show up as withdrawn changes.
+- **Decided changes are not reported again.** An updated change is suppressed when an earlier baseline already decided an update to the same or a newer version (also when it was rejected); a withdrawn change is suppressed after it was decided. Rejected additions and removals are not reported again because the draft moves to the new package versions.
+- **Version choice for Avvik.** Defaults: the old version for updated, the new version for added, the current version for removed/withdrawn. The choice is limited to the item's old and new version and is stored explicitly in `chosenVersionId`.
+- **Deviations.** Accept and Reject keep a deviation inherited from the previous baseline; Avvik replaces it. «Legg til avvik» on an entry without an item creates a decided `deviationOnly` item; «Opphev avvik» lifts an inherited deviation (a `deviationOnly` item decided `accept`). A requirement that already has a change item gets its deviation through that item.
+- **Reviews without library changes** are allowed («Start gjennomgang uten endringer») for adding deviations or packages; publishing is refused if the draft changes nothing.
+- **Author.** Taking into use, decisions, deviations and publishing require an author (Settings). The publisher becomes the baseline author, like package versions. Baseline 1 has no items.
+- **Large baselines.** The entries table shows 100 rows at a time («Vis flere» / «Vis alle»), flat or grouped by package, with search; the review list scrolls and pages 150 items.
+- **Open questions.** A draft is not refreshed when the library changes again during a review (discard and start again to pick up new changes). Accept keeps an inherited deviation rather than clearing it.
 
 ## Out of Scope (for now)
 

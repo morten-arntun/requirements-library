@@ -130,9 +130,9 @@ export function PackageDetail({ id }: { id: string }) {
                 />
                 <StatusBadge status={pv.status} />
                 {usage.map((u) => (
-                  <Badge key={u.baselineId} tone="accent">
-                    {t('pkg.inUse', { project: u.projectCode, n: u.baselineNumber })}
-                  </Badge>
+                  <a key={u.baselineId} href={routeHref({ view: 'projects', id: u.projectId })} className="rounded-sm underline-offset-2 hover:underline">
+                    <Badge tone="accent">{t('pkg.inUse', { project: u.projectCode, n: u.baselineNumber })}</Badge>
+                  </a>
                 ))}
               </div>
               <div className="flex flex-wrap gap-2">
