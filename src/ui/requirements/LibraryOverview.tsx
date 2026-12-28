@@ -223,7 +223,14 @@ export function LibraryOverview({ data }: { data: LibraryData }) {
                         <Badge tone="warning">{t('req.list.noCode')}</Badge>
                       )}
                     </span>
-                    <span className="min-w-0 text-sm font-medium break-words text-accent-800">{r.title}</span>
+                    <span className="min-w-0">
+                      <span className="block text-sm font-medium break-words text-accent-800">{r.title}</span>
+                      {r.categoryIds.length > 0 && (
+                        <span className="block text-xs break-words text-neutral-700">
+                          {r.categoryIds.map((id) => categoriesById.get(id)?.name).filter(Boolean).join(' · ')}
+                        </span>
+                      )}
+                    </span>
                     <span className="flex flex-wrap items-center gap-1.5">
                       <ObligationBadge obligation={r.obligation} />
                       <StatusBadge status={r.status} />

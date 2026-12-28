@@ -3,6 +3,7 @@ import { createRequirement, subjectAreas, type Obligation } from '../../modules/
 import { Button, Dialog, Select, TextField } from '../components'
 import { useI18n } from '../i18n/I18nContext'
 import { navigate } from '../routing'
+import { CategoryPicker } from './CategoryPicker'
 import { IssueList, TextArea } from './parts'
 import { useOps } from './useOps'
 
@@ -14,6 +15,7 @@ export function NewRequirementDialog({ open, onClose, defaultAreaId }: { open: b
   const [title, setTitle] = useState('')
   const [text, setText] = useState('')
   const [obligation, setObligation] = useState<Obligation>('shall')
+  const [categoryIds, setCategoryIds] = useState<string[]>([])
   const effectiveArea = areaId || defaultAreaId || areas[0]?.id || ''
 
   const close = () => {
@@ -22,11 +24,12 @@ export function NewRequirementDialog({ open, onClose, defaultAreaId }: { open: b
     setText('')
     setAreaId('')
     setObligation('shall')
+    setCategoryIds([])
     onClose()
   }
 
   const create = async () => {
-    const r = await run((d, ctx) => createRequirement(d, { primarySubjectAreaId: effectiveArea, title, text, obligation }, ctx))
+    const r = await run((d, ctx) => createRequirement(d, { primarySubjectAreaId: effectiveArea, categoryIds, title, text, obligation }, ctx))
     if (r) {
       close()
       navigate({ view: 'requirement', id: r.requirementId })
@@ -66,6 +69,7 @@ export function NewRequirementDialog({ open, onClose, defaultAreaId }: { open: b
             { value: 'should', label: t('obligation.should') },
           ]}
         />
+        {data && <CategoryPicker data={data} value={categoryIds} onChange={setCategoryIds} />}
         <IssueList issues={issues} />
       </div>
     </Dialog>

@@ -4,7 +4,6 @@ import { formatDate } from '../../core/time'
 import {
   activeDraft,
   changeClassification,
-  childCategories,
   createRevision,
   currentPublishedVersion,
   deleteUnpublishedRequirement,
@@ -21,6 +20,7 @@ import {
 import { Badge, Button, ConfirmDialog, ObligationBadge, PageHeader, Panel, Select, StatusBadge, TextField } from '../components'
 import { useI18n } from '../i18n/I18nContext'
 import { navigate } from '../routing'
+import { CategoryPicker } from './CategoryPicker'
 import { ComparePanel } from './Compare'
 import { authorLabel } from './format'
 import { AuthorNotice, CommentDialog, IssueList, PlainText, SourceReference, TextArea } from './parts'
@@ -147,9 +147,7 @@ function ClassificationPanel({ data, requirement }: { data: LibraryData; require
   const [areaId, setAreaId] = useState(requirement.primarySubjectAreaId)
   const [cats, setCats] = useState<string[]>(requirement.categoryIds ?? [])
   const areas = subjectAreas(data)
-  const dirty = areaId !== requirement.primarySubjectAreaId || [...cats].sort().join() !== (requirement.categoryIds ?? []).join()
-  const toggle = (id: string) => setCats((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]))
-  const allCats = areas.flatMap((a) => childCategories(data, a.id).map((c) => ({ ...c, areaName: a.name })))
+  const dirty = areaId !== requirement.primarySubjectAreaId || [...cats].sort().join() !== [...(requirement.categoryIds ?? [])].sort().join()
 
   return (
     <Panel title={t('req.classification.title')}>
@@ -161,25 +159,7 @@ function ClassificationPanel({ data, requirement }: { data: LibraryData; require
           options={areas.map((a) => ({ value: a.id, label: `${a.subjectPrefix} – ${a.name}` }))}
         />
         {requirement.code && <p className="text-xs text-neutral-700">{t('req.classification.codeKept', { code: requirement.code })}</p>}
-        <fieldset>
-          <legend className="text-sm font-medium text-neutral-800">{t('req.field.categories')}</legend>
-          {allCats.length === 0 ? (
-            <p className="text-sm text-neutral-700">{t('req.classification.noCategories')}</p>
-          ) : (
-            <ul className="mt-1 flex flex-col gap-1">
-              {allCats.map((c) => (
-                <li key={c.id}>
-                  <label className="flex items-start gap-2 text-sm">
-                    <input type="checkbox" className="mt-0.5 size-4 accent-accent-700" checked={cats.includes(c.id)} onChange={() => toggle(c.id)} />
-                    <span className="break-words">
-                      {c.areaName} / {c.name}
-                    </span>
-                  </label>
-                </li>
-              ))}
-            </ul>
-          )}
-        </fieldset>
+        <CategoryPicker data={data} value={cats} onChange={setCats} />
         <IssueList issues={issues} />
         <div>
           <Button

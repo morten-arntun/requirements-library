@@ -250,4 +250,34 @@ describe('requirements flow', () => {
     await screen.findByRole('heading', { level: 1, name: 'Bibliotek' })
     expect(screen.getByRole('button', { name: 'Nytt krav' })).toBeTruthy()
   })
+
+  it('sets categories (incl. nested subcategories) when creating a requirement', async () => {
+    setAuthor({ name: 'Kari', title: 'BMS engineer' })
+    const t = '2026-12-27T18:00:00Z'
+    const SD = '0b9e7c2a-6f4d-4f43-9d5e-2a1c3b4d5e6f'
+    const BAC = '1c2d3e4f-5a6b-4c7d-8e9f-a0b1c2d3e4f5'
+    const TREND = '2d3e4f5a-6b7c-4d8e-9f0a-b1c2d3e4f5a6'
+    const seed: LibraryData = {
+      library: { id: '550e8400-e29b-41d4-a716-446655440000', name: 'OT library', prefix: 'NFK', createdAt: t, lastChange: t },
+      categories: [
+        { id: SD, name: 'Building automation', subjectPrefix: 'SD', nextSequenceNumber: 1, lastChange: t },
+        { id: BAC, name: 'BACnet', parentId: SD, lastChange: t },
+        { id: TREND, name: 'Trends', parentId: BAC, lastChange: t },
+      ],
+      requirements: [], requirementVersions: [], packages: [], packageVersions: [], relations: [],
+    }
+    const repo = new MemoryRepository({ initialData: seed })
+    const user = userEvent.setup()
+    render(<App repository={repo} initialLanguage="en" />)
+    await screen.findByRole('heading', { level: 1, name: 'Library' })
+    await user.click(screen.getByRole('button', { name: 'New requirement' }))
+    expect(within(dialog()).getByLabelText('Building automation / BACnet')).toBeTruthy()
+    await user.click(within(dialog()).getByLabelText('Building automation / BACnet / Trends'))
+    await user.type(within(dialog()).getByLabelText('Title'), 'Trend interval')
+    await user.type(within(dialog()).getByLabelText('Requirement text'), 'Trends shall be logged every 15 minutes.')
+    await user.click(within(dialog()).getByRole('button', { name: 'Create draft' }))
+    await waitFor(async () => expect((await repo.load())!.requirements[0]?.categoryIds).toEqual([TREND]))
+    await goTo('#/library')
+    expect(await screen.findByText('Trends')).toBeTruthy()
+  })
 })
