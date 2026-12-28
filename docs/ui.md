@@ -18,6 +18,18 @@ Give each block a name field and two radio buttons with no default on new blocks
 
 Show a read-only [caption preview](export.md#generated-captions) as the author edits the name, role or order. Indicate missing fields explicitly rather than guessing a role. Distinguish local preview numbering from final document numbering. Show the classification in text, not just colour, in requirement, package, comparison and baseline views.
 
+#### Table builder: caption fields
+
+| Field (nb-NO / en) | Behaviour |
+| --- | --- |
+| Navn / Name | The table's internal name. Required for publication in both modes. |
+| Klassifisering / Classification | Normativ or Informativ, independent of caption mode. |
+| Tabelltekst / Table caption | Radio group: Automatisk / Automatic (default) or Egendefinert / Custom. |
+| Egendefinert tabelltekst / Custom caption text | Show only in Custom mode. On first selection, prefill from the name. Edit the wording only, without the table label, number or classification. |
+| Forhåndsvisning / Preview | Read-only complete caption. Update immediately on mode, text, name, position or role changes. |
+
+Automatic follows name edits. Custom wording stays independent of the name. Switching back to Automatic restores the name in the preview; retain unsaved custom wording locally for toggling back during the same edit. Do not save hidden wording in Automatic mode. If Custom is blank, show an inline message and allow saving the draft, but prevent publication rather than silently substituting the name.
+
 ### Schema upgrade notices
 
 - In the import preview, show the original and target file formats, upgrade path and number of transitions. Explain that the original file stays unchanged and new backups use the target format. Show no upgrade notice for the current format.

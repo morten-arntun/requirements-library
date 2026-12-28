@@ -122,6 +122,13 @@ Each block has a stable `id` (UUID, unique within the version), a `type` (`table
 
 Drafts may omit the title or role. Enforce non-blank titles and explicit roles for every published block in both the schema and publication workflow. Reject unknown roles. Preserve the ordered blocks, titles, roles and content in every JSON representation carrying that version, including frozen project files. Never persist generated captions or display numbers on the requirement.
 
+For tables only, version the caption inputs with the block:
+
+- `captionMode`: `auto` (default if absent) or `custom`. Reject other values. Missing and explicit `auto` are equivalent for comparison.
+- `captionText`: author-supplied wording only, not the assembled caption. Omit in automatic mode. In custom mode a draft may omit it; require non-blank plain text for publication and published imports. Treat whitespace-only draft input as missing.
+
+Preserve the mode and any custom wording in backups, sharing exports and frozen versions. Illustrations continue to use their title.
+
 Derived, not stored:
 - **Current published version** = the published version with the highest `versionNumber`.
 - **Active draft** = the version with `status: draft`. At most one per requirement (domain check).

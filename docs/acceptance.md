@@ -18,6 +18,10 @@ These automated checks are mandatory for every schema release. Use synthetic fix
 
 ## Block classification and captions
 
+- In the [table builder](ui.md#table-builder-caption-fields), verify that Automatic tracks name edits, Custom initially copies the name and later ignores renames, and toggling modes restores unsaved wording during editing. Saving Automatic omits custom text. Missing mode behaves like Automatic.
+- Reject unknown modes and published custom captions with absent or whitespace-only text. Allow an incomplete draft. Verify only the wording is editable, and that changing role or order updates the generated parts in both modes.
+- Round-trip a custom table through JSON and freeze a baseline. Change only the caption mode or wording in a new revision. Verify the comparison shows the change, the old baseline keeps its wording, and a subset export renumbers the table without altering that wording.
+
 - Import and re-export a text-only library without adding blocks, changing history or introducing conflicts. A draft with an unnamed or unclassified block saves but cannot be published. Reject a published import with either field missing or an unknown role.
 - Publish a `should` requirement with a normative table and an informative illustration. Neither changes the parent obligation. Change only the role in a new revision and verify the comparison highlights it while the old package and baseline retain the old role and caption.
 - Render a table, a figure and another table in separate sections. Expect “Tabell 1”, “Figur 1”, “Tabell 2”, each with its own name and role. Export only the last table and expect “Tabell 1”. Reordering updates numbers but never the requirement version.
