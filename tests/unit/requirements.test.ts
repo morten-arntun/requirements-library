@@ -52,7 +52,7 @@ function makeCtx() {
 function step<T>(data: LibraryData | undefined, r: OpResult<T>): LibraryData {
   if (!r.ok) throw new Error('operation failed: ' + JSON.stringify(r.issues))
   expect(changeErrors(data, r.changes)).toEqual([])
-  const base = data ?? { library: r.changes.library!, categories: [], requirements: [], requirementVersions: [], packages: [], packageVersions: [], relations: [] }
+  const base = data ?? { library: r.changes.library!, categories: [], requirements: [], requirementVersions: [], packages: [], packageVersions: [], relations: [], projects: [], projectBaselines: [] }
   const next = applyChangeSet(base, r.changes)
   const issues = validateDomain(next)
   expect(issues.filter((i) => i.severity === 'error')).toEqual([])

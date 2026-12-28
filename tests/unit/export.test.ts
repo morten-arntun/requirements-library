@@ -21,6 +21,8 @@ function shuffled(d: LibraryData): LibraryData {
     packages: rev(d.packages),
     packageVersions: rev(d.packageVersions),
     relations: rev(d.relations),
+    projects: rev(d.projects),
+    projectBaselines: rev(d.projectBaselines),
   }
 }
 
@@ -33,7 +35,7 @@ describe('backup export', () => {
     const out = exportBackup(libraryFrom(), { createdAt })
     expect(out.endsWith('}\n')).toBe(true)
     expect(out).not.toMatch(/\r|\t|^\ufeff/)
-    expect(out.split('\n')[1]).toBe('  "schemaVersion": "1.0",')
+    expect(out.split('\n')[1]).toBe('  "schemaVersion": "1.1",')
   })
   it('validates against the schema and domain checks', () => {
     const doc = JSON.parse(exportBackup(libraryFrom('valid/backup-large.json'), { createdAt }))

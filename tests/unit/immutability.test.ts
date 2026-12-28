@@ -12,7 +12,7 @@ const codes = (b: LibraryData, a: LibraryData) => validateImmutability(b, a).map
 describe('validateImmutability', () => {
   const pub = data.requirementVersions.find((v) => v.status === 'published')!
   const draft = data.requirementVersions.find((v) => v.status === 'draft')!
-  const locked = data.packageVersions.find((v) => v.status === 'locked')!
+  const locked = data.packageVersions.find((v) => v.status === 'published')!
   it('allows editing drafts', () => {
     expect(codes(data, applyChangeSet(data, { upsert: { requirementVersions: [{ ...draft, text: 'changed' }] } }))).toEqual([])
   })
@@ -20,7 +20,7 @@ describe('validateImmutability', () => {
     expect(codes(data, applyChangeSet(data, { upsert: { requirementVersions: [{ ...pub, text: 'changed' }] } }))).toContain('domain.historyChanged')
     expect(codes(data, applyChangeSet(data, { delete: { requirementVersions: [pub.id] } }))).toContain('domain.historyDeleted')
   })
-  it('rejects editing a locked package version', () => {
+  it('rejects editing a published package version', () => {
     expect(codes(data, applyChangeSet(data, { upsert: { packageVersions: [{ ...locked, items: [] }] } }))).toContain('domain.historyChanged')
   })
   it('rejects code changes and lifecycle rewrites, allows appending lifecycle events', () => {

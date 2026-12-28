@@ -18,6 +18,8 @@ const empty = (): LibraryData => ({
   packages: [],
   packageVersions: [],
   relations: [],
+  projects: [],
+  projectBaselines: [],
 })
 
 const cat = (id: string, name: string) =>

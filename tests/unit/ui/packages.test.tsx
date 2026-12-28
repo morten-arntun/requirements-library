@@ -12,6 +12,7 @@ import { LibraryProvider } from '../../../src/ui/storage/LibraryProvider'
 import { useLibrary, type LibraryValue } from '../../../src/ui/storage/LibraryContext'
 import { RepositoryProvider } from '../../../src/ui/storage/RepositoryProvider'
 import { libraryFrom } from '../helpers/fixtures'
+import { withProject } from '../helpers/projects'
 
 const id = (n: string) => `3f0c0000-1a2b-4c3d-8e4f-000000000${n}`
 const GEN = id('008')
@@ -121,11 +122,11 @@ describe('packages view', () => {
     expect((await screen.findByRole('button', { name: 'New package' })).hasAttribute('disabled')).toBe(true)
     expect(screen.getByRole('link', { name: 'Go to Settings' }).getAttribute('href')).toBe('#/settings')
     await goTo(`#/package/${id('018')}`)
-    expect((await screen.findByRole('button', { name: 'Lock package version' })).hasAttribute('disabled')).toBe(true)
+    expect((await screen.findByRole('button', { name: 'Publish package version' })).hasAttribute('disabled')).toBe(true)
     expect(screen.getByRole('link', { name: 'Go to Settings' })).toBeTruthy()
   })
 
-  it('shows a locked version read-only with date and comment', async () => {
+  it('shows a published version read-only with date and comment', async () => {
     setAuthor({ name: 'Kari' })
     setup()
     await goTo(`#/package/${id('018')}`)
@@ -133,13 +134,13 @@ describe('packages view', () => {
     await user.selectOptions(await screen.findByLabelText('Package version'), id('01a'))
     expect(screen.getByText('Issued for tender')).toBeTruthy()
     expect(screen.getAllByText('2026-11-01', { selector: 'dd' })).toHaveLength(2)
-    expect(screen.getByText('This package version is locked and can never be changed.')).toBeTruthy()
+    expect(screen.getByText('This package version is published and can never be changed.')).toBeTruthy()
     expect(screen.queryByRole('button', { name: /Move|Remove|Update/ })).toBeNull()
-    expect(screen.getByText(/2 references have a newer published requirement version\..*Create a new version/)).toBeTruthy()
+    expect(screen.getByText(/2 references have a newer published requirement version\..*Create a revision/)).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Open draft' })).toBeTruthy()
   })
 
-  it('create -> sections and references -> lock -> new requirement version -> new package version -> update all', async () => {
+  it('create -> sections and references -> publish -> new requirement version -> revision -> update all', async () => {
     setAuthor({ name: 'Kari Tester', title: 'Engineer' })
     setup()
     const user = userEvent.setup()
@@ -183,29 +184,29 @@ describe('packages view', () => {
     await user.click(screen.getByRole('button', { name: 'Move DEMO-OTS-0001 up' }))
     expect(lib.data!.packageVersions.find((v) => v.packageId === pkg.id)!.items[0]).toMatchObject({ kind: 'requirement' })
 
-    // Lock: comment required
-    await user.click(screen.getByRole('button', { name: 'Lock package version' }))
-    await user.click(within(dialog()).getByRole('button', { name: 'Lock version' }))
+    // Publish: comment required
+    await user.click(screen.getByRole('button', { name: 'Publish package version' }))
+    await user.click(within(dialog()).getByRole('button', { name: 'Publish version' }))
     expect(within(dialog()).getByText('A revision comment is required.')).toBeTruthy()
     await user.type(within(dialog()).getByLabelText('Revision comment'), 'Issued for tender')
-    await user.click(within(dialog()).getByRole('button', { name: 'Lock version' }))
+    await user.click(within(dialog()).getByRole('button', { name: 'Publish version' }))
     expect(screen.queryByRole('dialog')).toBeNull()
-    expect(screen.getByText('This package version is locked and can never be changed.')).toBeTruthy()
+    expect(screen.getByText('This package version is published and can never be changed.')).toBeTruthy()
     expect(screen.getByText('Issued for tender')).toBeTruthy()
     const v1 = structuredClone(lib.data!.packageVersions.find((v) => v.packageId === pkg.id)!)
-    expect(v1).toMatchObject({ status: 'locked', revisionComment: 'Issued for tender', author: { name: 'Kari Tester', title: 'Engineer' } })
+    expect(v1).toMatchObject({ status: 'published', revisionComment: 'Issued for tender', author: { name: 'Kari Tester', title: 'Engineer' } })
     expect(screen.queryByText(/newer published requirement version/)).toBeNull()
 
-    // A requirement gets a new published version -> warning on the locked version
+    // A requirement gets a new published version -> warning on the published version
     const gen3 = await publishNewVersion(GEN)
     expect(screen.getByText(/1 reference has a newer published requirement version\./)).toBeTruthy()
     expect(screen.getByText('⚠ Newer version 3 available')).toBeTruthy()
     expect(lib.data!.packageVersions.find((v) => v.id === v1.id)).toEqual(v1)
 
-    // New version as a copy; update all with confirmation
-    await user.click(screen.getByRole('button', { name: 'Create new version' }))
+    // Revision as a copy; update all with confirmation
+    await user.click(screen.getByRole('button', { name: 'Create revision' }))
     expect((screen.getByLabelText('Package version') as HTMLSelectElement).selectedOptions[0].textContent).toBe('Version 2 – Draft')
-    expect(screen.queryByRole('button', { name: 'Create new version' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Create revision' })).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Update all' }))
     expect(within(dialog()).getByRole('heading', { name: 'Are you sure?' })).toBeTruthy()
     expect(within(dialog()).getByText('1 reference will be changed to the newest published requirement version.')).toBeTruthy()
@@ -232,7 +233,7 @@ describe('packages view', () => {
     setup('en', data)
     const user = userEvent.setup()
     await goTo(`#/package/${id('018')}`)
-    await user.click(await screen.findByRole('button', { name: 'Create new version' }))
+    await user.click(await screen.findByRole('button', { name: 'Create revision' }))
     expect(screen.getByText(/2 references have a newer/)).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Update DEMO-GEN-0001 to version 2' }))
     expect(screen.getByText(/1 reference has a newer/)).toBeTruthy()
@@ -249,9 +250,9 @@ describe('packages view', () => {
     setup('nb-NO')
     const user = userEvent.setup()
     await goTo(`#/package/${id('018')}`)
-    expect(await screen.findByRole('button', { name: 'Lås pakkeversjon' })).toBeTruthy()
-    await user.click(screen.getByRole('button', { name: 'Lås pakkeversjon' }))
-    expect(within(dialog()).getByRole('heading', { name: 'Lås pakkeversjon 2' })).toBeTruthy()
+    expect(await screen.findByRole('button', { name: 'Publiser pakkeversjon' })).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Publiser pakkeversjon' }))
+    expect(within(dialog()).getByRole('heading', { name: 'Publiser pakkeversjon 2' })).toBeTruthy()
     await user.click(within(dialog()).getByRole('button', { name: 'Avbryt' }))
     await publishNewVersion(GEN)
     await user.click(screen.getByRole('button', { name: 'Oppdater alle' }))
@@ -260,15 +261,94 @@ describe('packages view', () => {
   })
 })
 
+describe('package versioning', () => {
+  it('discards a draft after confirmation and shows the published version again', async () => {
+    setAuthor({ name: 'Kari' })
+    setup()
+    const user = userEvent.setup()
+    await goTo(`#/package/${id('018')}`)
+    await user.click(await screen.findByRole('button', { name: 'Discard draft' }))
+    expect(within(dialog()).getByRole('heading', { name: 'Discard draft?' })).toBeTruthy()
+    expect(within(dialog()).getByText('Version 2 and all changes in it will be deleted. Version 1 remains the latest published version.')).toBeTruthy()
+    await user.click(within(dialog()).getByRole('button', { name: 'Cancel' }))
+    expect(lib.data!.packageVersions.some((v) => v.id === id('01b'))).toBe(true)
+    await user.click(screen.getByRole('button', { name: 'Discard draft' }))
+    await user.click(within(dialog()).getByRole('button', { name: 'Discard draft' }))
+    await waitFor(() => expect(lib.data!.packageVersions.some((v) => v.id === id('01b'))).toBe(false))
+    expect(screen.getByText('This package version is published and can never be changed.')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Discard draft' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Create revision' })).toBeTruthy()
+  })
+
+  it('does not offer discard for a first draft', async () => {
+    setAuthor({ name: 'Kari' })
+    const data = libraryFrom('valid/backup-large.json')
+    data.packageVersions = data.packageVersions.filter((v) => v.id !== id('01a'))
+    data.packageVersions[0].versionNumber = 1
+    setup('en', data)
+    await goTo(`#/package/${id('018')}`)
+    expect(await screen.findByRole('button', { name: 'Publish package version' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Discard draft' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Compare versions' })).toBeNull()
+  })
+
+  it('compares versions with both revision comments', async () => {
+    setAuthor({ name: 'Kari' })
+    setup()
+    const user = userEvent.setup()
+    await goTo(`#/package/${id('018')}`)
+    await user.click(await screen.findByRole('button', { name: 'Compare versions' }))
+    const panel = screen.getByRole('region', { name: 'Compare versions' })
+    expect((within(panel).getByLabelText('From version') as HTMLSelectElement).value).toBe(id('01a'))
+    expect((within(panel).getByLabelText('To version') as HTMLSelectElement).value).toBe(id('01b'))
+    expect(within(panel).getByText('Issued for tender')).toBeTruthy()
+    expect(within(panel).getByText('Work in progress')).toBeTruthy()
+    const added = within(panel).getByRole('region', { name: 'Added (1)' })
+    expect(within(added).getByText('DEMO-AC-0001')).toBeTruthy()
+    expect(within(within(panel).getByRole('region', { name: 'Removed (1)' })).getByText('DEMO-OTS-0002')).toBeTruthy()
+    const updated = within(panel).getByRole('region', { name: 'Updated (2)' })
+    expect(within(updated).getByText('v1 → v3')).toBeTruthy()
+    expect(within(updated).getByText('v1 → v2')).toBeTruthy()
+    await user.selectOptions(within(panel).getByLabelText('From version'), id('01b'))
+    expect(within(panel).getByText('Choose two different versions.')).toBeTruthy()
+    await user.click(within(panel).getByRole('button', { name: 'Close comparison' }))
+    expect(screen.queryByRole('region', { name: 'Compare versions' })).toBeNull()
+  })
+
+  it('shows where a published version is in use', async () => {
+    setAuthor({ name: 'Kari' })
+    setup('en', withProject(libraryFrom('valid/backup-large.json')))
+    const user = userEvent.setup()
+    await goTo(`#/package/${id('018')}`)
+    await user.selectOptions(await screen.findByLabelText('Package version'), id('01a'))
+    expect(screen.getByText('In use by P-2027 (baseline 1)')).toBeTruthy()
+    expect(screen.getByText('This version is used by a project baseline and can never be deleted.')).toBeTruthy()
+    await user.selectOptions(screen.getByLabelText('Package version'), id('01b'))
+    expect(screen.queryByText(/In use by/)).toBeNull()
+  })
+
+  it('uses Norwegian texts for versioning', async () => {
+    setAuthor({ name: 'Kari' })
+    setup('nb-NO', withProject(libraryFrom('valid/backup-large.json')))
+    const user = userEvent.setup()
+    await goTo(`#/package/${id('018')}`)
+    expect(await screen.findByRole('button', { name: 'Forkast utkast' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Sammenlign versjoner' })).toBeTruthy()
+    await user.selectOptions(screen.getByLabelText('Pakkeversjon'), id('01a'))
+    expect(screen.getByText('I bruk i P-2027 (grunnlag 1)')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Opprett revisjon' })).toBeNull() // a draft exists
+  })
+})
+
 describe('LibraryProvider.apply()', () => {
-  it('rejects a change to a locked package version and writes nothing', async () => {
+  it('rejects a change to a published package version and writes nothing', async () => {
     const repo = setup()
     await waitFor(() => expect(lib.data).toBeDefined())
-    const locked = lib.data!.packageVersions.find((v) => v.status === 'locked')!
+    const published = lib.data!.packageVersions.find((v) => v.status === 'published')!
     const before = await repo.load()
     let result: Awaited<ReturnType<LibraryValue['apply']>> | undefined
     await act(async () => {
-      result = await lib.apply({ upsert: { packageVersions: [{ ...locked, items: [] }] } })
+      result = await lib.apply({ upsert: { packageVersions: [{ ...published, items: [] }] } })
     })
     expect(result).toMatchObject({ ok: false, issues: [expect.objectContaining({ code: 'domain.historyChanged' })] })
     expect(await repo.load()).toEqual(before)

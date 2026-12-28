@@ -30,7 +30,7 @@ function mutate(f: (d: LibraryData) => void): LibraryData {
 }
 
 describe('valid fixtures pass all domain checks', () => {
-  for (const f of ['valid/backup-full.json', 'valid/backup-minimal.json', 'valid/sharing-redacted.json', 'valid/backup-large.json']) {
+  for (const f of ['valid/backup-full.json', 'valid/backup-minimal.json', 'valid/sharing-redacted.json', 'valid/backup-large.json', 'valid/backup-projects.json']) {
     it(f, () => expect(validateDomain(libraryFrom(f))).toEqual([]))
   }
 })
@@ -134,7 +134,7 @@ describe('4./5. version series', () => {
   it('rejects gaps and two drafts in package versions', () => {
     const d = mutate((d) => {
       const base = structuredClone(d.packageVersions[0])
-      delete base.lockedAt
+      delete base.publishedAt
       delete base.revisionComment
       d.packageVersions.push({ ...base, id: NEW_ID, status: 'draft', versionNumber: 3 })
       d.packageVersions.push({ ...base, id: '99999999-9999-4999-8999-999999999998', status: 'draft', versionNumber: 4 })
@@ -268,7 +268,7 @@ describe('published history consistency', () => {
     const d = mutate((d) => (d.requirementVersions[0].lastChange = '2026-12-27T18:21:00Z'))
     expect(errors(d)).toContain('/requirementVersions/0/lastChange domain.lastChangeMismatch')
   })
-  it('requires lastChange = lockedAt for locked package versions', () => {
+  it('requires lastChange = publishedAt for published package versions', () => {
     const d = mutate((d) => (d.packageVersions[0].lastChange = '2026-12-27T18:56:00Z'))
     expect(errors(d)).toContain('/packageVersions/0/lastChange domain.lastChangeMismatch')
   })

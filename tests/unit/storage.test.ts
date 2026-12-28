@@ -28,6 +28,8 @@ function sorted(d: LibraryData): LibraryData {
     packages: byId(d.packages),
     packageVersions: byId(d.packageVersions),
     relations: byId(d.relations),
+    projects: byId(d.projects),
+    projectBaselines: byId(d.projectBaselines),
   }
 }
 
@@ -47,7 +49,7 @@ afterEach(async () => {
 const full = () => toData(fixture('backup-full.json'))
 const published = (d: LibraryData) => d.requirementVersions.find((v) => v.status === 'published')!
 const draft = (d: LibraryData) => d.requirementVersions.find((v) => v.status === 'draft')!
-const locked = (d: LibraryData) => d.packageVersions.find((v) => v.status === 'locked')!
+const locked = (d: LibraryData) => d.packageVersions.find((v) => v.status === 'published')!
 
 describe('IndexedDB repository: load / replaceAll', () => {
   it('returns undefined for an empty store', async () => {
@@ -86,7 +88,7 @@ describe('IndexedDB repository: load / replaceAll', () => {
     expect(await repo.load()).toEqual(sorted(minimal))
   })
 
-  it('replaceAll may overwrite published and locked versions (restore is exempt from the guard)', async () => {
+  it('replaceAll may overwrite published requirement and package versions (restore is exempt from the guard)', async () => {
     const data = full()
     await repo.replaceAll(data)
     const changed = structuredClone(data)
@@ -237,7 +239,7 @@ describe('IndexedDB repository: immutability guard', () => {
     expect(err.operation).toBe('delete')
   })
 
-  it('rejects modifying or deleting a locked package version', async () => {
+  it('rejects modifying or deleting a published package version', async () => {
     const data = full()
     await repo.replaceAll(data)
     const l = locked(data)
