@@ -16,6 +16,13 @@ These automated checks are mandatory for every schema release. Use synthetic fix
 | Offline UI | In both language packs check preview, impact, controls, success and backup action. Settings shows the complete history and supported versions without network access. |
 | Other storage paths | Test upgrade and rollback of affected IndexedDB stores. Opening a read-only project file never imports it, changes the library or rewrites its stored hash. |
 
+## Block classification and captions
+
+- Import and re-export a text-only library without adding blocks, changing history or introducing conflicts. A draft with an unnamed or unclassified block saves but cannot be published. Reject a published import with either field missing or an unknown role.
+- Publish a `should` requirement with a normative table and an informative illustration. Neither changes the parent obligation. Change only the role in a new revision and verify the comparison highlights it while the old package and baseline retain the old role and caption.
+- Render a table, a figure and another table in separate sections. Expect “Tabell 1”, “Figur 1”, “Tabell 2”, each with its own name and role. Export only the last table and expect “Tabell 1”. Reordering updates numbers but never the requirement version.
+- Verify the [caption examples](export.md#generated-captions) in both languages, unchanged author text, and matching preview and print/PDF output, including a table spanning pages. Apply the same checks to Word when supported.
+
 ## General acceptance criteria
 
 - The app opens via URL without installation or its own login.

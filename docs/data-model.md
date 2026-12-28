@@ -109,6 +109,19 @@ JSON Schema rule: `if` `status` is `published` `then` `revisionComment` (with `m
 
 **Author:** `name` (optional) and `title` (optional), with `anyOf` requiring at least one. Anonymised exports drop `name` and keep `title`.
 
+#### Supplementary content blocks
+
+This is a requirement for the first format supporting blocks, not a field accepted by format 1.1. Apply the [migration contract](#versioning-and-migration). A requirement version may have an ordered `contentBlocks` array. Missing and empty mean no blocks; omit empty arrays on export. No existing text-only requirement needs a new revision or classification.
+
+Each block has a stable `id` (UUID, unique within the version), a `type` (`table` or `illustration`), type-specific content, a single-line `title` (the table or figure name), and an independent `role`. Preserve IDs for continuing blocks across revisions. The role is distinct from subject classification and from the parent obligation:
+
+| Stored role | Meaning |
+| --- | --- |
+| `normative` | Defines how to satisfy the parent requirement. Inherits its `shall` or `should`; a recommendation does not become mandatory. |
+| `informative` | Explains or illustrates the requirement without adding an obligation. |
+
+Drafts may omit the title or role. Enforce non-blank titles and explicit roles for every published block in both the schema and publication workflow. Reject unknown roles. Preserve the ordered blocks, titles, roles and content in every JSON representation carrying that version, including frozen project files. Never persist generated captions or display numbers on the requirement.
+
 Derived, not stored:
 - **Current published version** = the published version with the highest `versionNumber`.
 - **Active draft** = the version with `status: draft`. At most one per requirement (domain check).

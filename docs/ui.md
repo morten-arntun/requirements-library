@@ -12,6 +12,12 @@
 - Show status for last local save, last successful file export and changes since export. Do not claim data is backed up just because IndexedDB is updated.
 - GitHub actions are shown only when the optional integration is enabled.
 
+### Table and illustration classification
+
+Give each block a name field and two radio buttons with no default on new blocks: “Normative” / “Normativ” (defines the parent requirement at its existing obligation level) and “Informative” / “Informativ” (explanation only). Copy existing choices into new revisions. Allow incomplete drafts, identify missing fields beside the affected block and block publication until completed.
+
+Show a read-only [caption preview](export.md#generated-captions) as the author edits the name, role or order. Indicate missing fields explicitly rather than guessing a role. Distinguish local preview numbering from final document numbering. Show the classification in text, not just colour, in requirement, package, comparison and baseline views.
+
 ### Schema upgrade notices
 
 - In the import preview, show the original and target file formats, upgrade path and number of transitions. Explain that the original file stays unchanged and new backups use the target format. Show no upgrade notice for the current format.

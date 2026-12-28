@@ -11,6 +11,7 @@
 7. Earlier versions, dates and comments are preserved in JSON and shown in the app.
 8. Comparing two versions shows changes in requirement text and the associated revision comment.
 9. Packages point to specific published requirement versions; they are never updated automatically.
+10. Before publishing, require a name and explicit normative or informative role for each [supplementary block](data-model.md#supplementary-content-blocks). A role-only change after publication requires a new revision and comment. Compare blocks by stable ID and show additions, removals, moves and changes to name, content or role, including old and new roles. Renumbering caused by a different export selection is not a revision.
 
 ### Requirement Packages
 

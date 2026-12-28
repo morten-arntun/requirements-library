@@ -1,5 +1,19 @@
 # Export and GitHub
 
+### Generated captions
+
+For every rendered [content block](data-model.md#supplementary-content-blocks), generate a visible caption from its type, display number, author-supplied name and classification. The author enters only the name and chooses the role. Localise labels and roles, not user text. Use the same caption rules for the document preview, browser print/Save as PDF and any future Word or native PDF output. This does not require a native exporter now.
+
+| Locale | Table example | Illustration example |
+| --- | --- | --- |
+| `nb-NO` | Tabell 1 – Reguleringsparametere (normativ) | Figur 1 – Prinsippskisse (informativ) |
+| `en` | Table 1 – Reguleringsparametere (normative) | Figure 1 – Prinsippskisse (informative) |
+
+1. Resolve the final selection and pinned versions first. Traverse the rendered document in reading order, including nested sections and each requirement's block order. Use the frozen content when reopening a baseline, not the current library.
+2. Start separate table and figure counters at 1 for each output document. Increment once per displayed occurrence, regardless of role. Do not restart at a section, package or page break. Excluded content consumes no number. A standalone requirement preview uses local numbering.
+3. Recalculate after reordering or filtering. A selected subset starts at 1 without changing the original document, block IDs or revision history. Repeated table headers across pages do not create new captions.
+4. Place the caption above a table or below a figure. Keep it with at least the first table row or the figure on print. Use real text, not text baked into an image. Include a short explanation of both roles in readable packages containing blocks.
+
 ### Export Types
 
 **A. Complete backup:** One JSON file with library, categories, all requirements and versions, revision comments, packages and package versions. Used for restoring and moving between PCs. A complete backup is always taken without redaction.
