@@ -17,6 +17,13 @@ export interface LibraryValue {
    * transaction only if there are no errors.
    */
   apply: (changes: ChangeSet) => Promise<ApplyResult>
+  /**
+   * Like apply(), but builds the change from the latest committed data. Writes are
+   * queued one at a time, so rapid repeated clicks always see the previous result.
+   */
+  applyWith: <T extends object>(
+    build: (current: LibraryData | undefined) => ({ ok: true; changes: ChangeSet } & T) | { ok: false; issues: ValidationIssue[] },
+  ) => Promise<({ ok: true; data: LibraryData } & { result: T }) | { ok: false; issues: ValidationIssue[] }>
   /** Replace everything (restore after a validated import). */
   replaceAll: (data: LibraryData) => Promise<void>
   /** Re-read from storage. */

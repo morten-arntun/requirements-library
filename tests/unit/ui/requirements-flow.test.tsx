@@ -280,4 +280,29 @@ describe('requirements flow', () => {
     await goTo('#/library')
     expect(await screen.findByText('Trends')).toBeTruthy()
   })
+
+  it('creates only one subject area when "Add subject area" is clicked repeatedly', async () => {
+    setAuthor({ name: 'Kari', title: 'BMS engineer' })
+    const t = '2026-12-27T18:00:00Z'
+    const repo = new MemoryRepository({
+      initialData: {
+        library: { id: '550e8400-e29b-41d4-a716-446655440000', name: 'OT library', prefix: 'NFK', createdAt: t, lastChange: t },
+        categories: [], requirements: [], requirementVersions: [], packages: [], packageVersions: [], relations: [],
+      },
+    })
+    const user = userEvent.setup()
+    render(<App repository={repo} initialLanguage="en" />)
+    await screen.findByRole('heading', { level: 1, name: 'Library' })
+    await goTo('#/settings')
+    const form = screen.getByRole('heading', { name: 'New subject area' }).closest('form')!
+    await user.type(within(form).getByLabelText('Name'), 'Ventilation')
+    await user.type(within(form).getByLabelText(/^Subject prefix/), 'VENT')
+    const btn = within(form).getByRole('button', { name: 'Add subject area' })
+    await act(async () => {
+      btn.click(); btn.click(); btn.click(); btn.click()
+    })
+    await waitFor(async () => expect((await repo.load())!.categories.length).toBeGreaterThan(0))
+    await new Promise((r) => setTimeout(r, 50))
+    expect((await repo.load())!.categories.filter((c) => c.subjectPrefix === 'VENT')).toHaveLength(1)
+  })
 })

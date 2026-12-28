@@ -55,6 +55,29 @@ export function validateChange(
   const schema = validator.validateDocument(asBackupDocument(next))
   if (!schema.valid) return { ok: false, issues: schema.issues.length ? schema.issues : [error('/', 'schema.unknown')] }
 
+  // Only errors introduced by this change block it. Errors that already existed
+  // (e.g. duplicates from older data) must not prevent the user from repairing them.
   const errors = validateDomain(next, cfg).filter((i) => i.severity === 'error')
-  return errors.length ? { ok: false, issues: errors } : { ok: true, next }
+  if (!errors.length || !before) return errors.length ? { ok: false, issues: errors } : { ok: true, next }
+  const existing = new Map<string, number>()
+  for (const i of validateDomain(before, cfg)) if (i.severity === 'error') existing.set(issueKey(i), (existing.get(issueKey(i)) ?? 0) + 1)
+  const introduced = errors.filter((i) => {
+    const k = issueKey(i)
+    const left = existing.get(k) ?? 0
+    if (left > 0) {
+      existing.set(k, left - 1)
+      return false
+    }
+    return true
+  })
+  return introduced.length ? { ok: false, issues: introduced } : { ok: true, next }
+}
+
+/** Identity of an issue independent of array positions (which shift when objects are added or removed). */
+function issueKey(i: { code: string; params: Record<string, unknown> }): string {
+  const params = Object.keys(i.params)
+    .filter((k) => k !== 'index' && k !== 'path' && k !== 'firstPath')
+    .sort()
+    .map((k) => `${k}=${JSON.stringify(i.params[k])}`)
+  return `${i.code}|${params.join('&')}`
 }

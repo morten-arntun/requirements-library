@@ -13,34 +13,30 @@ export type Op<T> = (data: LibraryData, ctx: OpContext) => OpResult<T>
  * Issues from any step are kept in `issues` for display.
  */
 export function useOps() {
-  const { data, apply } = useLibrary()
+  const { data, applyWith } = useLibrary()
   const [author] = useAuthor()
   const [issues, setIssues] = useState<ValidationIssue[]>([])
   const [busy, setBusy] = useState(false)
 
   const run = useCallback(
     async <T,>(op: Op<T>, base?: LibraryData): Promise<(OpResult<T> & { ok: true }) | undefined> => {
-      const current = base ?? data
       const ctx = context({ author })
-      const result = op(current as LibraryData, ctx)
-      if (!result.ok) {
-        setIssues(result.issues)
-        return undefined
-      }
       setBusy(true)
       try {
-        const applied = await apply(result.changes)
+        // The op is evaluated against the latest committed data inside the write queue,
+        // so repeated clicks cannot create duplicates from a stale snapshot.
+        const applied = await applyWith((current) => op((base ?? current) as LibraryData, ctx) as never)
         if (!applied.ok) {
           setIssues(applied.issues)
           return undefined
         }
+        setIssues([])
+        return (applied as unknown as { result: OpResult<T> & { ok: true } }).result
       } finally {
         setBusy(false)
       }
-      setIssues([])
-      return result
     },
-    [data, apply, author],
+    [applyWith, author],
   )
 
   const clearIssues = useCallback(() => setIssues([]), [])

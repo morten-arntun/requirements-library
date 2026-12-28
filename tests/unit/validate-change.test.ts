@@ -46,3 +46,21 @@ describe('validateChange: the single enforcement point behind LibraryProvider.ap
     expect(data).toEqual(before)
   })
 })
+
+describe('validateChange: existing errors do not block repairs', () => {
+  const sd = data.categories.find((c) => c.subjectPrefix)!
+  const dup = (n: number) => Array.from({ length: n }, (_, k) => ({ ...sd, id: `00000000-0000-4000-8000-00000000000${k}`, name: `VENT ${k}`, subjectPrefix: 'VENT' }))
+  const broken = { ...data, categories: [...data.categories, ...dup(3)] }
+
+  it('blocks creating a new duplicate subject prefix', () => {
+    expect(codes(validateChange(data, { upsert: { categories: dup(2) } }, ajvValidator))).toContain('domain.duplicateSubjectPrefix')
+  })
+  it('allows deleting one of several duplicates, and renaming one', () => {
+    expect(validateChange(broken, { delete: { categories: [dup(3)[0].id] } }, ajvValidator).ok).toBe(true)
+    expect(validateChange(broken, { upsert: { categories: [{ ...dup(3)[1], subjectPrefix: 'VENT2' }] } }, ajvValidator).ok).toBe(true)
+  })
+  it('still blocks adding one more duplicate to already broken data', () => {
+    const extra = { ...sd, id: '00000000-0000-4000-8000-000000000009', name: 'VENT 9', subjectPrefix: 'VENT' }
+    expect(codes(validateChange(broken, { upsert: { categories: [extra] } }, ajvValidator))).toContain('domain.duplicateSubjectPrefix')
+  })
+})
