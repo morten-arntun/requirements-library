@@ -71,7 +71,7 @@ export interface PackageRefs {
  * order). A requirement referenced by several package versions is listed once with
  * all of them; if they reference different versions, all versions are kept, newest first.
  */
-export function refsOfPackageVersions(data: LibraryData, packageVersionIds: readonly string[]): Map<string, PackageRefs> {
+export function refsOfPackageVersions(data: Pick<LibraryData, 'requirementVersions' | 'packageVersions'>, packageVersionIds: readonly string[]): Map<string, PackageRefs> {
   const versions = new Map(data.requirementVersions.map((v) => [v.id, v]))
   const pvs = new Map(data.packageVersions.map((v) => [v.id, v]))
   const out = new Map<string, PackageRefs>()
