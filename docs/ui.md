@@ -7,7 +7,7 @@
 - Actions: "New requirement", "Create revision", "Discard draft", "Delete unpublished requirement", "Publish revision", "Withdraw", "Reactivate", "Compare versions".
 - Package view with status (draft/locked), locked version references, a warning about newer available requirement versions and the action "Lock package version".
 - "Import JSON", "Export complete backup", "Export for sharing" (with options for author and source references), "Export by subject".
-- Library settings for library prefix and subject areas with subject prefixes.
+- Settings in tabs: Subject areas and categories (searchable list of subject areas, one area edited at a time, categories as a collapsible tree with subcategories at any depth), Library (name and prefix), Author.
 - Language selector (English / Norsk bokmål).
 - Show status for last local save, last successful file export and changes since export. Do not claim data is backed up just because IndexedDB is updated.
 - GitHub actions are shown only when the optional integration is enabled.

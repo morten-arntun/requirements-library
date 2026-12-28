@@ -23,6 +23,15 @@ async function goTo(hash: string) {
 const dialog = () => screen.getByRole('dialog')
 const h1 = () => screen.getByRole('heading', { level: 1 })
 
+async function addSubjectArea(user: ReturnType<typeof userEvent.setup>, name: string, prefix: string) {
+  await user.click(screen.getByRole('button', { name: 'New subject area' }))
+  const d = screen.getByRole('dialog')
+  await user.type(within(d).getByLabelText('Name'), name)
+  await user.type(within(d).getByLabelText(/^Subject prefix/), prefix)
+  await user.click(within(d).getByRole('button', { name: 'Add subject area' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+}
+
 async function createLibraryAndArea(user: ReturnType<typeof userEvent.setup>) {
   await screen.findByRole('heading', { level: 1, name: 'Create your library' })
   await user.type(screen.getByLabelText('Library name'), 'OT library')
@@ -34,10 +43,7 @@ async function createLibraryAndArea(user: ReturnType<typeof userEvent.setup>) {
   expect(screen.getByText('OT library (NFK)')).toBeTruthy()
 
   await goTo('#/settings')
-  const form = screen.getByRole('heading', { name: 'New subject area' }).closest('form')!
-  await user.type(within(form).getByLabelText('Name'), 'Building automation')
-  await user.type(within(form).getByLabelText(/^Subject prefix/), 'sd')
-  await user.click(within(form).getByRole('button', { name: 'Add subject area' }))
+  await addSubjectArea(user, 'Building automation', 'sd')
   await screen.findByDisplayValue('Building automation')
   await goTo('#/library')
 }
@@ -186,10 +192,7 @@ describe('requirements flow', () => {
     await screen.findByRole('heading', { level: 1, name: 'Library' })
     expect(screen.getByText(/Set your name or title in Settings/)).toBeTruthy()
     await goTo('#/settings')
-    const form = screen.getByRole('heading', { name: 'New subject area' }).closest('form')!
-    await user.type(within(form).getByLabelText('Name'), 'Area')
-    await user.type(within(form).getByLabelText(/^Subject prefix/), 'AR')
-    await user.click(within(form).getByRole('button', { name: 'Add subject area' }))
+    await addSubjectArea(user, 'Area', 'AR')
     await screen.findByDisplayValue('Area')
     await goTo('#/library')
     await user.click(screen.getByRole('button', { name: 'New requirement' }))
@@ -229,6 +232,7 @@ describe('requirements flow', () => {
     await publishWith(user)
     await waitFor(() => expect(h1().textContent).toContain('NFK-SD-0001'))
     await goTo('#/settings')
+    await user.click(screen.getByRole('tab', { name: 'Library' }))
     const prefix = screen.getByLabelText(/^Library prefix/)
     await user.clear(prefix)
     await user.type(prefix, 'OTL')
@@ -294,7 +298,8 @@ describe('requirements flow', () => {
     render(<App repository={repo} initialLanguage="en" />)
     await screen.findByRole('heading', { level: 1, name: 'Library' })
     await goTo('#/settings')
-    const form = screen.getByRole('heading', { name: 'New subject area' }).closest('form')!
+    await user.click(screen.getByRole('button', { name: 'New subject area' }))
+    const form = screen.getByRole('dialog')
     await user.type(within(form).getByLabelText('Name'), 'Ventilation')
     await user.type(within(form).getByLabelText(/^Subject prefix/), 'VENT')
     const btn = within(form).getByRole('button', { name: 'Add subject area' })

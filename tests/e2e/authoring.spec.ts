@@ -75,7 +75,8 @@ test('author, publish, revise, compare, package, lock, export and restore in an 
 
   // Subject area in Settings
   await page.goto('./#/settings')
-  const newArea = page.locator('form').filter({ has: page.getByRole('heading', { name: 'New subject area' }) })
+  await page.getByRole('button', { name: 'New subject area' }).click()
+  const newArea = page.getByRole('dialog', { name: 'New subject area' })
   await newArea.getByLabel('Name', { exact: true }).fill('Building automation')
   await newArea.getByLabel('Subject prefix').fill('SD')
   await newArea.getByRole('button', { name: 'Add subject area' }).click()
