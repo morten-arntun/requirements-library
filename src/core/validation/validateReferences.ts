@@ -14,7 +14,7 @@ const COLLECTIONS = ['categories', 'requirements', 'requirementVersions', 'packa
 
 /** Requirement code split into parts, or undefined if malformed. */
 export function parseCode(code: string): { libraryPrefix: string; subjectPrefix: string; number: number } | undefined {
-  const m = /^([A-Z][A-Z0-9]{1,9})-([A-Z][A-Z0-9]{0,9})-([0-9]{4,})$/.exec(code)
+  const m = /^([A-Z][A-Z0-9]{1,9})-([A-Z0-9]{1,10})-([0-9]{4,})$/.exec(code)
   return m ? { libraryPrefix: m[1], subjectPrefix: m[2], number: Number(m[3]) } : undefined
 }
 

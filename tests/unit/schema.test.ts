@@ -66,3 +66,20 @@ describe('schema files', () => {
     })
   }
 })
+
+describe('NS 3451 subject prefixes', () => {
+  it('accepts digit-only subject prefixes and codes like NFK-360-0001', () => {
+    const doc = read('valid/backup-full.json')
+    doc.categories[0].subjectPrefix = '3601'
+    doc.requirements[0].code = 'NFK-3601-0001'
+    doc.requirements[1].code = 'NFK-3601-0002'
+    expect(ajvValidator.validateDocument(doc).issues).toEqual([])
+  })
+  it('still rejects lowercase and too long prefixes', () => {
+    for (const p of ['sd', '12345678901', '']) {
+      const doc = read('valid/backup-full.json')
+      doc.categories[0].subjectPrefix = p
+      expect(ajvValidator.validateDocument(doc).valid).toBe(false)
+    }
+  })
+})

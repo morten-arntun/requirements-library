@@ -105,6 +105,18 @@ describe('library and subject areas', () => {
     expect(codes(createSubjectArea(data, { name: 'Bad', subjectPrefix: 'sd' }, ctx()))).toEqual(['req.error.subjectPrefixInvalid'])
   })
 
+  it('accepts NS 3451 building element codes as subject prefixes', () => {
+    const { data: d0, ctx } = setup()
+    for (const p of ['36', '360', '3601', 'SD3']) expect(codes(createSubjectArea(d0, { name: 'NS ' + p, subjectPrefix: p }, ctx()))).toEqual([])
+    expect(codes(createSubjectArea(d0, { name: 'Too long', subjectPrefix: '12345678901' }, ctx()))).toEqual(['req.error.subjectPrefixInvalid'])
+    const a = createSubjectArea(d0, { name: 'Automatisering', subjectPrefix: '360' }, ctx())
+    let data = step(d0, a)
+    const r = newReq(data, ctx, a.ok ? a.category.id : '')
+    data = step(r.data, publish(r.data, r.id, 'First publication', ctx()))
+    expect(data.requirements.find((x) => x.id === r.id)?.code).toBe('NFK-360-0001')
+    expect(validateDomain(data).filter((i) => i.severity === 'error')).toEqual([])
+  })
+
   it('edits, adds subcategories and deletes only unused categories', () => {
     const { data: d0, ctx, sdId } = setup()
     let data = step(d0, updateSubjectArea(d0, sdId, { name: 'BMS', subjectPrefix: 'BA' }, ctx()))

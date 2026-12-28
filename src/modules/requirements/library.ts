@@ -5,7 +5,7 @@ import { context, fail, failMany, type OpContext, type OpResult } from './types'
 import { checkMultiLine, checkSingleLine, normaliseMultiLine } from './text'
 
 export const LIBRARY_PREFIX_PATTERN = /^[A-Z][A-Z0-9]{1,9}$/
-export const SUBJECT_PREFIX_PATTERN = /^[A-Z][A-Z0-9]{0,9}$/
+export const SUBJECT_PREFIX_PATTERN = /^[A-Z0-9]{1,10}$/
 
 export interface LibraryInput {
   name: string

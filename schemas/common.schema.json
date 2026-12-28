@@ -34,13 +34,13 @@
     },
     "subjectPrefix": {
       "type": "string",
-      "pattern": "^[A-Z][A-Z0-9]{0,9}$",
-      "description": "Subject area prefix, e.g. SD."
+      "pattern": "^[A-Z0-9]{1,10}$",
+      "description": "Subject area prefix: 1-10 capital letters and/or digits, e.g. SD or an NS 3451 code such as 360 or 3601."
     },
     "requirementCode": {
       "type": "string",
-      "pattern": "^[A-Z][A-Z0-9]{1,9}-[A-Z][A-Z0-9]{0,9}-[0-9]{4,}$",
-      "description": "Requirement code <libraryPrefix>-<subjectPrefix>-<number>, e.g. NFK-SD-0042."
+      "pattern": "^[A-Z][A-Z0-9]{1,9}-[A-Z0-9]{1,10}-[0-9]{4,}$",
+      "description": "Requirement code <libraryPrefix>-<subjectPrefix>-<number>, e.g. NFK-SD-0042 or NFK-360-0042."
     },
     "packageCode": {
       "type": "string",

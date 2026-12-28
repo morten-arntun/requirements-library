@@ -60,7 +60,7 @@ Subject areas and categories share one type. A subject area is a category withou
 | `id` | uuid | yes | |
 | `name` | string | yes | User data, not translated |
 | `parentId` | uuid | no | Absent = subject area |
-| `subjectPrefix` | string | subject areas only | `^[A-Z][A-Z0-9]{0,9}$`, e.g. `SD`. Unique in the library |
+| `subjectPrefix` | string | subject areas only | `^[A-Z0-9]{1,10}$`: letters and/or digits, e.g. `SD`, or an NS 3451 building element code such as `360` or `3601`. Unique in the library |
 | `nextSequenceNumber` | integer ≥ 1 | subject areas only | Next number to assign. Never decreases |
 | `description` | string | no | |
 | `lastChange` | date-time | yes | |
@@ -74,7 +74,7 @@ Identity and lifecycle only (ReqIF `SpecObject`).
 | Field | Type | Req. | Notes |
 | --- | --- | --- | --- |
 | `id` | uuid | yes | Permanent |
-| `code` | string | after first publication | `^[A-Z][A-Z0-9]{1,9}-[A-Z][A-Z0-9]{0,9}-[0-9]{4,}$`, e.g. `NFK-SD-0042`. Never changes |
+| `code` | string | after first publication | `^[A-Z][A-Z0-9]{1,9}-[A-Z0-9]{1,10}-[0-9]{4,}$`, e.g. `NFK-SD-0042` or `NFK-360-0042`. Never changes |
 | `primarySubjectAreaId` | uuid | yes | Must be a top-level category |
 | `categoryIds` | uuid[] | no | Unique items, sorted. Additional categories for search |
 | `lifecycle` | `LifecycleEvent[]` | no | Ordered withdraw/reactivate history, see below. Empty or absent = active |
