@@ -236,7 +236,7 @@ export function ProjectDetail({ id }: { id: string }) {
                 <Select
                   label={t('project.baseline.select')}
                   inline
-                  labelClassName="whitespace-nowrap"
+                  labelClassName="whitespace-nowrap max-sm:sr-only"
                   value={selected.id}
                   onChange={(e) => {
                     setSelectedId(e.target.value)
@@ -308,9 +308,16 @@ export function ProjectDetail({ id }: { id: string }) {
                       const code = r.code
                       if (it && it.type !== 'deviationOnly')
                         return (
-                          <Button size="sm" variant="ghost" className="-ml-2.5 text-accent-700" onClick={() => setItemId(it.id)}>
+                          <button
+                            type="button"
+                            className="text-xs font-medium text-accent-700 underline underline-offset-2 hover:text-accent-800"
+                            onClick={() => {
+                              setItemId(it.id)
+                              document.getElementById('project-review-heading')?.scrollIntoView({ block: 'start' })
+                            }}
+                          >
                             {t('project.entries.showChange')}
-                          </Button>
+                          </button>
                         )
                       if (it?.type === 'deviationOnly')
                         return (

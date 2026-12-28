@@ -65,7 +65,7 @@ export function ProjectFileViewer({ fileName, check, onClose }: { fileName: stri
                   <Select
                     label={t('project.baseline.select')}
                     inline
-                    labelClassName="whitespace-nowrap"
+                    labelClassName="whitespace-nowrap max-sm:sr-only"
                     value={baseline.id}
                     onChange={(e) => setSelectedId(e.target.value)}
                     options={baselines.map((b) => ({ value: b.id, label: baselineLabel(t, b) }))}

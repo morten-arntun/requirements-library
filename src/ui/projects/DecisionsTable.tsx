@@ -11,7 +11,9 @@ export function DecisionsTable({ data, baseline }: { data: ReadData; baseline: P
   const { t } = useI18n()
   const reqs = new Map(data.requirements.map((r) => [r.id, r]))
   const versions = new Map(data.requirementVersions.map((v) => [v.id, v]))
-  if (!baseline.items.length) return <p className="text-sm text-neutral-700">{t('project.decisions.none')}</p>
+  // Same order in the app and in an exported file (export may reorder items): by requirement code.
+  const items = [...baseline.items].sort((a, b) => (reqs.get(a.requirementId)?.code ?? '').localeCompare(reqs.get(b.requirementId)?.code ?? '') || a.type.localeCompare(b.type))
+  if (!items.length) return <p className="text-sm text-neutral-700">{t('project.decisions.none')}</p>
   return (
     <div className="max-h-[32rem] overflow-auto rounded border border-neutral-200 bg-white">
       <table className="w-full text-left text-sm">
@@ -30,7 +32,7 @@ export function DecisionsTable({ data, baseline }: { data: ReadData; baseline: P
           </tr>
         </thead>
         <tbody>
-          {baseline.items.map((it) => {
+          {items.map((it) => {
             const from = it.fromVersionId ? versions.get(it.fromVersionId) : undefined
             const to = it.toVersionId ? versions.get(it.toVersionId) : undefined
             return (

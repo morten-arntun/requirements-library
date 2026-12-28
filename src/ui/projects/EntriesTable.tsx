@@ -113,6 +113,11 @@ export function EntriesTable({ rows, packages, linkRequirements, extra, caption 
                         ) : (
                           <span className="font-mono text-xs font-medium text-neutral-800">{r.code || '–'}</span>
                         )}
+                        {r.obligation && (
+                          <span className="sm:hidden">
+                            <ObligationBadge obligation={r.obligation} />
+                          </span>
+                        )}
                         {r.withdrawn && <StatusBadge status="withdrawn" />}
                         {r.deviation && <DeviationBadge />}
                       </span>

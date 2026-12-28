@@ -92,10 +92,10 @@ export function ProjectList() {
                 <th scope="col" className="px-3 py-2 font-semibold">
                   {t('project.list.project')}
                 </th>
-                <th scope="col" className="px-3 py-2 font-semibold whitespace-nowrap">
+                <th scope="col" className="hidden px-3 py-2 font-semibold whitespace-nowrap sm:table-cell">
                   {t('project.list.baseline')}
                 </th>
-                <th scope="col" className="px-3 py-2 font-semibold">
+                <th scope="col" className="hidden px-3 py-2 font-semibold sm:table-cell">
                   {t('project.list.changes')}
                 </th>
               </tr>
@@ -103,6 +103,25 @@ export function ProjectList() {
             <tbody>
               {rows.map(({ project, current, draft, openChanges }) => {
                 const progress = draft && reviewProgress(draft)
+                const baselineCell = current?.publishedAt ? (
+                  <>
+                    {t('project.baseline.label', { n: current.versionNumber })}
+                    <span className="block text-xs text-neutral-600">{formatDate(current.publishedAt)}</span>
+                  </>
+                ) : (
+                  <span className="text-neutral-700">{t('project.list.notInUse')}</span>
+                )
+                const badges = (
+                  <span className="flex flex-wrap gap-1.5">
+                    {current &&
+                      (openChanges > 0 ? (
+                        <Badge tone="warning">{t('project.list.openChanges', { count: openChanges })}</Badge>
+                      ) : (
+                        <Badge tone="success">{t('project.list.upToDate')}</Badge>
+                      ))}
+                    {draft && progress && <Badge tone="accent">{t('project.list.reviewing', { decided: progress.decided, total: progress.total })}</Badge>}
+                  </span>
+                )
                 return (
                   <tr key={project.id} className="border-b border-neutral-100 align-top last:border-0">
                     <td className="min-w-32 px-3 py-2 text-neutral-900">
@@ -113,30 +132,14 @@ export function ProjectList() {
                         {project.code}
                       </a>
                       <span className="break-words">{project.name}</span>
+                      {/* Narrow screens: baseline and badges under the name instead of in their own columns. */}
+                      <div className="mt-1.5 flex flex-col gap-1 text-sm text-neutral-800 sm:hidden">
+                        <div>{baselineCell}</div>
+                        {badges}
+                      </div>
                     </td>
-                    <td className="px-3 py-2 whitespace-nowrap text-neutral-800">
-                      {current?.publishedAt ? (
-                        <>
-                          {t('project.baseline.label', { n: current.versionNumber })}
-                          <span className="block text-xs text-neutral-600">{formatDate(current.publishedAt)}</span>
-                        </>
-                      ) : (
-                        <span className="text-neutral-700">{t('project.list.notInUse')}</span>
-                      )}
-                    </td>
-                    <td className="px-3 py-2">
-                      <span className="flex flex-wrap gap-1.5">
-                        {current &&
-                          (openChanges > 0 ? (
-                            <Badge tone="warning">{t('project.list.openChanges', { count: openChanges })}</Badge>
-                          ) : (
-                            <Badge tone="success">{t('project.list.upToDate')}</Badge>
-                          ))}
-                        {draft && progress && (
-                          <Badge tone="accent">{t('project.list.reviewing', { decided: progress.decided, total: progress.total })}</Badge>
-                        )}
-                      </span>
-                    </td>
+                    <td className="hidden px-3 py-2 whitespace-nowrap text-neutral-800 sm:table-cell">{baselineCell}</td>
+                    <td className="hidden px-3 py-2 sm:table-cell">{badges}</td>
                   </tr>
                 )
               })}

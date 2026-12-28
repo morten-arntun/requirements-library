@@ -70,7 +70,7 @@ test('create project, take into use, review a library revision, publish and expo
 
   // The project list shows the open changes
   await page.goto('./#/projects')
-  await expect(page.getByRole('table', { name: 'Projects' }).getByText('Changes: 3')).toBeVisible()
+  await expect(page.getByRole('table', { name: 'Projects' }).getByText('Changes: 3').filter({ visible: true })).toBeVisible()
 
   // Change review
   await page.goto(projectUrl)
