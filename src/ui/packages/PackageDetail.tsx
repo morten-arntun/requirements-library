@@ -21,6 +21,7 @@ import { MAX_SECTION_DEPTH } from '../../core/validation/validateReferences'
 import { Badge, Button, ConfirmDialog, EmptyState, PageHeader, Select, StatusBadge } from '../components'
 import { useI18n } from '../i18n/I18nContext'
 import { routeHref } from '../routing'
+import { slugFor } from '../slugs'
 import { useAuthor } from '../settings/author'
 import { useLibrary } from '../storage/LibraryContext'
 import { CompareVersions } from './CompareVersions'
@@ -130,7 +131,7 @@ export function PackageDetail({ id }: { id: string }) {
                 />
                 <StatusBadge status={pv.status} />
                 {usage.map((u) => (
-                  <a key={u.baselineId} href={routeHref({ view: 'projects', id: u.projectId })} className="rounded-sm underline-offset-2 hover:underline">
+                  <a key={u.baselineId} href={routeHref(slugFor(data, { view: 'projects', id: u.projectId }))} className="rounded-sm underline-offset-2 hover:underline">
                     <Badge tone="accent">{t('pkg.inUse', { project: u.projectCode, n: u.baselineNumber })}</Badge>
                   </a>
                 ))}

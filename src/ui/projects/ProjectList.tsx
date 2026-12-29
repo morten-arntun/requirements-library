@@ -5,6 +5,7 @@ import { projectSummaries, reviewProgress } from '../../modules/projects'
 import { Badge, Button, cx, EmptyState, PageHeader } from '../components'
 import { useI18n } from '../i18n/I18nContext'
 import { routeHref } from '../routing'
+import { slugFor } from '../slugs'
 import { useLibrary } from '../storage/LibraryContext'
 import { CreateProjectDialog } from './CreateProjectDialog'
 import { ProjectFileViewer } from './ProjectFileViewer'
@@ -126,7 +127,7 @@ export function ProjectList() {
                   <tr key={project.id} className="border-b border-neutral-100 align-top last:border-0">
                     <td className="min-w-32 px-3 py-2 text-neutral-900">
                       <a
-                        href={routeHref({ view: 'projects', id: project.id })}
+                        href={routeHref(slugFor(data, { view: 'projects', id: project.id }))}
                         className="mb-0.5 block font-mono text-sm font-medium [overflow-wrap:anywhere] text-accent-700 underline underline-offset-2"
                       >
                         {project.code}

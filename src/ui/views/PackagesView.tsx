@@ -1,7 +1,13 @@
+import { useLibrary } from '../storage/LibraryContext'
+import { canonicalize, resolveSlug } from '../slugs'
 import { PackageDetail } from '../packages/PackageDetail'
 import { PackageList } from '../packages/PackageList'
 
 /** #/packages lists packages; #/package/<id> shows one package. */
 export function PackagesView({ id }: { id?: string }) {
-  return id ? <PackageDetail key={id} id={id} /> : <PackageList />
+  const { data } = useLibrary()
+  const item = id ? resolveSlug(data?.packages, id) : undefined
+  if (data && item) canonicalize(data, { view: 'packages', id: item.id })
+  const realId = item?.id ?? id
+  return realId ? <PackageDetail key={realId} id={realId} /> : <PackageList />
 }
