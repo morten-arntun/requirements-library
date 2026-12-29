@@ -45,6 +45,7 @@ export const importEn = {
   'import.emptyFile': 'The file is empty',
   'import.invalidJson': 'The file is not valid JSON: {message}',
   'import.notAnObject': 'The file does not contain a JSON object',
+  'import.migrationFailed': 'Could not validate or convert schema {from} to {to}. No changes were saved.',
   'import.unsupportedSchemaVersion': 'Unsupported schema version "{found}" (supported: {supported})',
   'import.unsupportedFileType': 'File type "{fileType}" cannot be imported as a single file',
   'import.projectFile': 'This is a read-only project file. Open it in the project module instead',

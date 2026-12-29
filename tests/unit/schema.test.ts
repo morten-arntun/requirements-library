@@ -44,7 +44,17 @@ describe('validator does not mutate input', () => {
 describe('precompiled validator matches runtime Ajv', () => {
   const ajv = createAjv()
   const dir = join(import.meta.dirname, '..', '..', 'schemas')
-  for (const f of readdirSync(dir)) ajv.addSchema(JSON.parse(readFileSync(join(dir, f), 'utf8')))
+  for (const f of readdirSync(dir, { recursive: true, encoding: 'utf8' })) {
+    if (f.endsWith('.schema.json')) ajv.addSchema(JSON.parse(readFileSync(join(dir, f), 'utf8')))
+  }
+  const legacy = ajv.getSchema('https://reqlib.invalid/schemas/1.0/document.schema.json')!
+  for (const f of readdirSync(join(fx, 'legacy-1.0'))) {
+    it('legacy-1.0/' + f, () => {
+      const doc = read('legacy-1.0/' + f)
+      expect(legacy(doc)).toBe(true)
+      expect(ajvValidator.validateDocument(doc, '1.0').valid).toBe(true)
+    })
+  }
   const runtime = ajv.getSchema('https://reqlib.invalid/schemas/1.1/document.schema.json')!
   for (const kind of ['valid', 'invalid']) {
     for (const f of readdirSync(join(fx, kind))) {
@@ -56,13 +66,13 @@ describe('precompiled validator matches runtime Ajv', () => {
   }
 })
 
-describe('schema files', () => {
-  const dir = join(import.meta.dirname, '..', '..', 'schemas')
-  for (const f of readdirSync(dir)) {
+describe.each(['1.0', '1.1'])('schema files %s', (version) => {
+  const dir = join(import.meta.dirname, '..', '..', 'schemas', version === '1.1' ? '' : version)
+  for (const f of readdirSync(dir).filter(name => name.endsWith('.schema.json'))) {
     it(`${f} declares Draft 2020-12 and a stable $id`, () => {
       const s = JSON.parse(readFileSync(join(dir, f), 'utf8'))
       expect(s.$schema).toBe('https://json-schema.org/draft/2020-12/schema')
-      expect(s.$id).toBe('https://reqlib.invalid/schemas/1.1/' + f)
+      expect(s.$id).toBe('https://reqlib.invalid/schemas/' + version + '/' + f)
     })
   }
 })

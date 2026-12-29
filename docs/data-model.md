@@ -393,7 +393,7 @@ Migration changes representation only. Preserve IDs, codes, wording, obligations
 
 ### Implementation baseline: format 1.1
 
-The current file format is **1.1**. The existing importer converts 1.0 before current-schema validation and displays a migration warning. `npm run validate:files` uses the same migration. The [source-validation and multi-step workflow](workflow.md#import-pipeline) and [cumulative preview](ui.md#schema-upgrade-notices) are requirements, not a claim that all controls already ship.
+The current file format is **1.1**. Browser import and `npm run validate:files` use the same ordered migration engine. Both validate 1.0 against the archived exchange schemas in `schemas/1.0/` (from commit `ddb21d5`) before conversion, then validate 1.1. The engine never writes to storage. The browser shows a migration warning; the [cumulative preview](ui.md#schema-upgrade-notices) remains a separate delivery.
 
 | From → to | Changes |
 | --- | --- |

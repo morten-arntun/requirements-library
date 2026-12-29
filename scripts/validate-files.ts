@@ -1,6 +1,6 @@
 /**
  * Validate exchange JSON files (backup, sharing, subject, package, project, manifest).
- * Files in an older known file format (1.0) are migrated first, as on import.
+ * Older formats are validated both before and after each migration, as on import.
  *
  *   npm run validate:files -- <paths or globs...>
  *
@@ -40,7 +40,7 @@ export const DOMAIN_CHECKED_FILE_TYPES = ['backup', 'sharing']
 const GENERATED = ['src/core/validation/generated/validators.js', 'src/core/models/generated.ts', 'src/config.generated.ts']
 
 function generatorInputs(): string[] {
-  const schemas = readdirSync(join(root, 'schemas'))
+  const schemas = readdirSync(join(root, 'schemas'), { recursive: true, encoding: 'utf8' })
     .filter((f) => f.endsWith('.json'))
     .map((f) => join('schemas', f))
   return [...schemas, 'config.md', 'scripts/generate.ts', 'scripts/ajv.ts']
@@ -99,22 +99,15 @@ export async function createFileValidator() {
   /** JSON Schema only (same as ajvValidator in the app). */
   const schema = (data: unknown): FileIssue[] => ajvValidator.validateDocument(data).issues.map(toFileIssue)
 
-  /**
-   * Like the app's import: a known older schemaVersion is migrated first (reported as a
-   * warning), then JSON Schema, then domain checks for backup/sharing files.
-   */
+  /** Identical source, transition and target checks to the browser import. */
   const file = (input: unknown): FileIssue[] => {
-    let data = input
-    const notes: FileIssue[] = []
-    if (data && typeof data === 'object' && !Array.isArray(data)) {
-      const m = migrateDocument(data as Data)
-      if (m.ok && m.from) {
-        data = m.document
-        notes.push(toFileIssue({ path: '/schemaVersion', code: 'import.migrated', params: { from: m.from, to: (data as Data).schemaVersion }, severity: 'warning' }))
-      }
-    }
-    const issues = [...notes, ...schema(data)]
-    if (issues.length > notes.length) return issues
+    if (!input || typeof input !== 'object' || Array.isArray(input)) return schema(input)
+    const m = migrateDocument(input as Data, ajvValidator, config.maxImportObjects)
+    if (!m.ok) return m.issues.map(toFileIssue)
+    const data = m.document
+    const issues: FileIssue[] = []
+    if (m.from) issues.push(toFileIssue({ path: '/schemaVersion', code: 'import.migrated',
+      params: { from: m.from, to: data.schemaVersion }, severity: 'warning' }))
     const fileType = String(((data as Data).header as Data | undefined)?.fileType ?? '')
     if (!DOMAIN_CHECKED_FILE_TYPES.includes(fileType)) return issues
     return [...issues, ...validateDomain(data as never, config).map(toFileIssue)]

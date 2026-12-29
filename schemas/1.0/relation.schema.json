@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://reqlib.invalid/schemas/1.0/relation.schema.json",
+  "title": "Relation",
+  "description": "Directed link between two requirements (ReqIF SpecRelation).",
+  "type": "object",
+  "required": [
+    "id",
+    "type",
+    "sourceRequirementId",
+    "targetRequirementId",
+    "createdAt",
+    "lastChange"
+  ],
+  "properties": {
+    "id": {
+      "$ref": "common.schema.json#/$defs/uuid"
+    },
+    "type": {
+      "enum": [
+        "refines",
+        "dependsOn",
+        "conflictsWith",
+        "replaces"
+      ]
+    },
+    "sourceRequirementId": {
+      "$ref": "common.schema.json#/$defs/uuid"
+    },
+    "targetRequirementId": {
+      "$ref": "common.schema.json#/$defs/uuid"
+    },
+    "comment": {
+      "$ref": "common.schema.json#/$defs/plainText"
+    },
+    "createdAt": {
+      "$ref": "common.schema.json#/$defs/dateTime"
+    },
+    "lastChange": {
+      "$ref": "common.schema.json#/$defs/dateTime"
+    }
+  },
+  "unevaluatedProperties": false
+}
