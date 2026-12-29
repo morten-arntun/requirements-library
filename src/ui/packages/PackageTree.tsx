@@ -17,6 +17,7 @@ import {
 import { Badge, Button, cx, ObligationBadge } from '../components'
 import { useI18n } from '../i18n/I18nContext'
 import { routeHref } from '../routing'
+import { slugFor } from '../slugs'
 
 export interface TreeActions {
   run: (result: CommandResult<unknown>) => Promise<boolean>
@@ -132,7 +133,7 @@ function RequirementNode({ ctx, versionId, path, siblings }: { ctx: Ctx; version
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
           {r.requirement && r.code ? (
             <a
-              href={routeHref({ view: 'requirement', id: r.requirement.id })}
+              href={routeHref(slugFor(ctx.data, { view: 'requirement', id: r.requirement.id }))}
               className="font-mono text-xs font-medium text-accent-700 underline underline-offset-2"
             >
               {r.code}

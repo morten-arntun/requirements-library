@@ -30,6 +30,7 @@ import { authorText, usePackageCommand } from '../packages/helpers'
 import { IssueList } from '../packages/shared'
 import { useAuthorGate } from '../requirements/useAuthorGate'
 import { routeHref } from '../routing'
+import { slugFor } from '../slugs'
 import { useAuthor } from '../settings/author'
 import { useLibrary } from '../storage/LibraryContext'
 import { DecisionsTable } from './DecisionsTable'
@@ -66,7 +67,7 @@ function BaselineMeta({ data, baseline }: { data: LibraryData; baseline: Project
             return (
               <li key={id} className="min-w-0 break-words">
                 {s.packageId ? (
-                  <a href={routeHref({ view: 'packages', id: s.packageId })} className="font-mono text-xs font-medium text-accent-700 underline underline-offset-2">
+                  <a href={routeHref(slugFor(data, { view: 'packages', id: s.packageId }))} className="font-mono text-xs font-medium text-accent-700 underline underline-offset-2">
                     {s.code}
                   </a>
                 ) : (

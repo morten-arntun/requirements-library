@@ -4,6 +4,7 @@ import { latestPackageVersion, sortedPackages } from '../../modules/packages'
 import { Button, EmptyState, PageHeader, StatusBadge } from '../components'
 import { useI18n } from '../i18n/I18nContext'
 import { routeHref } from '../routing'
+import { slugFor } from '../slugs'
 import { useAuthor } from '../settings/author'
 import { useLibrary } from '../storage/LibraryContext'
 import { CreatePackageDialog } from './CreatePackageDialog'
@@ -58,7 +59,7 @@ export function PackageList() {
                       <tr key={p.id} className="border-b border-neutral-100 last:border-0 align-top">
                         <td className="min-w-32 px-3 py-2 text-neutral-900">
                           <a
-                            href={routeHref({ view: 'packages', id: p.id })}
+                            href={routeHref(slugFor(data, { view: 'packages', id: p.id }))}
                             className="mb-0.5 block font-mono text-sm font-medium [overflow-wrap:anywhere] text-accent-700 underline underline-offset-2"
                           >
                             {p.code}

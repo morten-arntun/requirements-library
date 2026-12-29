@@ -86,7 +86,7 @@ async function createAndTakeIntoUse(user: ReturnType<typeof userEvent.setup>) {
   await user.type(within(dialog()).getByLabelText('Project code'), 'P-2027-014')
   await user.type(within(dialog()).getByLabelText('Name'), 'New town hall')
   await user.click(within(dialog()).getByRole('button', { name: 'Create project' }))
-  await waitFor(() => expect(window.location.hash).toBe(`#/project/${project().id}`))
+  await waitFor(() => expect(window.location.hash).toBe(`#/project/${project().code}`))
   expect(await screen.findByRole('heading', { level: 1, name: /P-2027-014.*New town hall/ })).toBeTruthy()
 
   // Take into use: the package shows which version will be used; the unpublished package cannot be chosen.
@@ -172,7 +172,7 @@ describe('projects view', () => {
     // The package view links the project code.
     await goTo(`#/package/${id('018')}`)
     await user.selectOptions(await screen.findByLabelText('Package version'), id('01a'))
-    expect((await screen.findByRole('link', { name: /P-2027-014/ })).getAttribute('href')).toBe(`#/project/${project().id}`)
+    expect((await screen.findByRole('link', { name: /P-2027-014/ })).getAttribute('href')).toBe(`#/project/${project().code}`)
 
     await goTo(`#/project/${project().id}`)
     const counts = await screen.findByTestId('project-change-counts')

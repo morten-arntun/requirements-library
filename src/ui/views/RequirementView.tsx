@@ -1,3 +1,4 @@
+import { canonicalize, resolveSlug } from '../slugs'
 import { EmptyState, PageHeader } from '../components'
 import { useI18n } from '../i18n/I18nContext'
 import { RequirementDetail } from '../requirements/RequirementDetail'
@@ -8,7 +9,8 @@ export function RequirementView({ id }: { id?: string }) {
   const { t } = useI18n()
   const { loading, data } = useLibrary()
   if (loading) return <p className="text-sm text-neutral-700">{t('ui.loading')}</p>
-  const requirement = id ? data?.requirements.find((r) => r.id === id || r.code === id) : undefined
+  const requirement = id ? resolveSlug(data?.requirements, id) : undefined
+  if (data && requirement) canonicalize(data, { view: 'requirement', id: requirement.id })
   if (data && requirement) return <RequirementDetail key={requirement.id} data={data} requirement={requirement} />
   return (
     <>

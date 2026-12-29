@@ -12,6 +12,7 @@ import {
 import { Badge, Button, cx, EmptyState, ObligationBadge, PageHeader, Panel, Select, StatusBadge, TextField } from '../components'
 import { useI18n } from '../i18n/I18nContext'
 import { routeHref } from '../routing'
+import { slugFor } from '../slugs'
 import { NewRequirementDialog } from './NewRequirementDialog'
 import { AuthorNotice } from './parts'
 import { useAuthorGate } from './useAuthorGate'
@@ -213,7 +214,7 @@ export function LibraryOverview({ data }: { data: LibraryData }) {
               {filtered.map((r) => (
                 <li key={r.id}>
                   <a
-                    href={routeHref({ view: 'requirement', id: r.id })}
+                    href={routeHref(slugFor(data, { view: 'requirement', id: r.id }))}
                     className="grid gap-x-3 gap-y-1 px-3 py-2 hover:bg-neutral-50 sm:grid-cols-[8.5rem_1fr_auto]"
                   >
                     <span className="flex items-center">

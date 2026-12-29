@@ -108,7 +108,7 @@ export function EntriesTable({ rows, packages, linkRequirements, extra, caption 
                     <td className="min-w-40 px-3 py-1.5">
                       <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                         {linkRequirements && r.code ? (
-                          <a href={routeHref({ view: 'requirement', id: r.entry.requirementId })} className="font-mono text-xs font-medium text-accent-700 underline underline-offset-2">
+                          <a href={routeHref({ view: 'requirement', id: r.code })} className="font-mono text-xs font-medium text-accent-700 underline underline-offset-2">
                             {r.code}
                           </a>
                         ) : (

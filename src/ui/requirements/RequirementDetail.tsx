@@ -46,8 +46,7 @@ function VersionView({ version }: { version: RequirementVersion }) {
     <div className="flex flex-col gap-3">
       <h3 className="text-base font-semibold break-words text-neutral-900">{version.title}</h3>
       <PlainText text={version.text} className="text-sm leading-relaxed text-neutral-900" />
-      <Blocks version={version} />
-      <dl className="grid gap-3 border-t border-neutral-200 pt-3 sm:grid-cols-2">
+      <dl className="grid gap-3 rounded-lg border border-neutral-200 bg-neutral-50 p-3 sm:grid-cols-2">
         <Meta label={t('req.field.obligation')}>
           <ObligationBadge obligation={version.obligation} />
         </Meta>
@@ -64,6 +63,7 @@ function VersionView({ version }: { version: RequirementVersion }) {
           </Meta>
         )}
       </dl>
+      <Blocks version={version} />
     </div>
   )
 }
@@ -128,10 +128,8 @@ function DraftEditor({
     >
       <TextField label={t('req.field.title')} value={title} onChange={(e) => (setTitle(e.target.value), setSaved(false))} required />
       <TextArea label={t('req.field.text')} hint={refs.length ? t('req.block.prose') : t('req.field.textHint')} value={text} readOnly={!!refs.length} onChange={(e) => (setText(e.target.value), setSaved(false))} rows={8} required />
-      <BlockEditor blocks={blocks} references={refs}
-        removeReference={index => { setRefs(refs.filter((_, i) => i !== index)); setSaved(false) }}
-        onChange={next => { setBlocks(next); setSaved(false) }} />
-      <div className="grid gap-3 sm:grid-cols-[12rem_1fr]">
+      <fieldset className="grid gap-3 rounded-lg border border-neutral-300 bg-neutral-50 p-3 sm:grid-cols-2">
+        <legend className="px-1 text-sm font-semibold text-neutral-900">{t('req.section.properties')}</legend>
         <Select
           label={t('req.field.obligation')}
           value={obligation}
@@ -143,12 +141,18 @@ function DraftEditor({
         />
         <VerificationField value={method} onChange={value => { setMethod(value); setSaved(false) }} />
         <TextField
+          className="sm:col-span-2"
           label={t('req.field.sourceReference')}
           hint={t('req.field.sourceReferenceHint')}
           value={source}
           onChange={(e) => (setSource(e.target.value), setSaved(false))}
         />
-      </div>
+      </fieldset>
+      <section className="flex flex-col gap-2 border-t-2 border-neutral-200 pt-3" aria-label={t('req.section.blocks')}>
+        <BlockEditor blocks={blocks} references={refs}
+          removeReference={index => { setRefs(refs.filter((_, i) => i !== index)); setSaved(false) }}
+          onChange={next => { setBlocks(next); setSaved(false) }} />
+      </section>
       <IssueList issues={issues} />
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" variant="primary" disabled={busy || !dirty}>

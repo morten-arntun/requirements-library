@@ -113,7 +113,7 @@ describe('packages view', () => {
       expect.stringMatching(/^DEMO-TENDER-1Tender package.*Version 2Draft/),
       expect.stringMatching(/^EMPTYEmpty package/),
     ])
-    expect(within(rows[0]).getByRole('link', { name: 'DEMO-TENDER-1' }).getAttribute('href')).toBe(`#/package/${id('018')}`)
+    expect(within(rows[0]).getByRole('link', { name: 'DEMO-TENDER-1' }).getAttribute('href')).toBe('#/package/DEMO-TENDER-1')
   })
 
   it('requires an author and points to Settings', async () => {
@@ -156,7 +156,7 @@ describe('packages view', () => {
     const heading = await screen.findByRole('heading', { level: 1, name: /TENDER-2027\s*Tender 2027/ })
     expect(heading).toBeTruthy()
     const pkg = lib.data!.packages.find((p) => p.code === 'TENDER-2027')!
-    expect(window.location.hash).toBe(`#/package/${pkg.id}`)
+    expect(window.location.hash).toBe(`#/package/${pkg.code}`)
     expect(screen.getByText('Add a section or a requirement to get started.')).toBeTruthy()
 
     // Add a section and references
