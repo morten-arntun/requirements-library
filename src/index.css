@@ -30,3 +30,31 @@
     outline: none;
   }
 }
+
+/* Browser print / Save as PDF: document only, headings kept with following content,
+   table headings repeated on every page and captions kept with the first row. */
+@media print {
+  @page {
+    margin: 18mm 16mm;
+  }
+  html,
+  body,
+  body > div,
+  body div.bg-neutral-100 {
+    background: white !important;
+  }
+  .doc thead {
+    display: table-header-group;
+  }
+  .doc tr {
+    break-inside: avoid;
+  }
+  .doc caption,
+  .doc thead,
+  .doc tbody tr:first-child {
+    break-after: avoid;
+  }
+  .doc .overflow-x-auto {
+    overflow: visible !important;
+  }
+}

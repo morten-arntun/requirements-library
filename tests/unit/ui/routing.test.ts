@@ -21,3 +21,12 @@ describe('hash routing', () => {
     expect(parseHash('#/settings/extra')).toEqual({ view: 'not-found', path: 'settings/extra' })
   })
 })
+
+describe('package document route', () => {
+  it('parses and builds #/package/<code>/document/<n>', () => {
+    expect(parseHash('#/package/BMS-INSTALL/document/2')).toEqual({ view: 'packages', id: 'BMS-INSTALL', document: 2 })
+    expect(routeHref({ view: 'packages', id: 'BMS-INSTALL', document: 2 })).toBe('#/package/BMS-INSTALL/document/2')
+    expect(parseHash('#/package/BMS-INSTALL/document/0').view).toBe('not-found')
+    expect(parseHash('#/package/BMS-INSTALL/extra').view).toBe('not-found')
+  })
+})

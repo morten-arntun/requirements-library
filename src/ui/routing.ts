@@ -9,7 +9,7 @@ export type ViewName = 'library' | 'requirement' | 'packages' | 'projects' | 'im
 export type Route =
   | { view: 'library' }
   | { view: 'requirement'; id?: string }
-  | { view: 'packages'; id?: string }
+  | { view: 'packages'; id?: string; document?: number }
   | { view: 'projects'; id?: string }
   | { view: 'import-export' }
   | { view: 'settings' }
@@ -29,9 +29,10 @@ export function parseHash(hash: string): Route {
       return id ? { view: 'requirement', id } : { view: 'requirement' }
     }
     case 'package': {
-      // Package detail: #/package/<id> (shown in the packages view)
-      const id = rest.length ? decodeURIComponent(rest.join('/')) : undefined
-      return id ? { view: 'packages', id } : { view: 'not-found', path }
+      // Package detail: #/package/<id>; document view: #/package/<id>/document/<version number>
+      if (rest.length === 3 && rest[1] === 'document' && /^[1-9][0-9]*$/.test(rest[2]))
+        return { view: 'packages', id: decodeURIComponent(rest[0]), document: Number(rest[2]) }
+      return rest.length === 1 && rest[0] ? { view: 'packages', id: decodeURIComponent(rest[0]) } : { view: 'not-found', path }
     }
     case 'project': {
       // Project detail: #/project/<id> (shown in the projects view)
@@ -50,7 +51,8 @@ export function parseHash(hash: string): Route {
 
 export function routeHref(route: Exclude<Route, { view: 'not-found' }>): string {
   if (route.view === 'requirement' && route.id) return `#/requirement/${encodeURIComponent(route.id)}`
-  if (route.view === 'packages' && route.id) return `#/package/${encodeURIComponent(route.id)}`
+  if (route.view === 'packages' && route.id)
+    return `#/package/${encodeURIComponent(route.id)}${route.document ? `/document/${route.document}` : ''}`
   if (route.view === 'projects' && route.id) return `#/project/${encodeURIComponent(route.id)}`
   return `#/${route.view}`
 }

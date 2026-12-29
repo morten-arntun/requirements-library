@@ -5,6 +5,8 @@ import { incompleteBlock } from '../../core/validation/blocks'
 import { Button, TextField } from '../components'
 import { useI18n } from '../i18n/I18nContext'
 import { TableGrid } from './TableGrid'
+import { cx } from '../components'
+import { localNumbers, segmentText, type BlockNumbers } from '../../modules/documents'
 
 type References = NonNullable<RequirementVersion['blockReferences']>
 
@@ -31,30 +33,43 @@ function TableView({ block, number, other, side }: {
     <table className="w-full border-collapse text-left text-sm">
       <caption className="pb-1 text-left font-semibold"><Caption block={block} number={number} /></caption>
       {block.headings && <thead><tr>{block.headings.map((h, j) =>
-        <th key={j} scope="col" className="border bg-neutral-50 p-2 whitespace-pre-wrap">{value(h, other?.headings?.[j])}</th>)}</tr></thead>}
+        <th key={j} scope="col" className="border border-neutral-300 bg-neutral-50 p-2 whitespace-pre-wrap">{value(h, other?.headings?.[j])}</th>)}</tr></thead>}
       <tbody>{block.rows.map((row, r) => <tr key={r}>{row.map((cell, c) =>
         <td key={c} className="border border-neutral-300 p-2 whitespace-pre-wrap">{value(cell, other?.rows[r]?.[c])}</td>)}</tr>)}</tbody>
     </table>
   </div>
 }
 
-export function Blocks({ version, compare }: { version: RequirementVersion; compare?: { other: RequirementVersion; side: 'before' | 'after' } }) {
+/** Wording with generated table labels inserted at the stored reference offsets. */
+export function ReferencedText({ version, numbers, className }: {
+  version: Pick<RequirementVersion, 'text' | 'blockReferences' | 'contentBlocks'>; numbers?: BlockNumbers; className?: string
+}) {
   const { t } = useI18n()
-  const blocks = version.contentBlocks ?? []
+  const map = numbers ?? localNumbers(version as RequirementVersion)
+  return <p className={cx('whitespace-pre-wrap break-words', className)}>
+    {segmentText(version, map).map((s, i) => s.kind === 'text' ? s.text
+      : s.target ? <span key={i} data-ref={s.blockId}>{t(s.target.kind === 'figure' ? 'doc.figure' : 'req.block.table')} {s.target.number}</span>
+        : <mark key={i} className="bg-amber-100 text-amber-950">[{t('doc.unresolved')}]</mark>)}
+  </p>
+}
+
+export function Blocks({ version, compare, numbers }: {
+  version: RequirementVersion; compare?: { other: RequirementVersion; side: 'before' | 'after' }; numbers?: BlockNumbers
+}) {
+  const map = numbers ?? localNumbers(version)
   return <>
-    {version.blockReferences?.map((ref, i) => <p key={i} className="text-xs">
-      {t('req.block.offset')} {ref.offset}: {t('req.block.table')} {blocks.findIndex(b => b.id === ref.blockId) + 1}
-    </p>)}
-    {blocks.map((block, i) => <TableView key={block.id} block={block} number={i+1}
+    {(version.contentBlocks ?? []).map((block, i) => <TableView key={block.id} block={block} number={map.get(block.id)?.number ?? i + 1}
       other={compare?.other.contentBlocks?.find(candidate => candidate.id === block.id)} side={compare?.side} />)}
   </>
 }
 
-export function BlockEditor({ blocks, onChange, references, removeReference }: {
+export function BlockEditor({ blocks, onChange, references, removeReference, insertReference }: {
   blocks: TableBlock[]
   onChange: (blocks: TableBlock[]) => void
   references: References
   removeReference: (index: number) => void
+  /** Inserts a reference to the block at the caret in the requirement text. */
+  insertReference?: (blockId: string) => void
 }) {
   const { t } = useI18n()
   const [custom, setCustom] = useState<Record<string, string>>({})
@@ -65,10 +80,15 @@ export function BlockEditor({ blocks, onChange, references, removeReference }: {
   }
   return <section className="min-w-0 space-y-3 text-sm">
     <h3 className="font-semibold">{t('req.block.heading')}</h3>
-    {references.map((ref, index) => <div key={index}>
-      {t('req.block.offset')} {ref.offset}: {t('req.block.table')} {blocks.findIndex(b => b.id === ref.blockId) + 1}
-      <Button onClick={() => removeReference(index)}>{t('req.block.unlink')}</Button>
-    </div>)}
+    {references.length > 0 && <div className="space-y-1">
+      <h4 className="font-medium">{t('doc.references')}</h4>
+      <ul className="space-y-1">
+        {references.map((ref, index) => <li key={index} className="flex flex-wrap items-center gap-2">
+          <span>{t('req.block.table')} {blocks.findIndex(b => b.id === ref.blockId) + 1} – {t('req.block.offset').toLowerCase()} {ref.offset}</span>
+          <Button size="sm" onClick={() => removeReference(index)}>{t('req.block.unlink')}</Button>
+        </li>)}
+      </ul>
+    </div>}
     {blocks.map((b, i) => {
       const locked = references.some(ref => ref.blockId === b.id)
       const update = (patch: Partial<TableBlock>) => onChange(blocks.map(block => {
@@ -114,6 +134,7 @@ export function BlockEditor({ blocks, onChange, references, removeReference }: {
           <Button disabled={!i} onClick={() => move(i, i-1)}>{t('req.block.up')}</Button>
           <Button disabled={i === blocks.length-1} onClick={() => move(i, i+1)}>{t('req.block.down')}</Button>
           <Button disabled={locked} onClick={() => onChange(blocks.filter(block => block.id !== b.id))}>{t('req.block.remove')}</Button>
+          {insertReference && <Button onClick={() => insertReference(b.id)}>{t('doc.insertReference')}</Button>}
         </div>
         {locked && <p>{t('req.block.locked')}</p>}
         {incompleteBlock(b) && <p className="text-amber-900">{t('req.block.incomplete')}</p>}

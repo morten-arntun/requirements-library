@@ -1,6 +1,6 @@
 # Specification: Overview and Scope
 
-**Version:** 0.16
+**Version:** 0.17
 
 **Status:** Governing MVP specification  
 **Language:** English for specification and code. The UI defaults to Norwegian Bokmål (`nb-NO`), with English selectable (set in `config.md`).
@@ -70,6 +70,7 @@ Prioritise simplicity, traceability, safe file handling and room for later exten
 
 | Version | Date | Change |
 | --- | --- | --- |
+| 0.17 | 2026-12-29 | Roadmap step 8 ahead of step 7: table numbering across the chosen requirements, references inserted at the caret and shown inline («Tabell 1»), unresolved references shown, a package document view with requirement selection and browser print / Save as PDF without the app chrome. No file format change. |
 | 0.16 | 2026-12-29 | Table editor: per-row and per-column move/remove buttons (empty rows/columns are removed at once, others after confirmation), a clearly marked heading row, and equal cell height across a row. Requirement editor: obligation, verification method and source reference grouped as «Requirement properties» above the content blocks; source reference spans the full width. URLs use readable codes (`#/requirement/NFK-SD-0001`, `#/package/<code>`, `#/project/<code>`); UUIDs remain the data identity and still resolve, and drafts without a code use the UUID. No file format change. |
 | 0.15 | 2026-12-29 | Define the GitHub Pages PR preview method, trust requirements, storage namespaces, reviewer steps and cleanup checks. Documentation only; no deployment or JSON format change. |
 | 0.14 | 2026-12-29 | Require schema compatibility, sequential migrations, localised upgrade notices and regression tests. Specify mandatory wording, ordered blocks, stable references, classification, caption modes, Excel paste, SVG sanitisation and restore quarantine. Specification only: no application or file format release. |

@@ -48,7 +48,7 @@ export function AppShell({ route, status, children }: { route: Route; status: St
         {t('action.skipToContent')}
       </a>
 
-      <header className="border-b border-neutral-300 bg-white">
+      <header className="border-b border-neutral-300 bg-white print:hidden">
         <div className="mx-auto flex max-w-screen-2xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5 sm:gap-x-6">
           <a href={routeHref({ view: 'library' })} className="flex items-center gap-2 rounded text-neutral-900">
             <span aria-hidden="true" className="inline-block size-3 rounded-sm bg-accent-700" />
@@ -69,10 +69,10 @@ export function AppShell({ route, status, children }: { route: Route; status: St
         </div>
       </header>
 
-      {status?.changedSinceExport && <UnexportedChangesWarning exportHref={routeHref({ view: 'import-export' })} />}
+      {status?.changedSinceExport && <div className="print:hidden"><UnexportedChangesWarning exportHref={routeHref({ view: 'import-export' })} /></div>}
 
       <div className="mx-auto flex w-full max-w-screen-2xl flex-1 flex-col md:flex-row">
-        <nav aria-label={t('nav.main')} className="border-b border-neutral-300 bg-white md:w-52 md:shrink-0 md:border-r md:border-b-0 md:bg-transparent">
+        <nav aria-label={t('nav.main')} className="print:hidden border-b border-neutral-300 bg-white md:w-52 md:shrink-0 md:border-r md:border-b-0 md:bg-transparent">
           <ul className="flex flex-wrap gap-1 px-2 py-1.5 md:flex-col md:flex-nowrap md:px-2 md:py-3">
             {NAV_VIEWS.filter((view) => !HIDDEN_FROM_NAV.has(view)).map((view) => {
               const active = route.view === view || (view === 'library' && route.view === 'requirement')
@@ -96,7 +96,7 @@ export function AppShell({ route, status, children }: { route: Route; status: St
           </ul>
         </nav>
 
-        <main id={MAIN_ID} tabIndex={-1} className="min-w-0 flex-1 p-4 md:p-6">
+        <main id={MAIN_ID} tabIndex={-1} className="min-w-0 flex-1 p-4 md:p-6 print:p-0">
           {children}
         </main>
       </div>
