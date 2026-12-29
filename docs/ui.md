@@ -12,6 +12,52 @@
 - Show status for last local save, last successful file export and changes since export. Do not claim data is backed up just because IndexedDB is updated.
 - GitHub actions are shown only when the optional integration is enabled.
 
+### Table and illustration classification
+
+Show the requirement text first, then a single ordered list of tables and illustrations with “Move up” / “Flytt opp” and “Move down” / “Flytt ned” controls. Do not interleave blocks with paragraphs. Keep source references after the list. Explain that a table or figure cannot replace the required wording.
+
+“Insert reference” / “Sett inn referanse” lists only this version's blocks by type and name. Insert a readable reference at the cursor, not a literal number. Keep it anchored when surrounding text changes, update its label after moves and allow explicit removal or retargeting. Prevent deleting a referenced block until its references are removed or reassigned.
+
+Give each block a name field and two radio buttons with no default on new blocks: “Normative” / “Normativ” (defines the parent requirement at its existing obligation level) and “Informative” / “Informativ” (explanation only). Copy existing choices into new revisions. Allow incomplete drafts, identify missing fields beside the affected block and block publication until completed.
+
+Show a read-only [caption preview](export.md#generated-captions) as the author edits the name, role or order. Indicate missing fields explicitly rather than guessing a role. Distinguish local preview numbering from final document numbering. Show the classification in text, not just colour, in requirement, package, comparison and baseline views.
+
+#### Table and SVG figure captions
+
+Use the same controls for tables and SVG illustrations. For figures, replace the two table-specific labels below with “Figurtekst” / “Figure caption” and “Egendefinert figurtekst” / “Custom figure caption”. Preview the caption below the illustration, outside the SVG.
+
+| Field (nb-NO / en) | Behaviour |
+| --- | --- |
+| Navn / Name | The table or figure name. Required for publication in both modes. |
+| Klassifisering / Classification | Normativ or Informativ, independent of caption mode. |
+| Tabelltekst / Table caption | Radio group: Automatisk / Automatic (default) or Egendefinert / Custom. |
+| Egendefinert tabelltekst / Custom caption text | Show only in Custom mode. On first selection, prefill from the name. Edit the wording only, without the type label, number or classification. |
+| Forhåndsvisning / Preview | Read-only complete caption. Update immediately on mode, text, name, position or role changes. |
+
+Automatic follows name edits. Custom wording stays independent of the name. Switching back to Automatic restores the name in the preview; retain unsaved custom wording locally for toggling back during the same edit. Do not save hidden wording in Automatic mode. If Custom is blank, show an inline message and allow saving the draft, but prevent publication rather than silently substituting the name.
+
+#### SVG illustration input
+
+Offer “Lim inn SVG” / “Paste SVG” and “Velg SVG-fil” / “Choose SVG file” in drafts. Follow the [review rules](svg.md#input-and-review). Show localised results: “Godkjent” / “Clean”, “Endret” / “Modified” or “Avvist” / “Rejected”. For changes, list removal counts by category and ask the author to verify labels, arrows and symbols before accepting. Never show raw markup as a preview. Allow cancellation without replacing the current figure.
+
+#### Paste from Excel
+
+Use HTML or tabs only to identify table structure. Preview and insert all values as text, with no locale detection, conversion options or automatic reformatting. Commas and decimal points are never column delimiters.
+
+1. In a new or existing draft table, offer “Lim inn fra Excel” / “Paste from Excel” with a focused paste target. Also accept Ctrl+V or Cmd+V directly on a selected grid cell. Leave ordinary text-field paste unchanged. Read only the user-initiated paste event, locally, without uploading a workbook or requesting background clipboard access.
+2. Parse one rectangular range. Prefer a single usable HTML table using inert, non-networked text extraction; otherwise accept tab-separated plain text with quoted fields, escaped quotes, embedded line breaks and CRLF or LF row endings. Ignore a final record terminator, not trailing empty cells. Reject ambiguous multiple ranges or inconsistent row widths with a localised explanation and no changes.
+3. Preview the values, dimensions and destination before applying. For a new table, offer “Første rad er kolonneoverskrifter” / “First row contains column headings”. If selected, use the first row as headings only; otherwise retain it as data. For detected merged cells, warn and require confirmation of the flattened preview: place text in the top-left cell and leave covered cells empty.
+4. For an existing table, start at the selected data cell, keep headings and metadata unchanged and preview any extra rows or columns needed. Identify populated cells that would be replaced, including those cleared by incoming blanks. Require explicit overwrite confirmation when applicable.
+5. Apply the complete range and any expansion as one undoable edit. Cancellation or failure leaves the draft unchanged. Never paste into a published version or frozen snapshot.
+
+### Schema upgrade notices
+
+- In the import preview, show the original and target file formats, upgrade path and number of transitions. Explain that the original file stays unchanged and new backups use the target format. Show no upgrade notice for the current format.
+- Nest a collapsible section for each transition under “What's new?”. Include every target after the source through the current format, exactly once, newest first. Expand the newest by default, collapse earlier entries and provide expand/collapse all. Each entry separates new features, format changes and effects on existing data.
+- For example, a 1.1 file opened by a hypothetical 1.3 importer shows the path 1.1 → 1.2 → 1.3, with 1.3 expanded and 1.2 collapsed. It does not show the 1.1 release notes. Migration itself runs in the opposite order to the displayed entries.
+- Use an informational notice for routine upgrades. Require explicit acknowledgement of any review warning before enabling “Import and upgrade”. Block unsafe or unsupported imports with an actionable error; acknowledgement cannot override a failure. Keep cancellation available before commit.
+- After success, show the resulting format and offer “Export complete backup”. In Settings, show the application version, current and supported file formats and full schema change history from the same offline catalogue. Localise all entries, controls and messages in every supported language, including English and Norwegian Bokmål.
+
 ### Localisation
 
 - **English (`en`) is the source language pack** and defines every key. **Norwegian Bokmål (`nb-NO`)** is the first additional pack.

@@ -1,6 +1,56 @@
 # Acceptance Criteria
 
-### Acceptance Criteria
+## Schema compatibility and migration
+
+These automated checks are mandatory for every schema release. Use synthetic fixtures only. The 1.2 and 1.3 examples below are test scenarios, not released formats.
+
+| Case | Expected result |
+| --- | --- |
+| Release completeness | Fail the release if any supported path lacks a schema, migration, localised change entry or regression fixture. Exercise each step and the full chain from every supported source in both browser and CLI validation. |
+| 1.1 → 1.2 | Show only 1.2 before confirmation. Cancel leaves the source and working library unchanged. |
+| 1.1 → 1.3 | Apply 1.2 then 1.3 exactly once. Show 1.3 expanded and 1.2 collapsed under one notice. Test independent toggles, expand/collapse all and omission of older entries. |
+| Same format, different app build | No migration or upgrade notice. Normal validation and conflict detection still apply. |
+| Invalid input or chain | Reject missing, malformed, unknown and newer versions, invalid source data, missing steps, invalid intermediate output and lossy mappings. A newer version prompts an app update. No partial writes. |
+| Import safety | Review warnings require acknowledgement; errors cannot be bypassed. Simulate cancellation, a failing second step, a conflict and a transaction failure. Verify unchanged original and working data in every case. |
+| History and round trip | Confirm a legacy import, export a current backup and reimport without false conflicts. Verify all [preservation invariants](data-model.md#permanent-compatibility-contract), including exact published versions and baselines despite newer library revisions. Real edits to published content still conflict. |
+| Offline UI | In both language packs check preview, impact, controls, success and backup action. Settings shows the complete history and supported versions without network access. |
+| Other storage paths | Test upgrade and rollback of affected IndexedDB stores. Opening a read-only project file never imports it, changes the library or rewrites its stored hash. |
+
+## Wording and block references
+
+- Attempt publication and published import with whitespace-only wording, a reference and a fully named normative table. Both must fail. Verify a text-only requirement remains valid and existing literal numbers are not converted.
+- Render prose, a table, a figure, another table and the source reference in order. Move the second table ahead of the first in a draft. Confirm that its reference follows the UUID, not the old position. Verify the frozen original remains unchanged.
+- Insert a reference after a supplementary Unicode character, edit text before it and reopen the JSON. Check correct placement, both languages, repeated occurrences and subset renumbering against preview and print. Prevent deletion of a referenced block. Reject out-of-range offsets and missing or foreign targets.
+
+## SVG import and sanitisation
+
+- Paste and upload the same static diagram with Norwegian text, dashed lines and local arrowheads. Verify matching results, correct labels and markers, no network activity, and identical approved content after JSON round-trip and in print preview.
+- Add removable editor metadata. Verify a localised summary and safe preview before approval. Cancel and confirm the previous drawing is unchanged. Accept and verify only the cleaned string and its policy version are stored with the block metadata.
+- Reject malformed XML, DTDs, active content, foreign HTML, external resources, unsupported styling and invalid references before preview. Test at and above each resource limit, including aggregate limits. Verify no execution, requests, partial edits or bypass via a claimed policy version.
+- Include a formerly accepted historical SVG blocked by current policy in a complete backup. Ordinary import and standalone project opening must fail without rendering or writes. In explicit restore, verify cancellation and simulated transaction failure leave no data or quarantine records behind.
+- Confirm restore into an empty browser. Compare original and re-exported backup content, revision IDs and snapshot hashes. Verify the warning replaces the figure everywhere, affected non-backup exports are blocked and unrelated requirements still work. Verify a replacement revision does not alter the original. Repeat with a draft violation, redacted input, oversized drawing or history conflict: the exception must not apply.
+
+## Paste from Excel
+
+- In both interface languages, paste a mixed Norwegian, US and UK range containing `12,5`, `12.00`, `1,250`, `01/02/2026` and `001.360.01` as separate cells. Test HTML and TSV. Verify the exact strings in preview, saved JSON, reopened table and print output. Switching language must not change them.
+
+- [Paste a range](ui.md#paste-from-excel) with four columns and four rows, first as Excel HTML and then as plain TSV. With headings enabled expect three data rows; without headings expect four. Check that `001`, `12,5`, `ÆØÅ`, quoted multiline text and trailing blank cells survive editing, JSON reopening and print preview.
+- Paste over populated draft cells from an interior position, extending both dimensions. Verify the preview flags overwrites including blank replacements. Cancel without changes, then confirm and undo once to restore all values and dimensions. Check unaffected cells, headings, classification and custom caption throughout.
+- Verify merged-cell warning and flattening, rejection of ragged TSV without partial edits, and import of a calculated value without its formula. HTML formatting and active content must not survive, execute or cause network requests. Confirm that read-only views cannot be changed by pasting.
+
+## Block classification and captions
+
+- For both [tables and SVG figures](ui.md#table-and-svg-figure-captions), verify that Automatic tracks name edits, Custom initially copies the name and later ignores renames, and toggling modes restores unsaved wording during editing. Saving Automatic omits custom text. Missing mode behaves like Automatic.
+- Reject unknown modes and published custom captions with absent or whitespace-only text. Allow an incomplete draft. Verify only the wording is editable, and that changing role or order updates the generated parts in both modes.
+- Round-trip a table and an SVG figure with custom captions through JSON and freeze a baseline. Change only the caption mode or wording in a new revision. Verify the comparison shows the change, the old baseline keeps its wording, and a subset export renumbers each type independently without altering that wording.
+- Replace an SVG in a draft and check that its name, role and custom wording remain intact. Verify the caption appears once as plain text below the drawing and that changing the caption leaves SVG content unchanged.
+
+- Import and re-export a text-only library without adding blocks, changing history or introducing conflicts. A draft with an unnamed or unclassified block saves but cannot be published. Reject a published import with either field missing or an unknown role.
+- Publish a `should` requirement with a normative table and an informative illustration. Neither changes the parent obligation. Change only the role in a new revision and verify the comparison highlights it while the old package and baseline retain the old role and caption.
+- Render a table, a figure and another table in separate sections. Expect “Tabell 1”, “Figur 1”, “Tabell 2”, each with its own name and role. Export only the last table and expect “Tabell 1”. Reordering updates numbers but never the requirement version.
+- Verify the [caption examples](export.md#generated-captions) in both languages, unchanged author text, and matching preview and print/PDF output, including a table spanning pages. Apply the same checks to Word when supported.
+
+## General acceptance criteria
 
 - The app opens via URL without installation or its own login.
 - One library supports several subject areas and requirements in several categories.

@@ -96,7 +96,7 @@ The content of a requirement at one point in time (ReqIF `AttributeValue`s on a 
 | `versionNumber` | integer ≥ 1 | yes | Consecutive per requirement |
 | `status` | `draft` / `published` | yes | |
 | `title` | string | yes | Single line |
-| `text` | string | yes | Plain text, multi-line |
+| `text` | string | yes | Multi-line plain text. Published versions require non-whitespace prose independent of references, titles and blocks. |
 | `obligation` | `shall` / `should` | yes | |
 | `sourceReference` | string | no | Free text or URL |
 | `author` | `Author` | yes | See below |
@@ -108,6 +108,38 @@ The content of a requirement at one point in time (ReqIF `AttributeValue`s on a 
 JSON Schema rule: `if` `status` is `published` `then` `revisionComment` (with `minLength: 1`) and `publishedAt` are required, `else` `publishedAt` is forbidden.
 
 **Author:** `name` (optional) and `title` (optional), with `anyOf` requiring at least one. Anonymised exports drop `name` and keep `title`.
+
+#### Supplementary content blocks
+
+This is a requirement for the first format supporting blocks, not a field accepted by format 1.1. Apply the [migration contract](#versioning-and-migration). A requirement version may have an ordered `contentBlocks` array. Missing and empty mean no blocks; omit empty arrays on export. No existing text-only requirement needs a new revision or classification.
+
+Each block has a stable `id` (UUID, unique within the version), a `type` (`table` or `illustration`), type-specific content, a single-line `title` (the table or figure name), and an independent `role`. Preserve IDs for continuing blocks across revisions. The role is distinct from subject classification and from the parent obligation:
+
+| Stored role | Meaning |
+| --- | --- |
+| `normative` | Defines how to satisfy the parent requirement. Inherits its `shall` or `should`; a recommendation does not become mandatory. |
+| `informative` | Explains or illustrates the requirement without adding an obligation. |
+
+Drafts may omit the title or role. Enforce non-blank titles and explicit roles for every published block in both the schema and publication workflow. Reject unknown roles. Preserve the ordered blocks, titles, roles and content in every JSON representation carrying that version, including frozen project files. Never persist generated captions or display numbers on the requirement.
+
+An accepted illustration carries `format: "svg"`, `content` (the approved UTF-8 SVG as a JSON string) and `sanitizationVersion` (the policy version used at acceptance, independent of the file schema). Require all three together. Preserve them across revisions and snapshots. The version is provenance, not proof of safety. Apply [SVG checks](svg.md#json-and-history) in addition to schema validation.
+
+Tables and SVG illustrations share the same versioned caption inputs:
+
+- `captionMode`: `auto` (default if absent) or `custom`. Reject other values. Missing and explicit `auto` are equivalent for comparison.
+- `captionText`: author-supplied wording only, not the assembled caption. Omit in automatic mode. In custom mode a draft may omit it; require non-blank plain text for publication and published imports. Treat whitespace-only draft input as missing.
+
+Preserve the mode and any custom wording in backups, sharing exports and frozen versions. Keep figure captions outside the SVG. Never derive wording from the filename or embedded SVG metadata. Replacing an SVG in a draft preserves the block's name, role and caption inputs.
+
+Store every pasted heading and cell as an editable JSON string. Use the displayed clipboard text, including for formula results, not underlying numeric values or date serials. Do not infer types or convert values based on spreadsheet, browser or application locale. Preserve leading and trailing zeros, separators, spacing, Unicode, embedded line breaks and empty cells. Never evaluate clipboard content, load external resources or retain formula metadata, macros, HTML, styling or workbook references. Apply the same validation, revision and snapshot rules as for manually entered tables.
+
+#### Block references
+
+In the first block-capable format, an optional ordered `blockReferences` array on the requirement version holds insertions such as `{"offset": 3, "blockId": "7da88100-5750-4e91-8096-58885cb1a721"}`. In the text “Se .”, offset 3 inserts the label before the full stop, for example “Se Figur 2.”. Offsets count Unicode code points from zero in the exact stored text, before any insertions. Accept only integers from zero through the text length in ascending order, preserving array order for ties.
+
+Resolve each UUID to exactly one block in this version. Reject invalid offsets and dangling or cross-version targets. Never parse ordinary phrases such as “Tabell 4” as references. Missing or empty arrays mean no references. Preserve text, references and ordered blocks together in all JSON representations, including frozen snapshots. Never write generated labels back into the wording.
+
+#### Derived requirement state
 
 Derived, not stored:
 - **Current published version** = the published version with the highest `versionNumber`.
@@ -349,7 +381,19 @@ Schema conventions:
 
 ## Versioning and Migration
 
-The current file format is **1.1**. Exports are always 1.1. Older versions are migrated explicitly in import step 3 (`src/import-export/migrate.ts`) before JSON Schema validation; unknown versions are rejected. A migrated import shows the warning "The file uses schema version 1.0 and was converted to 1.1". `npm run validate:files` migrates the same way.
+### Permanent compatibility contract
+
+Use the file's `schemaVersion` to select the format, not the specification revision, application build (`header.generator.version`), IndexedDB version or engineering revision. An application-only update must not trigger a schema notice. New library exports use the current format. Opening a read-only project file is not a library import and must not rewrite the file or replace its original integrity evidence.
+
+Maintain an ordered list of supported formats and explicit transitions, bundled with the app. For each new format retain the source schema and fixtures, define a pure, deterministic migration from its predecessor (even for additive changes), and provide a localised change entry and [automated release checks](acceptance.md#schema-compatibility-and-migration). Each entry identifies source and target, title, new functionality, format changes, data impact and any required review. Keep this catalogue in the application, not in exported user data. Use transition order, not string or decimal sorting.
+
+The browser importer and file validator must use the same migration and validation rules. Reuse applicable transformations for transactional IndexedDB upgrades, without coupling store numbers to file versions. An upgrade failure must leave the prior store intact.
+
+Migration changes representation only. Preserve IDs, codes, wording, obligations, authors, notes, timestamps, revision numbers, lifecycle history, relations, exact package references, frozen baseline contents and deviations. Never publish a draft, create an engineering revision, substitute newer versions, undo redaction or silently discard unknown content. Stop if a lossless mapping is unavailable. Treat missing and empty optional fields as equivalent for conflict checks only where the format explicitly defines that equivalence.
+
+### Implementation baseline: format 1.1
+
+The current file format is **1.1**. The existing importer converts 1.0 before current-schema validation and displays a migration warning. `npm run validate:files` uses the same migration. The [source-validation and multi-step workflow](workflow.md#import-pipeline) and [cumulative preview](ui.md#schema-upgrade-notices) are requirements, not a claim that all controls already ship.
 
 | From → to | Changes |
 | --- | --- |

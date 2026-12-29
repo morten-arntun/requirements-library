@@ -11,6 +11,9 @@
 7. Earlier versions, dates and comments are preserved in JSON and shown in the app.
 8. Comparing two versions shows changes in requirement text and the associated revision comment.
 9. Packages point to specific published requirement versions; they are never updated automatically.
+10. Before publishing, require a name and explicit normative or informative role for each [supplementary block](data-model.md#supplementary-content-blocks) and non-blank wording for custom table and SVG figure captions. Copy caption inputs into new drafts. After publication, changing even just the role, caption mode or custom wording requires a new revision and comment. Compare blocks by stable ID and show additions, removals, moves and changes to name, content, role, caption mode and custom wording, including old and new values. Renumbering caused by a different export selection is not a revision.
+
+11. Check non-blank requirement text at publication and on published import, independently of block content. Copy block order and references into new drafts. Validate target IDs and offsets on save and import. Compare ordering and reference edits as versioned changes, not changes to generated numbers. Never reorder a published revision in place.
 
 ### Requirement Packages
 
@@ -40,17 +43,21 @@ Package versions are versioned exactly like requirements; there is no manual loc
 
 ### Import Pipeline
 
+Ordinary imports fail on any noncompliant SVG. Only a deliberate “Restore complete backup” / “Gjenopprett komplett sikkerhetskopi” action can use [restore quarantine](svg.md#restore-quarantine). Show affected revision and block IDs, reasons and restrictions in the localised preview. Require separate, explicit consent before restoring. Commit the validated data and quarantine records together or neither. Never retry an ordinary import automatically in restore mode.
+
+Apply [SVG validation](svg.md#json-and-history) to every included revision before any image preview or commit. Check migrated output as well. Only direct paste or file selection in the draft editor may propose [reviewed cleanup](svg.md#input-and-review).
+
 1. Read the file with a file size limit (see Configuration in `data-model.md`) and safe error handling.
 2. Parse JSON; reject invalid syntax.
-3. Check `schemaVersion`; reject unknown versions or apply an explicit migration (1.0 → 1.1, see "Versioning and Migration" in `data-model.md`). Project files (`fileType: "project"`) are refused: they are opened in the project module instead.
-4. Validate structure, required fields and data types against JSON Schema Draft 2020-12 with the chosen validator.
+3. Read `schemaVersion` and file type without writing data. Direct project files to the read-only viewer. Reject missing, malformed, unknown or unsupported versions and incomplete migration paths. For a newer format explain that a compatible application is required. Validate the original against its declared source schema before conversion.
+4. For an older supported file, run every [registered transition](data-model.md#versioning-and-migration) once, oldest first, on a temporary copy. Validate against each target schema before proceeding. For the current format skip conversion. Only a valid current-format document may proceed to domain and conflict checks. Never modify the source file.
 5. Validate UUIDs, unique requirement codes and version numbers.
 6. Check internal references between requirements, revisions, categories and packages.
 7. Check that published revisions have a revision comment and consistent history.
 8. Compare with the existing library: new, identical, changed and conflicting objects.
-9. Show a preview of changes, errors and warnings.
+9. Show a preview of changes, errors and warnings, including the [cumulative upgrade notice](ui.md#schema-upgrade-notices) for older files. A preview is not a committed upgrade.
 10. On conflict, **the import is cancelled** in full. The preview shows which objects conflict. No merging in the MVP.
-11. Require explicit confirmation before import. Apply the update atomically in an IndexedDB transaction; on failure nothing changes.
+11. Require explicit confirmation before import and separate acknowledgement for review warnings. Commit exactly the validated result atomically in an IndexedDB transaction. Cancellation, validation or migration failure, conflict or transaction failure leaves the working library unchanged. Report the failed step and field path where available. After successful migration offer a new complete backup; do not record an export until one succeeds.
 
 ### Errors That Stop Import
 
