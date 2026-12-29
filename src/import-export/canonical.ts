@@ -87,7 +87,7 @@ export const canonical = {
   requirementVersion: (v: unknown) => pick(v, KEY_ORDER.requirementVersion, {
     author,
     contentBlocks: optionalArray(a => a.map(block => {
-      const b = pick(block, ['id', 'type', 'title', 'role', 'captionMode', 'captionText', 'headings', 'rows'])
+      const b = pick(block, ['id', 'type', 'title', 'role', 'captionMode', 'captionText', 'headings', 'rows', 'format', 'content', 'sanitizationVersion'])
       if (b.captionMode === 'auto') delete b.captionMode
       return b
     })),

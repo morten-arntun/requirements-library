@@ -254,7 +254,7 @@ test('author, publish, revise, compare, package, publish package, export and res
   expect(doc.requirementVersions[0].contentBlocks).toBeUndefined()
   expect(doc.requirementVersions[1].contentBlocks[0]).toMatchObject({ title: 'Limits', role: 'informative', captionMode: 'custom', captionText: 'Operating range', rows: [['001.20', '']] })
   expect(doc.requirementVersions.map((v: { verificationMethod: string }) => v.verificationMethod)).toEqual(['inspection', 'test'])
-  expect(doc.schemaVersion).toBe('1.3')
+  expect(doc.schemaVersion).toBe('1.4')
   expect(doc.projects).toEqual([])
   expect(doc.projectBaselines).toEqual([])
   expect(doc.requirements.map((r: { code: string }) => r.code)).toEqual(['NFK-SD-0001'])
@@ -296,24 +296,29 @@ test('a restored backup shows its requirements after reload and opens a requirem
 
 test('upgrade notes show only newer versions with the newest expanded', async ({ page }) => {
   await page.goto('./#/import-export')
-  for (const version of ['1.1', '1.2']) {
+  const expected: Record<string, string[]> = {
+    '1.1': ['1.3: Content blocks', '1.2: Verification method'],
+    '1.2': ['1.3: Content blocks'],
+    '1.3': [],
+  }
+  for (const [version, older] of Object.entries(expected)) {
     await page.getByTestId('io-import-input').setInputFiles(join(import.meta.dirname, '..', 'fixtures', 'legacy-' + version, 'backup-full.json'))
     const notice = page.getByTestId('schema-status')
-    await expect(notice.locator('details')).toHaveCount(version === '1.1' ? 2 : 1)
-    await expect(notice.locator('details[open] summary')).toHaveText('1.3: Content blocks')
-    if (version === '1.1') await expect(notice.locator('details:not([open]) summary')).toHaveText('1.2: Verification method')
+    await expect(notice.locator('details')).toHaveCount(older.length + 1)
+    await expect(notice.locator('details[open] summary')).toHaveText('1.4: Static SVG figures')
+    await expect(notice.locator('details:not([open]) summary')).toHaveText(older)
   }
 })
 
-test('a file format 1.0 backup is migrated on import and exported as 1.3', async ({ page, baseURL }) => {
+test('a file format 1.0 backup is migrated on import and exported as 1.4', async ({ page, baseURL }) => {
   const problems = await watch(page, new URL(baseURL!).origin)
   const legacy = join(import.meta.dirname, '..', 'fixtures', 'legacy-1.0', 'backup-full.json')
   await page.goto('./#/import-export')
   await page.getByTestId('io-import-input').setInputFiles(legacy)
-  await expect(page.getByTestId('io-import-preview').getByText(/1\.0.*1\.3/)).toBeVisible()
+  await expect(page.getByTestId('io-import-preview').getByText(/1\.0.*1\.4/)).toBeVisible()
   await importFile(page, legacy)
   const doc = JSON.parse(await exportBackup(page))
-  expect(doc.schemaVersion).toBe('1.3')
+  expect(doc.schemaVersion).toBe('1.4')
   expect(JSON.stringify(doc)).not.toContain('locked')
   expect(normalise(JSON.stringify(doc, null, 2) + '\n')).toBe(normalise(readFileSync(fixture, 'utf8')))
   expect(problems).toEqual([])

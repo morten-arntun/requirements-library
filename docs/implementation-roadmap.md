@@ -17,7 +17,7 @@ Specification 0.14, PR #1, defines the original plan. Step 3a adds verification 
 | 9 | SVG validation, sanitisation and quarantine | 8 | 1.4 | |
 | 10 | SVG import and illustration editor | 9 | 1.4 | M5: Tables and illustrations |
 
-Format 1.3 supports tables. Format 1.4 remains a proposal. Change the file version only when the data contract changes, not for a UI release. Use synthetic future formats until their schemas ship. Keep unfinished features unavailable to users: reject unsupported operations explicitly rather than losing content or producing incomplete documents.
+Format 1.3 supports tables. Format 1.4 adds static SVG illustrations (step 9); import and editing arrive in step 10. Change the file version only when the data contract changes, not for a UI release. Use synthetic future formats until their schemas ship. Keep unfinished features unavailable to users: reject unsupported operations explicitly rather than losing content or producing incomplete documents.
 
 ## Delivery infrastructure: GitHub Pages previews
 
@@ -92,9 +92,10 @@ Numbering is local. Imported references are listed by code point offset and must
 
 ### 9. SVG validation, sanitisation and quarantine
 
-- [ ] Define the 1.4 illustration contract, migration and separate policy version. Implement the [static SVG profile](svg.md#static-profile), documented resource limits, isolated rendering and validation on JSON input and use. Keep paste and upload disabled.
-- [ ] Add [restore quarantine](svg.md#restore-quarantine) only for eligible historical drawings in confirmed complete backup restores. Preserve originals as inert data and block affected document exports.
-- [ ] **Accept when:** test the full 1.0 through 1.4 chain. Verify rejected drawings never render or fetch resources, ordinary imports remain atomic and approved recovery preserves history without exposing blocked content.
+- [x] Define the 1.4 illustration contract, migration and separate policy version. Implement the [static SVG profile](svg.md#static-profile), documented resource limits, isolated rendering and validation on JSON input and use. Keep paste and upload disabled.
+- [x] Add [restore quarantine](svg.md#restore-quarantine) only for eligible historical drawings in confirmed complete backup restores. Preserve originals as inert data and block affected document exports.
+- [x] **Accept when:** test the full 1.0 through 1.4 chain. Verify rejected drawings never render or fetch resources, ordinary imports remain atomic and approved recovery preserves history without exposing blocked content.
+- Delivered: format 1.4 `illustration` blocks, policy `svg-static-1`, isolated `img` rendering with placeholders for failing drawings, quarantine only on a separately confirmed restore of a complete unredacted backup, and blocked sharing, project and document exports. Tests: `tests/unit/svg-policy.test.ts`, `tests/unit/svg-quarantine.test.ts`, `tests/e2e/svg.spec.ts`, migration tests for 1.3 → 1.4.
 
 ### 10. SVG import and illustration editor
 

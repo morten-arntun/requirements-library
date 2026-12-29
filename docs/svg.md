@@ -31,6 +31,26 @@ All schema, migration, integrity, resource limit and conflict checks still apply
 
 Keep the exact original string as inert data. Track restrictions separately by version and block ID, without changing revision content or snapshot hashes. Recheck on access even if local quarantine records are absent. Show a warning instead of an image in every view. Block publication and all affected document, sharing and project exports; unaffected items remain usable. Only lossless complete backups may carry the quarantined data. Never release it merely on user acknowledgement. Use a newly approved replacement in a new revision to resume use without changing history.
 
+## Policy version svg-static-1
+
+Implemented in `src/core/svg/policy.ts` and used by the app, import validation and `npm run validate:files`. A self-contained XML reader (no DOM, no entity resolution beyond the five XML built-ins and character references, no network) checks stored drawings as they are; nothing is cleaned or rewritten. Failures are classified as `structure` (malformed XML, DTD, entities, processing instructions, CDATA, wrong root or namespace), `limit` or `policy`. Only `policy` failures in published revisions are eligible for [restore quarantine](#restore-quarantine). Comments are rejected in stored drawings; stripping them belongs to the review step in step 10.
+
+| Limit | Value |
+| --- | --- |
+| UTF-8 bytes per drawing | 262 144 |
+| Elements | 5 000 |
+| Nesting depth | 32 |
+| Attributes per element | 40 |
+| Characters per attribute | 65 536 |
+| Path, points and transform numbers in total | 100 000 |
+| Absolute coordinate or length | 1 000 000 |
+| Viewport width or height | 100 000 |
+| Text characters | 50 000 |
+| IDs | 2 000 |
+| Marker instances × marker content elements | 50 000 |
+
+Each limit is covered by `tests/unit/svg-policy.test.ts`. Paste and upload stay disabled until step 10.
+
 ## Rendering
 
 Use the validated SVG only as an isolated image, for example an `img` with an app-generated SVG data URL. Do not inject inline markup, open the source as a document or use an object, embed or iframe. Keep the existing restrictive content security policy. Show captions separately as plain text. Preview, comparison, print and future document exporters must use the same approved version.

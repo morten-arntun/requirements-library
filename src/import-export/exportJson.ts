@@ -2,6 +2,7 @@
  * Deterministic JSON export (docs/export.md, data-model.md "Formatting Conventions").
  * Pure functions: no storage access, no network. The caller writes the file.
  */
+import { assertFiguresExportable } from './figures'
 import { GENERATOR, type DocumentHeader, type LibraryData, type RedactableField } from '../core/models'
 import { nowUtc } from '../core/time'
 import { canonicalDocument, serialize } from './canonical'
@@ -75,6 +76,7 @@ export function redactLibrary(data: LibraryData, opts: SharingOptions): LibraryD
 
 /** Sharing export. Marked redacted with the list of affected fields when anything is removed. */
 export function exportSharing(data: LibraryData, opts: SharingOptions = {}): string {
+  assertFiguresExportable(data, data.requirementVersions)
   const fields: RedactableField[] = []
   if (opts.anonymiseAuthor) fields.push('author.name')
   if (opts.omitSourceReferences) fields.push('sourceReference')

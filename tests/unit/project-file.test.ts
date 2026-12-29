@@ -29,7 +29,7 @@ describe('exportProjectFile', () => {
     v.contentBlocks = [{ id, type: 'table', title: 'Limits', role: 'normative', rows: [['001.20']] }]
     v.blockReferences = [{ blockId: id, offset: 0 }]
     const text = await exportProjectFile(d, PROJECT, BASELINE_1, { createdAt })
-    v.contentBlocks[0].rows[0][0] = 'changed'
+    ;(v.contentBlocks[0] as { rows: string[][] }).rows[0][0] = 'changed'
     expect(await verifyProjectFile(text)).toMatchObject({ valid: true, hashOk: true })
     expect(text).toContain('001.20')
     expect(text).toContain('"blockId"')

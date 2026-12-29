@@ -5,6 +5,7 @@
  * (`sha256:` over the canonical serialization of the document without contentHash).
  * Pure apart from Web Crypto (crypto.subtle, available in browsers and Node 20+).
  */
+import { assertFiguresExportable } from './figures'
 import type {
   LibraryData,
   PackageVersion,
@@ -138,6 +139,7 @@ export async function exportProjectFile(
   opts: ProjectFileOptions = {},
 ): Promise<string> {
   const subset = projectFileData(data, projectId, baselineId, opts.includeHistory)
+  assertFiguresExportable(subset, subset.requirementVersions)
   const fields: RedactableField[] = []
   if (opts.anonymiseAuthor) fields.push('author.name')
   if (opts.omitSourceReferences) fields.push('sourceReference')
@@ -175,7 +177,7 @@ export async function verifyProjectFile(text: string): Promise<ProjectFileCheck>
     return { valid: false, hashOk: false, issues: [{ path: '/header/fileType', code: 'import.notProjectFile', params: {}, severity: 'error' }] }
   // Check a frozen file against its original contract and hash, not a converted copy.
   const version = (parsed as { schemaVersion?: unknown }).schemaVersion
-  const schema = ajvValidator.validateDocument(parsed, version === '1.1' || version === '1.2' ? version : undefined)
+  const schema = ajvValidator.validateDocument(parsed, version === '1.1' || version === '1.2' || version === '1.3' ? version : undefined)
   if (!schema.valid) return { valid: false, hashOk: false, issues: schema.issues }
   const document = parsed as ProjectDocument
   const issues = document.requirementVersions.flatMap(validateBlocks)

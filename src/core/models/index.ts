@@ -54,12 +54,12 @@ export interface LibraryDocument extends LibraryData {
  * (optionally earlier ones) and only the library data they reference. No relations.
  */
 export interface ProjectDocument extends Omit<LibraryData, 'relations'> {
-  schemaVersion: '1.1' | '1.2' | typeof SCHEMA_VERSION
+  schemaVersion: '1.1' | '1.2' | '1.3' | typeof SCHEMA_VERSION
   header: DocumentHeader & { fileType: 'project'; readOnly: true; contentHash: string }
 }
 
 /** Current file format version. Older versions are migrated explicitly on import (src/import-export/migrate.ts). */
-export const SCHEMA_VERSION = '1.3' as const
+export const SCHEMA_VERSION = '1.4' as const
 export const GENERATOR = { name: 'requirements-library', version: '0.1.0' } as const
 
 /** Collections of LibraryData (everything except the library root object), in a fixed order. */

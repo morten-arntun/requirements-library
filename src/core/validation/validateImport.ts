@@ -8,6 +8,7 @@ import { SCHEMA_VERSION, type AppConfig, type LibraryDocument } from '../models'
 import { error, hasErrors, warning } from './issues'
 import type { SchemaValidator, ValidationIssue } from './schemaValidator'
 import { validateDomain } from './validateDomain'
+import { SVG_ISSUE } from './blocks'
 import { migrateDocument, type Compatibility } from '../../import-export/migrate'
 
 export type ImportInput = string | ArrayBuffer | Uint8Array
@@ -15,6 +16,19 @@ export type ImportInput = string | ArrayBuffer | Uint8Array
 export interface ImportValidationOptions {
   validator: SchemaValidator
   config?: AppConfig
+  /**
+   * Explicit, separately confirmed restore quarantine (docs/svg.md#restore-quarantine).
+   * Only honoured for a complete, unredacted backup whose failing drawings are all in published
+   * revisions and fail only the display policy. A file's own flags never grant this.
+   */
+  restoreQuarantine?: boolean
+}
+
+/** Historical drawings that fail today's display policy and may be restored in quarantine. */
+export interface QuarantineCandidates {
+  items: ValidationIssue[]
+  /** True when the caller confirmed the quarantine and the items were not treated as errors. */
+  accepted: boolean
 }
 
 export interface ImportValidationResult {
@@ -23,6 +37,8 @@ export interface ImportValidationResult {
   document?: LibraryDocument
   /** Errors (severity "error") and warnings. */
   issues: ValidationIssue[]
+  /** Present when the file is eligible for a restore quarantine. */
+  quarantine?: QuarantineCandidates
 }
 
 /** File types accepted as a single-file import in the MVP. */
@@ -95,8 +111,17 @@ export function validateImport(input: ImportInput, opts: ImportValidationOptions
       )
 
     // 5-7. Domain checks
-    issues.push(...validateDomain(doc, cfg))
-    return hasErrors(issues) ? { issues } : { document: doc, issues, compatibility: migrated.compatibility }
+    let domain = validateDomain(doc, cfg)
+    const svg = domain.filter((i) => i.severity === 'error' && i.params[SVG_ISSUE])
+    let quarantine: QuarantineCandidates | undefined
+    const eligible = svg.length > 0 && header.fileType === 'backup' && !header.redacted &&
+      svg.every((i) => i.params.quarantinable === true && i.params.published === true)
+    if (eligible) {
+      quarantine = { items: svg, accepted: !!opts.restoreQuarantine }
+      if (opts.restoreQuarantine) domain = domain.filter((i) => !svg.includes(i))
+    }
+    issues.push(...domain)
+    return hasErrors(issues) ? { issues, quarantine } : { document: doc, issues, compatibility: migrated.compatibility, quarantine }
   } catch (e) {
     return { issues: [...issues, error('/', 'import.unexpectedError', { message: e instanceof Error ? e.message : String(e) })] }
   }

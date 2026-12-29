@@ -112,7 +112,7 @@ JSON Schema rule: `if` `status` is `published` `then` `revisionComment` (with `m
 
 #### Supplementary content blocks
 
-Format 1.3 supports tables only. Use optional string `headings` and one or more rectangular `rows` of strings. Publication requires at least one non-blank data cell. Illustration blocks are reserved for a future format. Apply the [migration contract](#versioning-and-migration). A requirement version may have an ordered `contentBlocks` array. Missing and empty mean no blocks; omit empty arrays on export. No existing text-only requirement needs a new revision or classification.
+Format 1.3 supports tables. Format 1.4 adds `illustration` blocks (static SVG). For tables, use optional string `headings` and one or more rectangular `rows` of strings. Publication requires at least one non-blank data cell. Apply the [migration contract](#versioning-and-migration). A requirement version may have an ordered `contentBlocks` array. Missing and empty mean no blocks; omit empty arrays on export. No existing text-only requirement needs a new revision or classification.
 
 Each block has a stable `id` (UUID, unique within the version), a `type` (`table` or `illustration`), type-specific content, a single-line `title` (the table or figure name), and an independent `role`. Preserve IDs for continuing blocks across revisions. The role is distinct from subject classification and from the parent obligation:
 
@@ -123,7 +123,7 @@ Each block has a stable `id` (UUID, unique within the version), a `type` (`table
 
 Drafts may omit the title or role. Enforce non-blank titles and explicit roles for every published block in both the schema and publication workflow. Reject unknown roles. Preserve the ordered blocks, titles, roles and content in every JSON representation carrying that version, including frozen project files. Never persist generated captions or display numbers on the requirement.
 
-An accepted illustration carries `format: "svg"`, `content` (the approved UTF-8 SVG as a JSON string) and `sanitizationVersion` (the policy version used at acceptance, independent of the file schema). Require all three together. Preserve them across revisions and snapshots. The version is provenance, not proof of safety. Apply [SVG checks](svg.md#json-and-history) in addition to schema validation.
+An accepted illustration carries `format: "svg"`, `content` (the approved UTF-8 SVG as a JSON string, at most 262 144 characters) and `sanitizationVersion` (the policy version used at acceptance, independent of the file schema, currently `svg-static-1`). Require all three together. Preserve them across revisions and snapshots. The version is provenance, not proof of safety. Apply [SVG checks](svg.md#json-and-history) in addition to schema validation.
 
 Tables and SVG illustrations share the same versioned caption inputs:
 

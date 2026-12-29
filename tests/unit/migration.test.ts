@@ -28,7 +28,7 @@ const plan = (text: string) => planImport(text, { validator: ajvValidator })
 const legacy = readdirSync(join(fixturesDir, 'legacy-1.0'))
 
 describe('ordered migrations on a temporary copy', () => {
-  const versions = ['1.1', '1.2', '1.3']
+  const versions = ['1.1', '1.2', '1.3', '1.4']
   const source = { schemaVersion: '1.1', history: ['original'] }
   const steps = versions.slice(1).map((to, i) => ({
     from: versions[i], to,
@@ -50,7 +50,7 @@ describe('ordered migrations on a temporary copy', () => {
       },
     })
     expect(seen).toEqual(versions)
-    expect(result).toMatchObject({ ok: true, from: '1.1', compatibility: { state: 'upgrade_available' }, document: { schemaVersion: '1.3', history: ['original', '1.2', '1.3'] } })
+    expect(result).toMatchObject({ ok: true, from: '1.1', compatibility: { state: 'upgrade_available' }, document: { schemaVersion: '1.4', history: ['original', '1.2', '1.3', '1.4'] } })
     expect(source.history).toEqual(['original'])
   })
 
@@ -76,7 +76,7 @@ describe('ordered migrations on a temporary copy', () => {
 
   it('discards partial work on a thrown second step or wrong target version', () => {
     for (const convert of [() => { throw new Error('second step') }, () => ({ schemaVersion: '1.4' })]) {
-      const result = createMigrator(versions, [steps[0], { ...steps[1], convert }])(source, valid)
+      const result = createMigrator(versions, [steps[0], { ...steps[1], convert }, steps[2]])(source, valid)
       expect(result).toMatchObject({ ok: false, issues: [{ code: 'import.migrationFailed', params: { from: '1.2', to: '1.3' } }] })
       expect(result).not.toHaveProperty('document')
       expect(source.history).toEqual(['original'])
@@ -84,7 +84,16 @@ describe('ordered migrations on a temporary copy', () => {
   })
 })
 
-describe('file format migration 1.0 -> 1.1 -> 1.2 -> 1.3', () => {
+describe('file format migration 1.0 -> 1.1 -> 1.2 -> 1.3 -> 1.4', () => {
+  it('imports 1.3 unchanged and rejects a figure block under the old contract', () => {
+    const original = readRaw('legacy-1.3/backup-full.json')
+    const doc = JSON.parse(original)
+    const p = plan(original)
+    expect(p.result!.requirementVersions).toEqual(doc.requirementVersions)
+    expect(p.warnings).toContainEqual(expect.objectContaining({ code: 'import.migrated', params: { from: '1.3', to: '1.4' } }))
+    doc.requirementVersions[0].contentBlocks = [{ id: '0d0c0000-0000-4000-8000-0000000000f1', type: 'illustration', format: 'svg', content: '<svg xmlns="http://www.w3.org/2000/svg"/>', sanitizationVersion: 'svg-static-1' }]
+    expect(plan(JSON.stringify(doc)).ok).toBe(false)
+  })
   it('imports 1.2 without inventing blocks and rejects a block under the old contract', () => {
     const original = readRaw('legacy-1.2/backup-full.json')
     const doc = JSON.parse(original)
@@ -121,7 +130,7 @@ describe('file format migration 1.0 -> 1.1 -> 1.2 -> 1.3', () => {
     const original = readRaw('legacy-1.1/backup-full.json')
     const result = plan(original)
     expect(result.ok).toBe(true)
-    expect(result.compatibility).toMatchObject({ source: '1.1', current: '1.3', state: 'upgrade_available' })
+    expect(result.compatibility).toMatchObject({ source: '1.1', current: '1.4', state: 'upgrade_available' })
     expect(result.result!.requirementVersions).toEqual(JSON.parse(original).requirementVersions)
   })
   it('accepts only predefined verification methods and preserves each in backups', () => {
@@ -139,7 +148,7 @@ describe('file format migration 1.0 -> 1.1 -> 1.2 -> 1.3', () => {
     expect(plan(JSON.stringify(doc)).ok).toBe(false)
   })
   it('registers all older versions', () => {
-    expect(MIGRATABLE_SCHEMA_VERSIONS).toEqual(['1.0', '1.1', '1.2'])
+    expect(MIGRATABLE_SCHEMA_VERSIONS).toEqual(['1.0', '1.1', '1.2', '1.3'])
   })
   it('migrates a package version: locked -> published, lockedAt -> publishedAt in the same key position', () => {
     const pv = { id: 'x', status: 'locked', revisionComment: 'c', createdAt: 'a', lockedAt: 'b', lastChange: 'b' }
@@ -166,13 +175,13 @@ describe('file format migration 1.0 -> 1.1 -> 1.2 -> 1.3', () => {
   })
 
   for (const f of legacy) {
-    it(`imports legacy ${f} and exports it as the 1.3 fixture`, () => {
+    it(`imports legacy ${f} and exports it as the 1.4 fixture`, () => {
       const raw = readRaw('legacy-1.0/' + f)
       expect(JSON.parse(raw).schemaVersion).toBe('1.0')
       const p = plan(raw)
       expect(p.issues).toEqual([])
       expect(p.ok).toBe(true)
-      expect(p.warnings).toContainEqual(expect.objectContaining({ path: '/schemaVersion', code: 'import.migrated', params: { from: '1.0', to: '1.3' } }))
+      expect(p.warnings).toContainEqual(expect.objectContaining({ path: '/schemaVersion', code: 'import.migrated', params: { from: '1.0', to: '1.4' } }))
       expect(JSON.stringify(p.result)).not.toMatch(/locked/)
       const expected = readRaw('valid/' + f)
       const doc = JSON.parse(expected)

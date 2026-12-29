@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://reqlib.invalid/schemas/1.3/category.schema.json",
+  "$id": "https://reqlib.invalid/schemas/1.4/category.schema.json",
   "title": "Category",
   "description": "A category. Without parentId it is a subject area.",
   "type": "object",

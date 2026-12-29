@@ -35,7 +35,7 @@ describe('backup export', () => {
     const out = exportBackup(libraryFrom(), { createdAt })
     expect(out.endsWith('}\n')).toBe(true)
     expect(out).not.toMatch(/\r|\t|^\ufeff/)
-    expect(out.split('\n')[1]).toBe('  "schemaVersion": "1.3",')
+    expect(out.split('\n')[1]).toBe('  "schemaVersion": "1.4",')
   })
   it('validates against the schema and domain checks', () => {
     const doc = JSON.parse(exportBackup(libraryFrom('valid/backup-large.json'), { createdAt }))
