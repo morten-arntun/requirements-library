@@ -1,5 +1,16 @@
 # Acceptance Criteria
 
+## Pull request previews
+
+Before enabling [automatic previews](pr-previews.md), test with synthetic data only:
+
+- **Eligibility:** Verify that forks, untrusted commits and failing checks cannot publish. Confirm a stale run cannot publish after a new push or closure.
+- **Navigation:** Open two trusted PRs at once. Check each link, PR number, commit, English and Norwegian banner, assets, reload and deep links. Production must have no preview banner.
+- **Storage:** In a disposable profile with synthetic data, give production and both previews distinct authors, languages and libraries. Edit, reload, migrate and reset one preview. Verify the other two stores are unchanged. Invalid preview metadata must not open production storage.
+- **Updates:** Push a new commit. Verify the same URL and comment show the new tested commit, the preview retains its own data and a failed replacement is not marked ready.
+- **Code-only merge:** Create a preview-only requirement and edit a synthetic record with the same ID as one in production. Merge the code and reopen production. Verify the original production wording, history, settings and baselines remain intact, the preview-only ID is absent and no data transfer is offered. Check a second preview is unchanged. Repeat with a schema upgrade and verify only production data is migrated in production.
+- **Cleanup:** Close one PR without merging and merge the other. Check each retired URL stops serving the app, unrelated previews remain available and only the merge changes production. Verify that closing a PR does not clear browser data.
+
 ## Schema compatibility and migration
 
 These automated checks are mandatory for every schema release. Use synthetic fixtures only. Version 1.3 below is a synthetic future format.

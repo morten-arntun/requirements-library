@@ -1,12 +1,13 @@
 # Documentation Index
 
-Requirements Library specification, version 0.14 (2026-12-29). These files are the master specification; the change log is in `spec.md`.
+Requirements Library specification, version 0.15 (2026-12-29). These files are the master specification; the change log is in `spec.md`.
 
 Permanent schema policy: [compatibility and migration](data-model.md#versioning-and-migration), [import pipeline](workflow.md#import-pipeline), [upgrade notices](ui.md#schema-upgrade-notices) and [release checks](acceptance.md#schema-compatibility-and-migration).
 
 | File | Contents |
 | --- | --- |
 | `spec.md` | Goals, binding principles, security, scope, work order, change log |
+| [Pull request previews](pr-previews.md) | Planned GitHub Pages previews, reviewer checklist, storage separation and cleanup |
 | [Implementation roadmap](implementation-roadmap.md) | Nine planned deliveries from schema versioning to SVG import, with dependencies, milestones and acceptance checks |
 | `data-model.md` | JSON Schema 2020-12 + ReqIF based data model: principles, formatting conventions, entities, file types, schema files, domain checks, ReqIF mapping |
 | `workflow.md` | Revisions, packages, local workflow, import validation pipeline |

@@ -19,6 +19,14 @@ Specification 0.14, PR #1, defines the original plan. Step 3a adds verification 
 
 Format 1.3 supports tables. Format 1.4 remains a proposal. Change the file version only when the data contract changes, not for a UI release. Use synthetic future formats until their schemas ship. Keep unfinished features unavailable to users: reject unsupported operations explicitly rather than losing content or producing incomplete documents.
 
+## Delivery infrastructure: GitHub Pages previews
+
+This work is independent of the feature sequence and does not change the JSON format. The [preview policy](pr-previews.md) describes the intended workflow, not a deployed feature.
+
+- [ ] Add per-PR storage and the localised preview banner before publishing any preview.
+- [ ] Automate trusted builds, publication, PR comments, updates and cleanup without replacing production or other previews.
+- [ ] Pass the [preview acceptance checks](acceptance.md#pull-request-previews) and record the tested PRs and commits before enabling routine use.
+
 ## Checks for every delivery
 
 Copy this checklist into each implementation PR. Merge only after review and the relevant [acceptance checks](acceptance.md).

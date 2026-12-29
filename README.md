@@ -38,6 +38,8 @@ npm run validate:files -- <paths or globs>   # validate exchange JSON files
 
 CI (`.github/workflows/ci.yml`) runs all checks on every push and pull request. Pushes to `main` deploy `dist/` to GitHub Pages (`.github/workflows/pages.yml`).
 
+**PR previews are planned, not live.** The [preview guide](docs/pr-previews.md) describes how to test trusted feature branches on GitHub Pages before merging. Use a dedicated test browser profile and synthetic data only. Merge code only: preview databases and backups must never be merged into production or other previews. Until the workflow is enabled, check out the feature branch and run `npm ci` followed by `npm run dev`.
+
 ## Specification
 
 The master specification is in [docs/](docs/README.md): goals and principles (`spec.md`), data model and JSON Schemas (`data-model.md`, `schemas/`), workflow, export, UI, technical decisions and acceptance criteria.
