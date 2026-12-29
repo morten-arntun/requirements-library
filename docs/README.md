@@ -7,6 +7,7 @@ Permanent schema policy: [compatibility and migration](data-model.md#versioning-
 | File | Contents |
 | --- | --- |
 | `spec.md` | Goals, binding principles, security, scope, work order, change log |
+| [Implementation roadmap](implementation-roadmap.md) | Nine planned deliveries from schema versioning to SVG import, with dependencies, milestones and acceptance checks |
 | `data-model.md` | JSON Schema 2020-12 + ReqIF based data model: principles, formatting conventions, entities, file types, schema files, domain checks, ReqIF mapping |
 | `workflow.md` | Revisions, packages, local workflow, import validation pipeline |
 | `svg.md` | Static SVG import, sanitisation, review, safe rendering and immutable history |
