@@ -2,9 +2,11 @@
 
 ### Generated captions
 
-For every rendered [content block](data-model.md#supplementary-content-blocks), assemble the caption as `{type} {number} – {wording} ({role})`. Use the versioned title for automatic tables and figures, or the versioned `captionText` for custom tables. Only the wording is customisable. Localise the type and role, never the author's wording. Use the same rule for document preview, browser print/Save as PDF and any future Word or native PDF output. This does not require a native exporter now.
+For every rendered [content block](data-model.md#supplementary-content-blocks), assemble the caption as `{type} {number} – {wording} ({role})`. For both tables and SVG figures, use the versioned `title` in automatic mode or `captionText` in custom mode. Only the wording is customisable. Localise the type and role, never the author's wording. Use the same rule for document preview, browser print/Save as PDF and any future Word or native PDF output. This does not require a native exporter now.
 
 For a table named “Reguleringsparametere”, switching to custom wording can change “Tabell 3 – Reguleringsparametere (normativ)” to “Tabell 3 – Minimumskrav til reguleringsparametere for ventilasjonsaggregater (normativ)” without renaming the table.
+
+For an SVG named “Prinsippskisse”, the automatic caption “Figur 2 – Prinsippskisse (informativ)” can become “Figur 2 – Luftstrøm ved nattkjøling (informativ)” in custom mode without editing the drawing.
 
 | Locale | Table example | Illustration example |
 | --- | --- | --- |

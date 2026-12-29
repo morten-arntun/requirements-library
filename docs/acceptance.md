@@ -26,9 +26,10 @@ These automated checks are mandatory for every schema release. Use synthetic fix
 
 ## Block classification and captions
 
-- In the [table builder](ui.md#table-builder-caption-fields), verify that Automatic tracks name edits, Custom initially copies the name and later ignores renames, and toggling modes restores unsaved wording during editing. Saving Automatic omits custom text. Missing mode behaves like Automatic.
+- For both [tables and SVG figures](ui.md#table-and-svg-figure-captions), verify that Automatic tracks name edits, Custom initially copies the name and later ignores renames, and toggling modes restores unsaved wording during editing. Saving Automatic omits custom text. Missing mode behaves like Automatic.
 - Reject unknown modes and published custom captions with absent or whitespace-only text. Allow an incomplete draft. Verify only the wording is editable, and that changing role or order updates the generated parts in both modes.
-- Round-trip a custom table through JSON and freeze a baseline. Change only the caption mode or wording in a new revision. Verify the comparison shows the change, the old baseline keeps its wording, and a subset export renumbers the table without altering that wording.
+- Round-trip a table and an SVG figure with custom captions through JSON and freeze a baseline. Change only the caption mode or wording in a new revision. Verify the comparison shows the change, the old baseline keeps its wording, and a subset export renumbers each type independently without altering that wording.
+- Replace an SVG in a draft and check that its name, role and custom wording remain intact. Verify the caption appears once as plain text below the drawing and that changing the caption leaves SVG content unchanged.
 
 - Import and re-export a text-only library without adding blocks, changing history or introducing conflicts. A draft with an unnamed or unclassified block saves but cannot be published. Reject a published import with either field missing or an unknown role.
 - Publish a `should` requirement with a normative table and an informative illustration. Neither changes the parent obligation. Change only the role in a new revision and verify the comparison highlights it while the old package and baseline retain the old role and caption.
