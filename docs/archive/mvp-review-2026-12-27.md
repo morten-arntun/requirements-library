@@ -1,7 +1,7 @@
 # MVP Review
 
 **Reviewed:** 2026-12-27, branch `feat/review`, against spec version 0.9.
-**Scope:** every acceptance criterion in [acceptance.md](acceptance.md) and every binding principle in [spec.md](spec.md).
+**Scope:** every acceptance criterion in [acceptance.md](../acceptance.md) and every binding principle in [spec.md](../spec.md).
 
 Status values: **met** (implemented and covered by an automated test or a checkable build artefact), **partly** (implemented with a documented limitation), **not met**.
 

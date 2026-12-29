@@ -50,7 +50,7 @@ Apply [SVG validation](svg.md#json-and-history) to every included revision befor
 1. Read the file with a file size limit (see Configuration in `data-model.md`) and safe error handling.
 2. Parse JSON; reject invalid syntax.
 3. Read `schemaVersion` and file type without writing data. Direct project files to the read-only viewer. Reject missing, malformed, unknown or unsupported versions and incomplete migration paths. For a newer format explain that a compatible application is required. Validate the original against its declared source schema before conversion.
-4. For an older supported file, run every [registered transition](data-model.md#versioning-and-migration) once, oldest first, on a temporary copy. Validate against each target schema before proceeding. For the current format skip conversion. Only a valid current-format document may proceed to domain and conflict checks. Never modify the source file.
+4. For an older supported file, run every [registered transition](file-formats.md#versioning-and-migration) once, oldest first, on a temporary copy. Validate against each target schema before proceeding. For the current format skip conversion. Only a valid current-format document may proceed to domain and conflict checks. Never modify the source file.
 5. Validate UUIDs, unique requirement codes and version numbers.
 6. Check internal references between requirements, revisions, categories and packages.
 7. Check that published revisions have a revision comment and consistent history.
