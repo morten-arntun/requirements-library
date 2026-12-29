@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import type { FigureBlock, RequirementVersion, TableBlock } from '../../core/models'
 import { FigureView } from './FigureView'
+import { SvgImportDialog } from './SvgImportDialog'
+import { SVG_POLICY_VERSION } from '../../core/svg'
 import { newId } from '../../core/time'
 import { incompleteBlock } from '../../core/validation/blocks'
 import { Button, TextField } from '../components'
@@ -80,6 +82,8 @@ export function BlockEditor({ blocks, onChange, references, removeReference, ins
 }) {
   const { t } = useI18n()
   const [custom, setCustom] = useState<Record<string, string>>({})
+  // undefined: closed; null: new figure; string: replace the drawing of that block
+  const [svgDialog, setSvgDialog] = useState<string | null | undefined>(undefined)
   const numbers = localNumbers({ contentBlocks: blocks } as RequirementVersion)
   const label = (b: ContentBlock | undefined) => b ? `${t(b.type === 'illustration' ? 'doc.figure' : 'req.block.table')} ${numbers.get(b.id)?.number ?? ''}` : '?'
   function move(from: number, to: number) {
@@ -100,10 +104,11 @@ export function BlockEditor({ blocks, onChange, references, removeReference, ins
     </div>}
     {blocks.map((b, i) => {
       const locked = references.some(ref => ref.blockId === b.id)
-      const update = (patch: Partial<Pick<ContentBlock, 'title' | 'role' | 'captionMode' | 'captionText'>>) => onChange(blocks.map(block => {
+      const update = (patch: Partial<Pick<ContentBlock, 'title' | 'role' | 'captionMode' | 'captionText'>> & { altText?: string }) => onChange(blocks.map(block => {
         if (block.id !== b.id) return block
         const next = { ...block, ...patch } as ContentBlock
         if (!next.title) delete next.title
+        if (next.type === 'illustration' && !next.altText) delete next.altText
         if (!next.captionText || next.captionMode !== 'custom') delete next.captionText
         if (!next.captionMode) delete next.captionMode
         return next
@@ -111,6 +116,7 @@ export function BlockEditor({ blocks, onChange, references, removeReference, ins
       return <fieldset key={b.id} className="min-w-0 space-y-3 rounded border border-neutral-300 p-3">
         <legend className="px-1 font-semibold">{label(b)}</legend>
         <TextField label={t(b.type === 'illustration' ? 'svg.name' : 'req.block.name')} value={b.title ?? ''} onChange={e => update({ title: e.target.value })} />
+        {b.type === 'illustration' && <TextField label={t('svg.altText')} hint={t('svg.altTextHint')} value={b.altText ?? ''} onChange={e => update({ altText: e.target.value })} />}
         <fieldset>
           <legend className="font-medium">{t('req.block.role')}</legend>
           {(['normative', 'informative'] as const).map(role => <label key={role} className="mr-4 inline-flex items-center gap-1">
@@ -120,7 +126,7 @@ export function BlockEditor({ blocks, onChange, references, removeReference, ins
           <p className="text-xs text-neutral-600">{t('req.block.help')}</p>
         </fieldset>
         <fieldset>
-          <legend className="font-medium">{t('req.block.caption')}</legend>
+          <legend className="font-medium">{t(b.type === 'illustration' ? 'svg.caption' : 'req.block.caption')}</legend>
           {(['auto', 'custom'] as const).map(mode => <label key={mode} className="mr-4 inline-flex items-center gap-1">
             <input type="radio" name={'caption-' + b.id} checked={(b.captionMode ?? 'auto') === mode} onChange={() => {
               if (mode === 'auto') {
@@ -131,11 +137,14 @@ export function BlockEditor({ blocks, onChange, references, removeReference, ins
             {t(`req.block.${mode}`)}
           </label>)}
         </fieldset>
-        {b.captionMode === 'custom' && <TextField label={t('req.block.wording')} value={b.captionText ?? ''}
+        {b.captionMode === 'custom' && <TextField label={t(b.type === 'illustration' ? 'svg.customCaption' : 'req.block.wording')} value={b.captionText ?? ''}
           onChange={e => update({ captionText: e.target.value })} />}
         <p className="bg-neutral-50 p-2">{t('req.block.preview')}: <Caption block={b} number={numbers.get(b.id)?.number ?? i + 1} /></p>
         {b.type === 'illustration'
-          ? <FigureView block={b} caption={<Caption block={b} number={numbers.get(b.id)?.number ?? i + 1} />} />
+          ? <>
+            <FigureView block={b} caption={<Caption block={b} number={numbers.get(b.id)?.number ?? i + 1} />} />
+            <div><Button onClick={() => setSvgDialog(b.id)}>{t('svg.import.replaceButton')}</Button></div>
+          </>
           : <>
             <TableGrid table={b} onChange={next => onChange(blocks.map(item => item.id === b.id ? next : item))} />
             <details>
@@ -146,13 +155,28 @@ export function BlockEditor({ blocks, onChange, references, removeReference, ins
         <div className="flex flex-wrap gap-2">
           <Button disabled={!i} onClick={() => move(i, i-1)}>{t('req.block.up')}</Button>
           <Button disabled={i === blocks.length-1} onClick={() => move(i, i+1)}>{t('req.block.down')}</Button>
-          <Button disabled={locked} onClick={() => onChange(blocks.filter(block => block.id !== b.id))}>{t('req.block.remove')}</Button>
+          <Button disabled={locked} onClick={() => onChange(blocks.filter(block => block.id !== b.id))}>{t(b.type === 'illustration' ? 'svg.remove' : 'req.block.remove')}</Button>
           {insertReference && <Button onClick={() => insertReference(b.id)}>{t('doc.insertReference')}</Button>}
         </div>
         {locked && <p>{t('req.block.locked')}</p>}
-        {incompleteBlock(b) && <p className="text-amber-900">{t('req.block.incomplete')}</p>}
+        {incompleteBlock(b) && <p className="text-amber-900">{t(b.type === 'illustration' ? 'svg.incomplete' : 'req.block.incomplete')}</p>}
       </fieldset>
     })}
-    <Button onClick={() => onChange([...blocks, { id: newId(), type: 'table', headings: ['', ''], rows: [['', '']] }])}>{t('req.block.add')}</Button>
+    <div className="flex flex-wrap gap-2">
+      <Button onClick={() => onChange([...blocks, { id: newId(), type: 'table', headings: ['', ''], rows: [['', '']] }])}>{t('req.block.add')}</Button>
+      <Button onClick={() => setSvgDialog(null)}>{t('svg.import.addButton')}</Button>
+    </div>
+    <SvgImportDialog
+      open={svgDialog !== undefined}
+      replacing={typeof svgDialog === 'string'}
+      onCancel={() => setSvgDialog(undefined)}
+      onAccept={({ svg, sanitizationVersion }) => {
+        if (typeof svgDialog === 'string')
+          // Replacing keeps the block's ID, name, alternative text, role and caption inputs.
+          onChange(blocks.map(block => block.id === svgDialog && block.type === 'illustration' ? { ...block, content: svg, sanitizationVersion } : block))
+        else onChange([...blocks, { id: newId(), type: 'illustration', format: 'svg', content: svg, sanitizationVersion: sanitizationVersion ?? SVG_POLICY_VERSION }])
+        setSvgDialog(undefined)
+      }}
+    />
   </section>
 }
