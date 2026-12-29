@@ -47,6 +47,12 @@ Use the same controls for tables and SVG illustrations. For figures, replace the
 
 Automatic follows name edits. Custom wording stays independent of the name. Switching back to Automatic restores the name in the preview; retain unsaved custom wording locally for toggling back during the same edit. Do not save hidden wording in Automatic mode. If Custom is blank, show an inline message and allow saving the draft, but prevent publication rather than silently substituting the name.
 
+#### Table builder
+
+Keep headings separate from data. Select a row and column by focusing a data cell or using the numbered selectors. Focusing a heading selects its column only. Move the selection one position at a time, taking the heading along with its column. Add blank rows at the bottom and blank columns at the right. Keep at least one data row and one column. Confirm removal of rows, columns and headings; cancellation must leave all values unchanged.
+
+Use multi-line plain-text fields without trimming or locale conversion. Preview the unsaved grid with the same caption and table renderer as published versions. In revision comparison, match tables by stable block ID, then compare headings and cells by position. Mark old and new values, including transitions to and from empty cells. Moving a row or column may mark several positions as changed.
+
 #### SVG illustration input
 
 Offer “Lim inn SVG” / “Paste SVG” and “Velg SVG-fil” / “Choose SVG file” in drafts. Follow the [review rules](svg.md#input-and-review). Show localised results: “Godkjent” / “Clean”, “Endret” / “Modified” or “Avvist” / “Rejected”. For changes, list removal counts by category and ask the author to verify labels, arrows and symbols before accepting. Never show raw markup as a preview. Allow cancellation without replacing the current figure.

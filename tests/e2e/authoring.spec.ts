@@ -58,11 +58,7 @@ test.beforeEach(async ({ page }) => {
   })
 })
 
-test('author, publish, revise, compare, package, publish package, export and restore in an empty browser', async ({ page, browser, baseURL }) => {
-  test.setTimeout(60_000)
-  const origin = new URL(baseURL!).origin
-  const problems = await watch(page, origin)
-
+async function createDraft(page: Page) {
   // First run: create the library and the local author
   await page.goto('./#/library')
   await expect(page.getByRole('heading', { name: 'Create your library' })).toBeVisible()
@@ -92,6 +88,77 @@ test('author, publish, revise, compare, package, publish package, export and res
   await newReq.getByRole('button', { name: 'Create draft' }).click()
   await expect(page).toHaveURL(/#\/requirement\//)
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Draft')
+}
+
+test('table builder preserves both revisions through publication, comparison and restore', async ({ page, browser }) => {
+  await createDraft(page)
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  const cell = (r: number, c: number) => page.getByLabel('Cell ' + r + ', ' + c, { exact: true })
+  async function publishTable(comment: string) {
+    await button('Save draft').click()
+    await expect(page.getByText('Draft saved in this browser')).toBeVisible()
+    await button('Publish revision').click()
+    const dialog = page.getByRole('dialog', { name: 'Publish revision' })
+    await dialog.getByLabel('Revision comment').fill(comment)
+    await dialog.getByRole('button', { name: 'Publish revision' }).click()
+    await expect(dialog).toHaveCount(0)
+  }
+
+  await button('Add table').click()
+  await page.getByLabel('Table name').fill('Limits')
+  await page.getByRole('radio', { name: 'Normative' }).check()
+  await expect(button('Remove row')).toBeDisabled()
+  await page.getByLabel('Use column headings').click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Remove', exact: true }).click()
+  await expect(page.getByLabel('Heading 1')).toHaveCount(0)
+  await page.getByLabel('Use column headings').check()
+  await page.getByLabel('Heading 1').fill('ID')
+  await page.getByLabel('Heading 2').fill('Value')
+  await cell(1, 1).fill('001')
+  await cell(1, 2).fill('12,50')
+  await button('Add row').click()
+  await cell(2, 1).fill('002')
+  await cell(2, 2).fill('ÆØÅ\n  line 2 ')
+  await button('Add column').click()
+  await button('Remove column').click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Remove', exact: true }).click()
+  await button('Remove row').click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()
+  await expect(cell(2, 1)).toHaveValue('002')
+  await page.getByText('Preview table', { exact: true }).click()
+  await expect(page.locator('details').getByRole('cell', { name: '12,50' })).toBeVisible()
+  await publishTable('Original values')
+  await button('Create revision').click()
+  await cell(2, 2).focus()
+  await button('Move row up').click()
+  await button('Move column left').click()
+  await expect(page.getByLabel('Heading 1')).toHaveValue('Value')
+  await expect(cell(1, 1)).toHaveValue('ÆØÅ\n  line 2 ')
+  await cell(2, 1).fill('12.75')
+  await button('Add row').click()
+  await button('Remove row').click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Remove', exact: true }).click()
+  await publishTable('Reordered and updated')
+  await button('Compare versions').click()
+  await expect(page.locator('td del').filter({ hasText: '12,50' })).toBeVisible()
+  await expect(page.locator('td ins').filter({ hasText: '12.75' })).toBeVisible()
+  const backup = await exportBackup(page)
+  const fresh = await browser.newContext()
+  const restored = await fresh.newPage()
+  await restored.addInitScript(() => localStorage.setItem('reqlib.language', 'en'))
+  await importFile(restored, { name: 'table.json', mimeType: 'application/json', buffer: Buffer.from(backup) })
+  await restored.reload()
+  const { requirementVersions: versions } = JSON.parse(await exportBackup(restored))
+  expect(versions[0].contentBlocks[0]).toMatchObject({ headings: ['ID', 'Value'], rows: [['001', '12,50'], ['002', 'ÆØÅ\n  line 2 ']] })
+  expect(versions[1].contentBlocks[0]).toMatchObject({ id: versions[0].contentBlocks[0].id, headings: ['Value', 'ID'], rows: [['ÆØÅ\n  line 2 ', '002'], ['12.75', '001']] })
+  await fresh.close()
+})
+
+test('author, publish, revise, compare, package, publish package, export and restore in an empty browser', async ({ page, browser, baseURL }) => {
+  test.setTimeout(60_000)
+  const origin = new URL(baseURL!).origin
+  const problems = await watch(page, origin)
+  await createDraft(page)
 
   // First publication: comment is prefilled, code is assigned
   await page.getByRole('toolbar', { name: 'Requirement actions' }).getByRole('button', { name: 'Publish revision' }).click()

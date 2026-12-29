@@ -61,7 +61,7 @@ PR #2: 580 Vitest tests and 10 Chromium tests passed locally. CLI validation acc
 
 ### 5. Block editor and classification
 
-The basic grid supports string input and adding rows and columns. Numbering is local. Imported references are listed by code point offset and must be removed before editing prose; reference insertion comes in step 8. The full builder and clipboard parser remain steps 6 and 7.
+Numbering is local. Imported references are listed by code point offset and must be removed before editing prose; reference insertion comes in step 8.
 
 - [x] Keep required prose first, sortable blocks second and source references last. Support adding, editing, moving and removing blocks. Protect referenced targets from deletion.
 - [x] Provide explicit normative or informative roles, automatic or custom wording, live preview, draft validation and revision comparison. Exercise shared controls with fixtures before enabling individual builders.
@@ -71,8 +71,8 @@ The basic grid supports string input and adding rows and columns. Numbering is l
 
 ### 6. Table builder
 
-- [ ] Create editable plain-text grids, define headings, add, move and remove rows and columns, validate shape, preview and show changed cells across revisions.
-- [ ] **Accept when:** create, publish, revise, export to JSON and reopen a table. Verify both revisions retain the exact original cell strings and order.
+- [x] Create editable [plain-text grids](ui.md#table-builder), define headings, add, move and remove rows and columns, validate shape, preview and show changed cells across revisions.
+- [x] **Accept when:** create, publish, revise, export to JSON and reopen a table. Verify both revisions retain the exact original cell strings and order.
 
 ### 7. Paste from Excel
 
