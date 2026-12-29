@@ -1,6 +1,6 @@
 # Specification: Overview and Scope
 
-**Version:** 0.20
+**Version:** 0.21
 
 **Status:** Governing MVP specification  
 **Language:** English for specification and code. The UI defaults to Norwegian Bokmål (`nb-NO`), with English selectable (set in `config.md`).

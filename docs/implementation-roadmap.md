@@ -14,12 +14,12 @@ Change the file version only when the data contract changes, not for a UI releas
 | 4 | Content block data model (format 1.3) | Delivered | #5 |
 | 5 | Block editor and classification | Delivered | #5 |
 | 6 | Table builder | Delivered | #6, #8 |
-| 7 | Paste from Excel | **Open** (postponed) | |
+| 7 | Paste from Excel | Delivered | #14 |
 | 8 | Numbering, references and printable package documents | Delivered | #9 |
 | 9 | SVG validation, sanitisation and quarantine (format 1.4) | Delivered | #10 |
 | 10 | SVG import and illustration editor | Delivered | #11 |
 
-Milestone M3 (technical tables) stays incomplete until step 7 is done. M1, M2, M4 and M5 are complete. Not in any step: a document view for project baselines, and native Word/PDF exporters.
+All milestones (M1–M5) are complete. Not in any step: a document view for project baselines, and native Word/PDF exporters.
 
 ## Delivery infrastructure: GitHub Pages previews
 
@@ -40,7 +40,4 @@ Copy this checklist into each implementation PR. Merge only after review and the
 
 ## Open steps
 
-### 7. Paste from Excel
-
-- [ ] Implement [clipboard paste](ui.md#paste-from-excel) from HTML tables and quoted TSV. Keep displayed strings independent of locale. Preview headings, merged cells, expansion and overwrites; support cancellation and single-step undo.
-- [ ] **Accept when:** mixed Norwegian, US and UK values, leading zeros, multiline text and empty cells round-trip unchanged. Cancellation and undo preserve the previous grid. No formulas execute or external resources load.
+None. Add new steps here with an acceptance check.
