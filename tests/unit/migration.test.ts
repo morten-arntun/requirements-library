@@ -10,6 +10,19 @@ import { createMigrator, MIGRATABLE_SCHEMA_VERSIONS, migrateDocument, migratePac
 import { createIndexedDbRepository } from '../../src/storage/indexeddb'
 import { STORES_V1 } from '../../src/storage/indexeddb/db'
 import { fixturesDir, readDoc, readRaw } from './helpers/fixtures'
+import { classifyFormat } from '../../src/import-export/migrate'
+
+describe('schema compatibility', () => {
+  const supported = ['1.0', '1.2', '1.4']
+  it.each([
+    ['1.4', 'compatible'], ['1.2', 'upgrade_available'], ['1.7', 'newer_unsupported'],
+    ['1.10', 'newer_unsupported'], ['2.0', 'newer_unsupported'], ['0.9', 'legacy_unsupported'],
+    ['1.3', 'legacy_unsupported'], ['01.4', 'invalid_version'], ['1.4.0', 'invalid_version'],
+    [1.4, 'invalid_version'], [undefined, 'invalid_version'], [null, 'invalid_version'],
+  ])('classifies %j against 1.4', (value, state) => {
+    expect(classifyFormat(value, supported)).toMatchObject({ state, current: '1.4' })
+  })
+})
 
 const plan = (text: string) => planImport(text, { validator: ajvValidator })
 const legacy = readdirSync(join(fixturesDir, 'legacy-1.0'))
@@ -37,7 +50,7 @@ describe('ordered migrations on a temporary copy', () => {
       },
     })
     expect(seen).toEqual(versions)
-    expect(result).toEqual({ ok: true, from: '1.1', document: { schemaVersion: '1.3', history: ['original', '1.2', '1.3'] } })
+    expect(result).toMatchObject({ ok: true, from: '1.1', compatibility: { state: 'upgrade_available' }, document: { schemaVersion: '1.3', history: ['original', '1.2', '1.3'] } })
     expect(source.history).toEqual(['original'])
   })
 
@@ -85,7 +98,7 @@ describe('file format migration 1.0 -> 1.1', () => {
   })
   it('leaves current documents untouched and rejects unknown versions', () => {
     const doc = readDoc('valid/backup-full.json') as unknown as Record<string, unknown>
-    expect(migrateDocument(doc, ajvValidator)).toEqual({ ok: true, document: doc })
+    expect(migrateDocument(doc, ajvValidator)).toMatchObject({ ok: true, document: doc, compatibility: { state: 'compatible' } })
     for (const schemaVersion of ['2.0', '0.9', undefined, 1.1, null]) {
       expect(migrateDocument({ ...doc, schemaVersion }, ajvValidator)).toMatchObject({
         ok: false, issues: [{ code: 'import.unsupportedSchemaVersion' }],

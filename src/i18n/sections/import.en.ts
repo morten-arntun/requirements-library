@@ -1,5 +1,16 @@
 /** Owner: validation/import/export agent (keys: validation.domain.*, import.*, export.*). */
 export const importEn = {
+  'import.format.compatible': 'Compatible file format ({current})',
+  'import.format.upgrade_available': 'Upgrade available',
+  'import.format.upgradeHelp': 'Import will upgrade the data from {source} to {current}. The original file stays unchanged.',
+  'import.format.impact': 'Locked package versions become published. New backups use the current format.',
+  'import.format.versions': 'File format: {source}. Current format: {current}.',
+  'import.format.newer_unsupported': 'Newer file format',
+  'import.format.newer_unsupported.help': 'Update the application to a version that supports this file. Supported formats: {supported}.',
+  'import.format.legacy_unsupported': 'Unsupported older file format',
+  'import.format.legacy_unsupported.help': 'Use a compatible application to export the file in a supported format: {supported}.',
+  'import.format.invalid_version': 'Missing or invalid schema version',
+  'import.format.invalid_version.help': 'Export a new JSON file from the original application. The schemaVersion field must be a string such as “{current}”.',
   'validation.domain.duplicateId': 'ID {id} is used more than once',
   'validation.domain.unresolvedReference': 'Reference to unknown {target} {id}',
   'validation.domain.categoryCycle': 'Category hierarchy contains a cycle',

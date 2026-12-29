@@ -52,6 +52,8 @@ Use HTML or tabs only to identify table structure. Preview and insert all values
 
 ### Schema upgrade notices
 
+The import preview distinguishes five states. A registered current format is `compatible`; only a registered earlier format has `upgrade_available`. A numeric major.minor version above the current format is `newer_unsupported`; an unregistered older version is `legacy_unsupported`. Missing, non-string or malformed versions are `invalid_version`. The last three block import without an override. Compatibility never bypasses file or domain validation.
+
 - In the import preview, show the original and target file formats, upgrade path and number of transitions. Explain that the original file stays unchanged and new backups use the target format. Show no upgrade notice for the current format.
 - Nest a collapsible section for each transition under “What's new?”. Include every target after the source through the current format, exactly once, newest first. Expand the newest by default, collapse earlier entries and provide expand/collapse all. Each entry separates new features, format changes and effects on existing data.
 - For example, a 1.1 file opened by a hypothetical 1.3 importer shows the path 1.1 → 1.2 → 1.3, with 1.3 expanded and 1.2 collapsed. It does not show the 1.1 release notes. Migration itself runs in the opposite order to the displayed entries.

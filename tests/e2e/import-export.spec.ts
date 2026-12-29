@@ -3,6 +3,17 @@ import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
 
 const fixture = join(import.meta.dirname, '..', 'fixtures', 'valid', 'backup-full.json')
+
+test('newer formats cannot be imported and the next valid file works', async ({ page }) => {
+  await page.goto('./#/import-export')
+  const input = page.getByTestId('io-import-input')
+  await input.setInputFiles({ name: 'future.json', mimeType: 'application/json', buffer: Buffer.from('{"schemaVersion":"1.7"}') })
+  await expect(page.getByRole('alert')).toContainText('Newer file format')
+  await expect(page.getByRole('alert')).toContainText('1.7')
+  await expect(page.getByRole('button', { name: 'Import…' })).toHaveCount(0)
+  await input.setInputFiles(fixture)
+  await expect(page.getByTestId('schema-status')).toHaveAttribute('data-state', 'compatible')
+})
 const normalise = (s: string) => s.replace(/("createdAt": )"[^"]*"/, '$1"<normalised>"')
 
 test.beforeEach(async ({ page }) => {

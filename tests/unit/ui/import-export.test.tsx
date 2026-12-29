@@ -66,6 +66,25 @@ async function upload(user: ReturnType<typeof userEvent.setup>, file: File) {
   return await screen.findByTestId('io-import-preview')
 }
 
+describe('format notice', () => {
+  it.each([
+    ['1.7', 'Newer file format'], ['0.8', 'Unsupported older file format'],
+    ['unknown', 'Missing or invalid schema version'], [undefined, 'Missing or invalid schema version'],
+  ])('blocks %s without writing', async (schemaVersion, message) => {
+    const { repo, user } = await setup(libraryFrom())
+    const before = await repo.load()
+    const preview = within(await upload(user, fileFrom('data.json', JSON.stringify({ schemaVersion }))))
+    expect(preview.getByText(message!)).toBeTruthy()
+    expect(preview.queryByRole('button', { name: 'Import…' })).toBeNull()
+    expect(await repo.load()).toEqual(before)
+  })
+  it.each([['valid', 'compatible'], ['legacy-1.0', 'upgrade_available']])('labels %s', async (dir, state) => {
+    const { user } = await setup()
+    const preview = within(await upload(user, fileFrom('file.json', readRaw(dir + '/backup-minimal.json'))))
+    expect(preview.getByTestId('schema-status').dataset.state).toBe(state)
+  })
+})
+
 describe('export complete backup', () => {
   it('downloads exactly the exportBackup output and updates the storage status', async () => {
     const data = libraryFrom()

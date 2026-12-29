@@ -8,7 +8,7 @@ import { SCHEMA_VERSION, type AppConfig, type LibraryDocument } from '../models'
 import { error, hasErrors, warning } from './issues'
 import type { SchemaValidator, ValidationIssue } from './schemaValidator'
 import { validateDomain } from './validateDomain'
-import { migrateDocument } from '../../import-export/migrate'
+import { migrateDocument, type Compatibility } from '../../import-export/migrate'
 
 export type ImportInput = string | ArrayBuffer | Uint8Array
 
@@ -18,6 +18,7 @@ export interface ImportValidationOptions {
 }
 
 export interface ImportValidationResult {
+  compatibility?: Compatibility
   /** Present only if there are no errors. */
   document?: LibraryDocument
   /** Errors (severity "error") and warnings. */
@@ -75,7 +76,7 @@ export function validateImport(input: ImportInput, opts: ImportValidationOptions
 
     // 3-4. Check limits and validate the original and every migration target.
     const migrated = migrateDocument(parsed as Record<string, unknown>, opts.validator, cfg.maxImportObjects)
-    if (!migrated.ok) return { issues: migrated.issues }
+    if (!migrated.ok) return { issues: migrated.issues, compatibility: migrated.compatibility }
     if (migrated.from) issues.push(warning('/schemaVersion', 'import.migrated', { from: migrated.from, to: SCHEMA_VERSION }))
     const obj = migrated.document
 
@@ -95,7 +96,7 @@ export function validateImport(input: ImportInput, opts: ImportValidationOptions
 
     // 5-7. Domain checks
     issues.push(...validateDomain(doc, cfg))
-    return hasErrors(issues) ? { issues } : { document: doc, issues }
+    return hasErrors(issues) ? { issues } : { document: doc, issues, compatibility: migrated.compatibility }
   } catch (e) {
     return { issues: [...issues, error('/', 'import.unexpectedError', { message: e instanceof Error ? e.message : String(e) })] }
   }
