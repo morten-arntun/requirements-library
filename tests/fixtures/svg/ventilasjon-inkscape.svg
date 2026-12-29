@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Created with Inkscape (http://www.inkscape.org/) -->
+<svg
+   width="160mm"
+   height="80mm"
+   viewBox="0 0 160 80"
+   version="1.1"
+   id="svg1"
+   inkscape:version="1.3 (0e150ed6c4, 2023-07-21)"
+   sodipodi:docname="ventilasjon.svg"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <sodipodi:namedview id="namedview1" pagecolor="#ffffff" inkscape:zoom="1.2" />
+  <metadata id="metadata1"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description/></rdf:RDF></metadata>
+  <defs id="defs1">
+    <marker style="overflow:visible" id="Arrow" refX="0" refY="0" orient="auto-start-reverse" inkscape:stockid="Arrow" markerWidth="5" markerHeight="5" viewBox="0 0 5 5">
+      <path style="fill:context-stroke;fill-rule:evenodd;stroke:none" d="M 0 0 L 5 2.5 L 0 5 Z" id="path1" />
+    </marker>
+  </defs>
+  <g inkscape:label="Lag 1" inkscape:groupmode="layer" id="layer1">
+    <rect style="fill:#e8f1fa;stroke:#123456;stroke-width:0.5" id="rect1" width="60" height="30" x="10" y="20" />
+    <path style="fill:none;stroke:#000000;stroke-width:0.6;stroke-dasharray:2,1;marker-end:url(#Arrow)" d="M 70,35 H 140" id="path2" />
+    <text xml:space="preserve" style="font-size:5px;font-family:'DejaVu Sans';text-anchor:middle;fill:#000000;-inkscape-font-specification:'DejaVu Sans'" x="40" y="37" id="text1"><tspan sodipodi:role="line" id="tspan1" x="40" y="37">Aggregat 360.01</tspan></text>
+    <text style="font-size:4px;font-family:sans-serif" x="105" y="31" id="text2">Tilluft → rom</text>
+  </g>
+</svg>

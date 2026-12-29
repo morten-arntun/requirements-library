@@ -24,7 +24,7 @@ export function FigureView({ block, caption, changed, side }: {
       {check.ok ? (
         <img
           src={'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(block.content)}
-          alt={block.title ?? ''}
+          alt={block.altText?.trim() || block.title || ''}
           className="max-h-[32rem] max-w-full border border-neutral-200 bg-white"
           decoding="async"
           referrerPolicy="no-referrer"

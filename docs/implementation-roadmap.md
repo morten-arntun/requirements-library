@@ -17,7 +17,7 @@ Specification 0.14, PR #1, defines the original plan. Step 3a adds verification 
 | 9 | SVG validation, sanitisation and quarantine | 8 | 1.4 | |
 | 10 | SVG import and illustration editor | 9 | 1.4 | M5: Tables and illustrations |
 
-Format 1.3 supports tables. Format 1.4 adds static SVG illustrations (step 9); import and editing arrive in step 10. Change the file version only when the data contract changes, not for a UI release. Use synthetic future formats until their schemas ship. Keep unfinished features unavailable to users: reject unsupported operations explicitly rather than losing content or producing incomplete documents.
+Format 1.3 supports tables. Format 1.4 adds static SVG illustrations (steps 9 and 10). Change the file version only when the data contract changes, not for a UI release. Use synthetic future formats until their schemas ship. Keep unfinished features unavailable to users: reject unsupported operations explicitly rather than losing content or producing incomplete documents.
 
 ## Delivery infrastructure: GitHub Pages previews
 
@@ -99,6 +99,7 @@ Numbering is local. Imported references are listed by code point offset and must
 
 ### 10. SVG import and illustration editor
 
-- [ ] Enable local paste and file selection through the tested policy. Show only the validated preview, report removals and require approval for modifications. Support replacement, alternative text, roles and shared caption controls.
-- [ ] Compare approved drawings across revisions and connect them to references, frozen projects, preview and print.
-- [ ] **Accept when:** import a compatible synthetic engineering diagram, publish it, replace it in a new revision and reopen the original baseline without source files. Verify the old drawing, caption and references remain intact. Cancellation or rejection must leave the current figure unchanged.
+- [x] Enable local paste and file selection through the tested policy. Show only the validated preview, report removals and require approval for modifications. Support replacement, alternative text, roles and shared caption controls.
+- [x] Compare approved drawings across revisions and connect them to references, frozen projects, preview and print.
+- [x] **Accept when:** import a compatible synthetic engineering diagram, publish it, replace it in a new revision and reopen the original baseline without source files. Verify the old drawing, caption and references remain intact. Cancellation or rejection must leave the current figure unchanged.
+- Delivered: «Legg til figur» / «Erstatt tegning» with paste and file selection, local review (`src/core/svg/sanitize.ts`) with Godkjent / Endret / Avvist, removal counts and required approval for modified drawings; optional `altText`; figure captions, references, comparison, package documents and print use the same approved drawing. Tests: `tests/unit/svg-review.test.ts`, `tests/e2e/svg-editor.spec.ts`.

@@ -49,7 +49,7 @@ Implemented in `src/core/svg/policy.ts` and used by the app, import validation a
 | IDs | 2 000 |
 | Marker instances × marker content elements | 50 000 |
 
-Each limit is covered by `tests/unit/svg-policy.test.ts`. Paste and upload stay disabled until step 10.
+Each limit is covered by `tests/unit/svg-policy.test.ts`. Paste and file selection (step 10) go through `src/core/svg/sanitize.ts`: it removes comments, the XML declaration, editor metadata (`metadata`, `inkscape:*`, `sodipodi:*` and similar), editor attributes, `class` and neutral style settings, converts inline styles of allowed presentation properties to attributes, rejects every other style property, and validates the serialised result with the policy above. Input is limited to 1 MiB of uncompressed UTF-8; compressed SVGZ is rejected.
 
 ## Rendering
 
