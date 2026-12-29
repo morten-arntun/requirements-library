@@ -43,7 +43,14 @@ export function ImportPreview({ fileName, plan, children }: { fileName: string; 
           className="rounded border border-blue-300 bg-blue-50 px-3 py-2 text-sm text-blue-950">
           <p className="font-semibold">{t('import.format.upgrade_available')}</p>
           <p className="mt-1">{t('import.format.upgradeHelp', { ...format })}</p>
-          <p className="mt-1">{t('import.format.impact')}</p>
+          <details open className="mt-2">
+            <summary className="cursor-pointer font-medium">1.2: {t('req.field.verificationMethod')}</summary>
+            <p>{t('import.format.impact')}</p>
+          </details>
+          {format.source === '1.0' && <details className="mt-1">
+            <summary className="cursor-pointer font-medium">1.1: {t('import.format.locked')}</summary>
+            <p>{t('import.format.projects')}</p>
+          </details>}
           <p className="mt-1">{t('io.import.okNotice')}</p>
         </div>
       ) : plan.ok ? (

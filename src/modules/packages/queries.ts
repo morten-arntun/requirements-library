@@ -186,6 +186,7 @@ export interface ResolvedReference {
   title?: string
   versionNumber?: number
   obligation?: RequirementVersion['obligation']
+  verificationMethod?: RequirementVersion['verificationMethod']
   withdrawn: boolean
   /** The current published version, if newer than the referenced one. */
   newerVersion?: RequirementVersion
@@ -203,6 +204,7 @@ export function resolveReference(data: LibraryData, requirementVersionId: string
     title: version?.title,
     versionNumber: version?.versionNumber,
     obligation: version?.obligation,
+    verificationMethod: version?.verificationMethod,
     withdrawn: isWithdrawn(requirement),
     newerVersion: current && version && current.versionNumber > version.versionNumber ? current : undefined,
   }

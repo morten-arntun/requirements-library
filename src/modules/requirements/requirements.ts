@@ -11,11 +11,14 @@ import { checkMultiLine, checkSingleLine, normaliseMultiLine } from './text'
 import { context, fail, failMany, type OpContext, type OpResult } from './types'
 
 export type Obligation = RequirementVersion['obligation']
+export type VerificationMethod = NonNullable<RequirementVersion['verificationMethod']>
+export const verificationMethods: readonly VerificationMethod[] = ['inspection', 'analysis', 'demonstration', 'test', 'document_review']
 
 export interface DraftContent {
   title: string
   text: string
   obligation: Obligation
+  verificationMethod?: VerificationMethod
   sourceReference?: string
 }
 
@@ -29,6 +32,8 @@ function checkContent(c: DraftContent): ValidationIssue[] {
     ...checkSingleLine(c.title, '/requirementVersions/title', 'req.error.titleRequired'),
     ...checkMultiLine(c.text, '/requirementVersions/text', 'req.error.textRequired'),
   ]
+  if (c.verificationMethod !== undefined && !verificationMethods.includes(c.verificationMethod))
+    issues.push({ path: '/requirementVersions/verificationMethod', code: 'req.error.verificationMethod', params: {}, severity: 'error' })
   if (c.obligation !== 'shall' && c.obligation !== 'should')
     issues.push({ path: '/requirementVersions/obligation', code: 'req.error.obligationInvalid', params: {}, severity: 'error' })
   if (c.sourceReference?.trim()) issues.push(...checkSingleLine(c.sourceReference, '/requirementVersions/sourceReference', 'req.error.singleLine'))
@@ -47,6 +52,7 @@ function contentFields(c: DraftContent) {
     title: c.title.trim(),
     text: normaliseMultiLine(c.text),
     obligation: c.obligation,
+    ...(c.verificationMethod ? { verificationMethod: c.verificationMethod } : {}),
     ...(c.sourceReference?.trim() ? { sourceReference: c.sourceReference.trim() } : {}),
   }
 }
@@ -108,7 +114,7 @@ export function editDraft(data: LibraryData, requirementId: string, content: Dra
   if (!draft) return fail('req.error.noDraft')
   const issues = checkContent(content)
   if (issues.length) return failMany(issues)
-  const { sourceReference: _s, ...rest } = draft
+  const { sourceReference: _s, verificationMethod: _v, ...rest } = draft
   const version: RequirementVersion = { ...rest, ...contentFields(content), ...(ctx.author ? { author: ctx.author } : {}), lastChange: ctx.now }
   return { ok: true, changes: { upsert: { requirements: [touch(req, ctx.now)], requirementVersions: [version] } } }
 }
@@ -140,6 +146,7 @@ export function createRevision(
     title: current.title,
     text: current.text,
     obligation: current.obligation,
+    ...(current.verificationMethod ? { verificationMethod: current.verificationMethod } : {}),
     ...(current.sourceReference ? { sourceReference: current.sourceReference } : {}),
     author,
     createdAt: ctx.now,

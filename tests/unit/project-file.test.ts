@@ -16,6 +16,21 @@ const data = () => withProject(libraryFrom('valid/backup-large.json'))
 const createdAt = '2026-11-03T09:00:00Z'
 
 describe('exportProjectFile', () => {
+  it('opens the original 1.1 project with its original integrity evidence', async () => {
+    const original = readRaw('legacy-1.1/P-2027-baseline-1.json')
+    const result = await verifyProjectFile(original)
+    expect(result).toMatchObject({ valid: true, hashOk: true, document: JSON.parse(original) })
+  })
+  it('pins verification to the selected revision and includes it in the integrity check', async () => {
+    const d = data()
+    const pinned = projectFileData(d, PROJECT, BASELINE_1).requirementVersions[0]
+    d.requirementVersions.find(v => v.id === pinned.id)!.verificationMethod = 'document_review'
+    const text = await exportProjectFile(d, PROJECT, BASELINE_1, { createdAt })
+    expect((await verifyProjectFile(text)).hashOk).toBe(true)
+    const doc = JSON.parse(text)
+    expect(doc.requirementVersions.find((v: {id: string}) => v.id === pinned.id).verificationMethod).toBe('document_review')
+    expect((await verifyProjectFile(text.replace('"document_review"', '"analysis"'))).hashOk).toBe(false)
+  })
   it('matches the project file fixture byte for byte', async () => {
     expect(await exportProjectFile(data(), PROJECT, BASELINE_1, { createdAt })).toBe(readRaw('project/P-2027-baseline-1.json'))
   })

@@ -1,6 +1,6 @@
 # Implementation roadmap
 
-Specification 0.14, PR #1, defines the requirements. This plan sequences nine separately reviewable changes after that PR merges. Numbers 2 through 10 are planning labels, not reserved GitHub PR numbers. Record the actual PR and test evidence when each delivery merges. Unchecked items are planned work, not released features.
+Specification 0.14, PR #1, defines the original plan. Step 3a adds verification methods before content blocks. Step numbers are planning labels, not reserved GitHub PR numbers. Record the actual PR and test evidence when each delivery merges. Unchecked items are planned work, not released features.
 
 ## Dependencies and milestones
 
@@ -8,15 +8,16 @@ Specification 0.14, PR #1, defines the requirements. This plan sequences nine se
 | --- | --- | --- | --- | --- |
 | 2 | Schema versioning and migration | PR #1 | 1.1 | |
 | 3 | Upgrade dialog and changelog | 2 | 1.1 | M1: Safe upgrades |
-| 4 | Content block data model | 3 | 1.2 | |
-| 5 | Block editor and classification | 4 | 1.2 | M2: Structured content |
-| 6 | Table builder | 5 | 1.2 | |
-| 7 | Paste from Excel | 6 | 1.2 | M3: Technical tables |
-| 8 | Numbering, references and exports | 7 | 1.2 | M4: Document output |
-| 9 | SVG validation, sanitisation and quarantine | 8 | 1.3 | |
-| 10 | SVG import and illustration editor | 9 | 1.3 | M5: Tables and illustrations |
+| 3a | Predefined verification methods | 3 | 1.2 | Revision-specific verification |
+| 4 | Content block data model | 3a | 1.3 | |
+| 5 | Block editor and classification | 4 | 1.3 | M2: Structured content |
+| 6 | Table builder | 5 | 1.3 | |
+| 7 | Paste from Excel | 6 | 1.3 | M3: Technical tables |
+| 8 | Numbering, references and exports | 7 | 1.3 | M4: Document output |
+| 9 | SVG validation, sanitisation and quarantine | 8 | 1.4 | |
+| 10 | SVG import and illustration editor | 9 | 1.4 | M5: Tables and illustrations |
 
-Formats 1.2 and 1.3 are proposals. Change the file version only when the data contract changes, not for a UI release. Use synthetic future formats until their schemas ship. Keep unfinished features unavailable to users: reject unsupported operations explicitly rather than losing content or producing incomplete documents.
+Formats 1.3 and 1.4 are proposals. Change the file version only when the data contract changes, not for a UI release. Use synthetic future formats until their schemas ship. Keep unfinished features unavailable to users: reject unsupported operations explicitly rather than losing content or producing incomplete documents.
 
 ## Checks for every delivery
 
@@ -35,7 +36,7 @@ Copy this checklist into each implementation PR. Merge only after review and the
 - [x] Validate the source and each intermediate result on a temporary copy. Commit atomically; preserve the original file and working library on failure.
 - [x] **Accept when:** 1.1 round-trips without loss, and a simulated failed second migration, conflict or cancelled transaction leaves no partial writes. Follow the [migration contract](data-model.md#versioning-and-migration).
 
-PR #2: 580 Vitest tests and 10 Chromium tests passed locally. CLI validation accepted all nine current and legacy fixtures. The production format remains 1.1; multi-step tests use synthetic versions.
+PR #2: 580 Vitest tests and 10 Chromium tests passed locally. CLI validation accepted all nine current and legacy fixtures. At step 2 the production format remained 1.1; multi-step tests use synthetic versions.
 
 ### 3. Upgrade dialog and changelog
 
@@ -46,7 +47,7 @@ PR #2: 580 Vitest tests and 10 Chromium tests passed locally. CLI validation acc
 
 ### 4. Content block data model
 
-- [ ] Define the 1.2 schema, types, migration and fixtures for ordered optional blocks, stable UUIDs, string headings and cells, roles, caption inputs and same-version [block references](data-model.md#block-references).
+- [ ] Define the 1.3 schema, types, migration and fixtures for ordered optional blocks, stable UUIDs, string headings and cells, roles, caption inputs and same-version [block references](data-model.md#block-references).
 - [ ] Preserve order, content and references in revisions, backups, packages and frozen snapshots. Reserve SVG support for step 9; do not accept unchecked illustrations.
 - [ ] **Accept when:** migrating a 1.1 text-only library creates no engineering revisions or empty block fields. A synthetic table and its references survive JSON round-trip without changing published history.
 
@@ -79,9 +80,9 @@ PR #2: 580 Vitest tests and 10 Chromium tests passed locally. CLI validation acc
 
 ### 9. SVG validation, sanitisation and quarantine
 
-- [ ] Define the 1.3 illustration contract, migration and separate policy version. Implement the [static SVG profile](svg.md#static-profile), documented resource limits, isolated rendering and validation on JSON input and use. Keep paste and upload disabled.
+- [ ] Define the 1.4 illustration contract, migration and separate policy version. Implement the [static SVG profile](svg.md#static-profile), documented resource limits, isolated rendering and validation on JSON input and use. Keep paste and upload disabled.
 - [ ] Add [restore quarantine](svg.md#restore-quarantine) only for eligible historical drawings in confirmed complete backup restores. Preserve originals as inert data and block affected document exports.
-- [ ] **Accept when:** test the full 1.1 to 1.2 to 1.3 chain. Verify rejected drawings never render or fetch resources, ordinary imports remain atomic and approved recovery preserves history without exposing blocked content.
+- [ ] **Accept when:** test the full 1.0 through 1.4 chain. Verify rejected drawings never render or fetch resources, ordinary imports remain atomic and approved recovery preserves history without exposing blocked content.
 
 ### 10. SVG import and illustration editor
 

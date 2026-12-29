@@ -12,6 +12,10 @@
 - Show status for last local save, last successful file export and changes since export. Do not claim data is backed up just because IndexedDB is updated.
 - GitHub actions are shown only when the optional integration is enabled.
 
+### Verification method
+
+New and editable drafts offer a single optional method. Use inspection for observable attributes, analysis for calculations, demonstration for showing an operation, test for measured results against criteria and document review for submitted evidence. Unspecified is not an approval. Copy the method into a new draft and allow clearing it. Show changes in revision comparison and use the pinned revision in packages and projects.
+
 ### Table and illustration classification
 
 Show the requirement text first, then a single ordered list of tables and illustrations with “Move up” / “Flytt opp” and “Move down” / “Flytt ned” controls. Do not interleave blocks with paragraphs. Keep source references after the list. Explain that a table or figure cannot replace the required wording.

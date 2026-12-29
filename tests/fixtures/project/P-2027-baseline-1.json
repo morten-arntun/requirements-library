@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.1",
+  "schemaVersion": "1.2",
   "header": {
     "fileType": "project",
     "createdAt": "2026-11-03T09:00:00Z",
@@ -11,7 +11,7 @@
     "title": "P-2027 New school",
     "redacted": false,
     "readOnly": true,
-    "contentHash": "sha256:9281936b285c47984dd1cbd435d963aac8d8877aa7723f358f64ce2c51aece4f"
+    "contentHash": "sha256:d699ba6f3db5d3e40771cb92ee08fac1b5e5db49e516e0a0e9201d6028bfc89d"
   },
   "library": {
     "id": "3f0c0000-1a2b-4c3d-8e4f-000000000001",

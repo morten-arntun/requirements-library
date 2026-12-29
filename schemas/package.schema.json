@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://reqlib.invalid/schemas/1.1/package.schema.json",
+  "$id": "https://reqlib.invalid/schemas/1.2/package.schema.json",
   "title": "Package",
   "type": "object",
   "required": [

@@ -281,6 +281,7 @@ export interface ResolvedEntry {
   title: string
   versionNumber?: number
   obligation?: RequirementVersion['obligation']
+  verificationMethod?: RequirementVersion['verificationMethod']
   withdrawn: boolean
   sources: SourcePackage[]
   deviation?: ProjectDeviation
@@ -304,6 +305,7 @@ export function resolveEntries(data: ReadData, baseline: ProjectBaseline): Resol
         title: version?.title ?? '',
         versionNumber: version?.versionNumber,
         obligation: version?.obligation,
+        verificationMethod: version?.verificationMethod,
         withdrawn: isWithdrawn(requirement),
         sources: entry.sourcePackageVersionIds.map((id) => sourcePackage(data, id)),
         deviation: entry.deviation,

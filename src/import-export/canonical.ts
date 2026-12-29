@@ -20,7 +20,7 @@ export const KEY_ORDER = {
   requirement: ['id', 'code', 'primarySubjectAreaId', 'categoryIds', 'lifecycle', 'createdAt', 'lastChange'],
   lifecycleEvent: ['status', 'comment', 'author', 'at'],
   author: ['name', 'title'],
-  requirementVersion: ['id', 'requirementId', 'versionNumber', 'status', 'title', 'text', 'obligation', 'sourceReference', 'author', 'revisionComment', 'createdAt', 'publishedAt', 'lastChange'],
+  requirementVersion: ['id', 'requirementId', 'versionNumber', 'status', 'title', 'text', 'obligation', 'verificationMethod', 'sourceReference', 'author', 'revisionComment', 'createdAt', 'publishedAt', 'lastChange'],
   package: ['id', 'code', 'name', 'description', 'createdAt', 'lastChange'],
   packageVersion: ['id', 'packageId', 'versionNumber', 'status', 'items', 'author', 'revisionComment', 'createdAt', 'publishedAt', 'lastChange'],
   section: ['kind', 'title', 'children'],

@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { VerificationField } from './VerificationField'
 import type { LibraryData, Requirement, RequirementVersion } from '../../core/models'
 import { formatDate } from '../../core/time'
 import {
@@ -48,6 +49,7 @@ function VersionView({ version }: { version: RequirementVersion }) {
         <Meta label={t('req.field.obligation')}>
           <ObligationBadge obligation={version.obligation} />
         </Meta>
+        <Meta label={t('req.field.verificationMethod')}>{t(`verification.${version.verificationMethod ?? 'unspecified'}`)}</Meta>
         <Meta label={t('req.field.sourceReference')}>
           <SourceReference value={version.sourceReference} />
         </Meta>
@@ -78,11 +80,12 @@ function DraftEditor({
   const [title, setTitle] = useState(draft.title)
   const [text, setText] = useState(draft.text)
   const [obligation, setObligation] = useState<Obligation>(draft.obligation)
+  const [method, setMethod] = useState(draft.verificationMethod)
   const [source, setSource] = useState(draft.sourceReference ?? '')
   const [saved, setSaved] = useState(false)
 
   const dirty =
-    title !== draft.title || text !== draft.text || obligation !== draft.obligation || source !== (draft.sourceReference ?? '')
+    title !== draft.title || text !== draft.text || obligation !== draft.obligation || method !== draft.verificationMethod || source !== (draft.sourceReference ?? '')
 
   // Unsaved draft edits live only in memory: ask the browser to warn before the tab is closed or reloaded.
   useEffect(() => {
@@ -97,7 +100,7 @@ function DraftEditor({
   }, [dirty, onDirtyChange])
 
   const save = async () => {
-    const r = await run((d, ctx) => editDraft(d, requirement.id, { title, text, obligation, sourceReference: source }, ctx))
+    const r = await run((d, ctx) => editDraft(d, requirement.id, { title, text, obligation, verificationMethod: method, sourceReference: source }, ctx))
     setSaved(Boolean(r))
   }
 
@@ -121,6 +124,7 @@ function DraftEditor({
             { value: 'should', label: t('obligation.should') },
           ]}
         />
+        <VerificationField value={method} onChange={value => { setMethod(value); setSaved(false) }} />
         <TextField
           label={t('req.field.sourceReference')}
           hint={t('req.field.sourceReferenceHint')}

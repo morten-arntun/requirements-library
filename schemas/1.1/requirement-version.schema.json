@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://reqlib.invalid/schemas/1.1/requirement-version.schema.json",
+  "title": "RequirementVersion",
+  "description": "Content of a requirement at one point in time. Immutable once published.",
+  "type": "object",
+  "required": [
+    "id",
+    "requirementId",
+    "versionNumber",
+    "status",
+    "title",
+    "text",
+    "obligation",
+    "author",
+    "createdAt",
+    "lastChange"
+  ],
+  "properties": {
+    "id": {
+      "$ref": "common.schema.json#/$defs/uuid"
+    },
+    "requirementId": {
+      "$ref": "common.schema.json#/$defs/uuid"
+    },
+    "versionNumber": {
+      "$ref": "common.schema.json#/$defs/positiveInteger"
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "published"
+      ]
+    },
+    "title": {
+      "$ref": "common.schema.json#/$defs/singleLine"
+    },
+    "text": {
+      "$ref": "common.schema.json#/$defs/plainText"
+    },
+    "obligation": {
+      "enum": [
+        "shall",
+        "should"
+      ]
+    },
+    "sourceReference": {
+      "$ref": "common.schema.json#/$defs/singleLine",
+      "description": "Free text or URL. Can be omitted in sharing exports."
+    },
+    "author": {
+      "$ref": "common.schema.json#/$defs/author"
+    },
+    "revisionComment": {
+      "$ref": "common.schema.json#/$defs/plainText"
+    },
+    "createdAt": {
+      "$ref": "common.schema.json#/$defs/dateTime"
+    },
+    "publishedAt": {
+      "$ref": "common.schema.json#/$defs/dateTime"
+    },
+    "lastChange": {
+      "$ref": "common.schema.json#/$defs/dateTime"
+    }
+  },
+  "if": {
+    "type": "object",
+    "properties": {
+      "status": {
+        "const": "published"
+      }
+    }
+  },
+  "then": {
+    "type": "object",
+    "required": [
+      "revisionComment",
+      "publishedAt"
+    ]
+  },
+  "else": {
+    "type": "object",
+    "properties": {
+      "publishedAt": false
+    }
+  },
+  "unevaluatedProperties": false
+}
