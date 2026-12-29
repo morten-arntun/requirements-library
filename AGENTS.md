@@ -25,4 +25,18 @@ Binding principles are in `docs/spec.md` (short; read it for any feature work). 
 
 ## Before a PR
 
-Run `npm test`, `npm run typecheck`, `npm run lint` and `npm run build`; report results. Add a row to `docs/changelog.md` and bump the version in `docs/spec.md` when the specification changes. Update the roadmap status table when a step lands. A new file format needs an archived schema, a migration in `src/import-export/migrate.ts`, fixtures and a row in `docs/file-formats.md`.
+Run what CI runs (`.github/workflows/ci.yml`), after `npm ci`:
+
+```bash
+npm run typecheck        # generate + tsc -b
+npm run lint             # oxlint; warnings are allowed, errors are not
+npm test                 # Vitest, tests/unit/
+npm run build
+npm run validate:files -- tests/fixtures/valid
+npx playwright install chromium   # once
+npm run test:e2e         # Playwright, tests/e2e/, builds and serves the production bundle itself
+```
+
+`npm run generate` writes types, Ajv validators and the config module from `schemas/` and `config.md`; `dev`, `build` and `test` run it automatically. Generated files are not committed. Report the results in the PR.
+
+Add a row to `docs/changelog.md` and bump the version in `docs/spec.md` when the specification changes. Update the roadmap status table when a step lands. A new file format needs the previous schema archived under `schemas/<version>/`, a transition in `src/import-export/migrate.ts`, fixtures in `tests/fixtures/` (`valid/`, `legacy-<version>/`) and a row in `docs/file-formats.md`.
