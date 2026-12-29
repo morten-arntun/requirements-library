@@ -37,7 +37,7 @@ async function exportBackup(page: Page): Promise<string> {
   await page.goto('./#/import-export')
   const [download] = await Promise.all([
     page.waitForEvent('download'),
-    page.getByRole('button', { name: 'Export complete backup', exact: true }).click(),
+    page.getByRole('button', { name: 'Export complete backup', exact: true }).first().click(),
   ])
   return readFileSync(await download.path(), 'utf8')
 }
@@ -47,7 +47,7 @@ async function importFile(page: Page, file: string | { name: string; mimeType: s
   await page.getByTestId('io-import-input').setInputFiles(file)
   const preview = page.getByTestId('io-import-preview')
   await expect(preview.getByText('The file passed all checks', { exact: false })).toBeVisible()
-  await preview.getByRole('button', { name: 'Import…' }).click()
+  await preview.getByRole('button', { name: /^Import( and upgrade)?…$/ }).click()
   await page.getByRole('dialog', { name: 'Import this file?' }).getByRole('button', { name: 'Import', exact: true }).click()
   await expect(page.getByText(/^Imported /)).toBeVisible()
 }
@@ -297,8 +297,8 @@ test('a restored backup shows its requirements after reload and opens a requirem
 test('upgrade notes show only newer versions with the newest expanded', async ({ page }) => {
   await page.goto('./#/import-export')
   const expected: Record<string, string[]> = {
-    '1.1': ['1.3: Content blocks', '1.2: Verification method'],
-    '1.2': ['1.3: Content blocks'],
+    '1.1': ['1.3: Content blocks and tables', '1.2: Verification methods'],
+    '1.2': ['1.3: Content blocks and tables'],
     '1.3': [],
   }
   for (const [version, older] of Object.entries(expected)) {
@@ -315,7 +315,7 @@ test('a file format 1.0 backup is migrated on import and exported as 1.4', async
   const legacy = join(import.meta.dirname, '..', 'fixtures', 'legacy-1.0', 'backup-full.json')
   await page.goto('./#/import-export')
   await page.getByTestId('io-import-input').setInputFiles(legacy)
-  await expect(page.getByTestId('io-import-preview').getByText(/1\.0.*1\.4/)).toBeVisible()
+  await expect(page.getByTestId('upgrade-path')).toContainText('1.0 → 1.1 → 1.2 → 1.3 → 1.4')
   await importFile(page, legacy)
   const doc = JSON.parse(await exportBackup(page))
   expect(doc.schemaVersion).toBe('1.4')

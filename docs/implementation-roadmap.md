@@ -9,7 +9,7 @@ Change the file version only when the data contract changes, not for a UI releas
 | Step | Delivery | Status | PR |
 | --- | --- | --- | --- |
 | 2 | Schema versioning and migration | Delivered | #2 |
-| 3 | Upgrade dialog and changelog | Partly: import shows compatibility states; dialog items below are open | #3 |
+| 3 | Upgrade dialog and changelog | Delivered | #3, #13 |
 | 3a | Verification methods (format 1.2) | Delivered | #4 |
 | 4 | Content block data model (format 1.3) | Delivered | #5 |
 | 5 | Block editor and classification | Delivered | #5 |
@@ -19,7 +19,7 @@ Change the file version only when the data contract changes, not for a UI releas
 | 9 | SVG validation, sanitisation and quarantine (format 1.4) | Delivered | #10 |
 | 10 | SVG import and illustration editor | Delivered | #11 |
 
-Milestones M1 (safe upgrades) and M3 (technical tables) stay incomplete until steps 3 and 7 are done. M2, M4 and M5 are complete. Not in any step: a document view for project baselines, and native Word/PDF exporters.
+Milestone M3 (technical tables) stays incomplete until step 7 is done. M1, M2, M4 and M5 are complete. Not in any step: a document view for project baselines, and native Word/PDF exporters.
 
 ## Delivery infrastructure: GitHub Pages previews
 
@@ -39,11 +39,6 @@ Copy this checklist into each implementation PR. Merge only after review and the
 - [ ] Keep processing local without a new backend or external services. Update affected documentation and record any deferred checks.
 
 ## Open steps
-
-### 3. Upgrade dialog and changelog
-
-- [ ] Show source and target versions, impact, expandable release notes, warnings, confirmation and cancellation. Explain unsupported newer files. List supported versions in settings and offer a fresh backup after success.
-- [ ] **Accept when:** a simulated 1.1 to 1.3 upgrade shows 1.3 expanded and 1.2 collapsed, migrates oldest first and works in both languages. An app-only update shows no [upgrade notice](ui.md#schema-upgrade-notices).
 
 ### 7. Paste from Excel
 

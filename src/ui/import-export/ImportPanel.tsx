@@ -7,6 +7,8 @@ import { useI18n } from '../i18n/I18nContext'
 import type { MessageKey } from '../../i18n'
 import { useLibrary } from '../storage/LibraryContext'
 import { ImportPreview } from './ImportPreview'
+import { upgradeEntries } from '../../import-export/formatCatalogue'
+import { SCHEMA_VERSION } from '../../core/models'
 import { useExport } from './useExport'
 
 type Phase =
@@ -14,7 +16,7 @@ type Phase =
   | { kind: 'reading'; fileName: string }
   | { kind: 'preview'; file: File; plan: ImportPlan }
   | { kind: 'applying'; file: File; plan: ImportPlan }
-  | { kind: 'done'; fileName: string; totals: CollectionSummary }
+  | { kind: 'done'; fileName: string; totals: CollectionSummary; upgradedFrom?: string }
   | { kind: 'failed'; fileName: string; message: string }
 
 export function ImportPanel() {
@@ -29,6 +31,7 @@ export function ImportPanel() {
 
   // The import pipeline and the Ajv validators are loaded on demand to keep the initial bundle small.
   const [quarantine, setQuarantine] = useState(false)
+  const [acknowledged, setAcknowledged] = useState(false)
   const plan = async (file: File, restoreQuarantine = quarantine) => {
     const [{ planImportFile }, { ajvValidator }] = await Promise.all([
       import('../../import-export/importJson'),
@@ -44,6 +47,7 @@ export function ImportPanel() {
     setBackupFile(undefined)
     setBackupError(undefined)
     setQuarantine(false)
+    setAcknowledged(false)
     setPhase({ kind: 'reading', fileName: file.name })
     try {
       setPhase({ kind: 'preview', file, plan: await plan(file, false) })
@@ -74,7 +78,9 @@ export function ImportPanel() {
         return
       }
       await replaceAll(fresh.result)
-      setPhase({ kind: 'done', fileName: file.name, totals: totals(fresh) })
+      setBackupFile(undefined)
+      setBackupError(undefined)
+      setPhase({ kind: 'done', fileName: file.name, totals: totals(fresh), upgradedFrom: fresh.compatibility?.state === 'upgrade_available' ? fresh.compatibility.source : undefined })
     } catch (err) {
       setPhase({ kind: 'failed', fileName: file.name, message: err instanceof Error ? err.message : String(err) })
     }
@@ -88,6 +94,7 @@ export function ImportPanel() {
 
   const reset = () => {
     setQuarantine(false)
+    setAcknowledged(false)
     setPhase({ kind: 'idle' })
     setBackupFile(undefined)
     setBackupError(undefined)
@@ -95,6 +102,9 @@ export function ImportPanel() {
 
   const busy = loading || phase.kind === 'reading' || phase.kind === 'applying'
   const current = phase.kind === 'preview' || phase.kind === 'applying' ? phase : undefined
+  const upgrading = current?.plan.ok && current.plan.compatibility?.state === 'upgrade_available'
+  const reviews = upgrading && current ? upgradeEntries(current.plan.compatibility!.source).filter(e => e.review) : []
+  const needsAck = reviews.length > 0 && !acknowledged
 
   return (
     <div className="flex flex-col gap-4">
@@ -137,7 +147,18 @@ export function ImportPanel() {
               kept: formatNumber(phase.totals.kept),
             })}
           </p>
-          <p className="mt-1">{t('io.import.doneBackupHint')}</p>
+          {phase.upgradedFrom ? (
+            <div className="mt-2 flex flex-col gap-2" data-testid="upgrade-done">
+              <p className="font-medium">{t('format.done', { current: SCHEMA_VERSION })}</p>
+              <div>
+                <Button onClick={exportFirst}>{t('format.exportBackup')}</Button>
+              </div>
+              {backupFile && <p role="status">{t('io.export.backupDone', { file: backupFile })}</p>}
+              {backupError && <p className="font-medium text-red-700">{backupError}</p>}
+            </div>
+          ) : (
+            <p className="mt-1">{t('io.import.doneBackupHint')}</p>
+          )}
         </div>
       )}
 
@@ -186,9 +207,15 @@ export function ImportPanel() {
                   {backupError && <p className="font-medium text-red-700">{backupError}</p>}
                 </div>
               )}
+              {reviews.length > 0 && (
+                <label className="inline-flex items-center gap-2 text-sm font-medium text-amber-900">
+                  <input type="checkbox" className="size-4" checked={acknowledged} disabled={busy} onChange={(e) => setAcknowledged(e.target.checked)} data-testid="upgrade-ack" />
+                  {t('format.acknowledge')}
+                </label>
+              )}
               <div className="flex flex-wrap gap-2">
-                <Button variant="primary" onClick={() => setConfirmOpen(true)} disabled={busy}>
-                  {t('io.import.importButton')}
+                <Button variant="primary" onClick={() => setConfirmOpen(true)} disabled={busy || needsAck}>
+                  {upgrading ? t('format.importUpgrade') : t('io.import.importButton')}
                 </Button>
                 <Button onClick={reset} disabled={busy}>
                   {t('action.cancel')}

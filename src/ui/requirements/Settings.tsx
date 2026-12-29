@@ -8,6 +8,31 @@ import { useAuthor } from '../settings/author'
 import { IssueList } from './parts'
 import { SubjectAreasManager } from './SubjectAreasManager'
 import { useOps } from './useOps'
+import { GENERATOR, SCHEMA_VERSION } from '../../core/models'
+import { formatHistory } from '../../import-export/formatCatalogue'
+import { SUPPORTED_FORMATS } from '../../import-export/migrate'
+import { FormatNotes } from '../import-export/FormatNotes'
+
+/** Application version, file formats and full schema history from the offline catalogue. */
+export function FormatSettings() {
+  const { t } = useI18n()
+  return (
+    <Panel title={t('format.settings.title')}>
+      <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm" data-testid="format-settings">
+        <dt className="text-neutral-700">{t('format.settings.appVersion')}</dt>
+        <dd className="font-medium">{GENERATOR.version}</dd>
+        <dt className="text-neutral-700">{t('format.settings.current')}</dt>
+        <dd className="font-medium">{SCHEMA_VERSION}</dd>
+        <dt className="text-neutral-700">{t('format.settings.supported')}</dt>
+        <dd className="font-medium">{SUPPORTED_FORMATS.join(', ')}</dd>
+      </dl>
+      <h3 className="mt-3 text-sm font-semibold">{t('format.settings.history')}</h3>
+      <div className="text-sm">
+        <FormatNotes entries={formatHistory()} testId="format-history" />
+      </div>
+    </Panel>
+  )
+}
 
 export function AuthorSettings() {
   const { t } = useI18n()
