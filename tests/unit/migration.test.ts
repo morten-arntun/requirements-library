@@ -84,9 +84,30 @@ describe('ordered migrations on a temporary copy', () => {
   })
 })
 
-describe('file format migration 1.0 -> 1.1', () => {
-  it('knows exactly one older version', () => {
-    expect(MIGRATABLE_SCHEMA_VERSIONS).toEqual(['1.0'])
+describe('file format migration 1.0 -> 1.1 -> 1.2', () => {
+  it('upgrades 1.1 without assigning methods or changing historical data', () => {
+    const original = readRaw('legacy-1.1/backup-full.json')
+    const result = plan(original)
+    expect(result.ok).toBe(true)
+    expect(result.compatibility).toMatchObject({ source: '1.1', current: '1.2', state: 'upgrade_available' })
+    expect(result.result!.requirementVersions).toEqual(JSON.parse(original).requirementVersions)
+  })
+  it('accepts only predefined verification methods and preserves each in backups', () => {
+    const doc = JSON.parse(readRaw('valid/backup-full.json'))
+    for (const method of ['analysis', 'inspection', 'test', 'demonstration', 'document_review']) {
+      doc.requirementVersions[0].verificationMethod = method
+      const p = plan(JSON.stringify(doc))
+      expect(p.ok).toBe(true)
+      expect(plan(exportBackup(p.result!)).result!.requirementVersions[0].verificationMethod).toBe(method)
+    }
+    doc.requirementVersions[0].verificationMethod = 'custom'
+    expect(plan(JSON.stringify(doc)).issues).toContainEqual(expect.objectContaining({ path: '/requirementVersions/0/verificationMethod' }))
+    doc.schemaVersion = '1.1'
+    doc.requirementVersions[0].verificationMethod = 'test'
+    expect(plan(JSON.stringify(doc)).ok).toBe(false)
+  })
+  it('registers both older versions', () => {
+    expect(MIGRATABLE_SCHEMA_VERSIONS).toEqual(['1.0', '1.1'])
   })
   it('migrates a package version: locked -> published, lockedAt -> publishedAt in the same key position', () => {
     const pv = { id: 'x', status: 'locked', revisionComment: 'c', createdAt: 'a', lockedAt: 'b', lastChange: 'b' }
@@ -106,20 +127,20 @@ describe('file format migration 1.0 -> 1.1', () => {
     }
   })
   it('rejects an unknown schemaVersion on import', () => {
-    const raw = readRaw('legacy-1.0/backup-full.json').replace('"schemaVersion": "1.0"', '"schemaVersion": "1.2"')
+    const raw = readRaw('legacy-1.0/backup-full.json').replace('"schemaVersion": "1.0"', '"schemaVersion": "1.7"')
     const p = plan(raw)
     expect(p.ok).toBe(false)
     expect(p.issues[0]).toMatchObject({ path: '/schemaVersion', code: 'import.unsupportedSchemaVersion' })
   })
 
   for (const f of legacy) {
-    it(`imports legacy ${f} and exports it as the 1.1 fixture`, () => {
+    it(`imports legacy ${f} and exports it as the 1.2 fixture`, () => {
       const raw = readRaw('legacy-1.0/' + f)
       expect(JSON.parse(raw).schemaVersion).toBe('1.0')
       const p = plan(raw)
       expect(p.issues).toEqual([])
       expect(p.ok).toBe(true)
-      expect(p.warnings).toContainEqual(expect.objectContaining({ path: '/schemaVersion', code: 'import.migrated', params: { from: '1.0', to: '1.1' } }))
+      expect(p.warnings).toContainEqual(expect.objectContaining({ path: '/schemaVersion', code: 'import.migrated', params: { from: '1.0', to: '1.2' } }))
       expect(JSON.stringify(p.result)).not.toMatch(/locked/)
       const expected = readRaw('valid/' + f)
       const doc = JSON.parse(expected)

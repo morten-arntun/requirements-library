@@ -172,7 +172,9 @@ export async function verifyProjectFile(text: string): Promise<ProjectFileCheck>
   const fileType = (parsed as { header?: { fileType?: unknown } } | null)?.header?.fileType
   if (fileType !== 'project')
     return { valid: false, hashOk: false, issues: [{ path: '/header/fileType', code: 'import.notProjectFile', params: {}, severity: 'error' }] }
-  const schema = ajvValidator.validateDocument(parsed)
+  // Check a frozen file against its original contract and hash, not a converted copy.
+  const version = (parsed as { schemaVersion?: unknown }).schemaVersion
+  const schema = ajvValidator.validateDocument(parsed, version === '1.1' ? '1.1' : undefined)
   if (!schema.valid) return { valid: false, hashOk: false, issues: schema.issues }
   const document = parsed as ProjectDocument
   const hashOk = (await projectContentHash(document)) === document.header.contentHash

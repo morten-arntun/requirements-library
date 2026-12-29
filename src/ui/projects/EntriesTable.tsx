@@ -122,6 +122,7 @@ export function EntriesTable({ rows, packages, linkRequirements, extra, caption 
                         {r.deviation && <DeviationBadge />}
                       </span>
                       <span className="block break-words text-neutral-900">{r.title}</span>
+                      {r.verificationMethod && <span className="block text-xs text-neutral-700">{t('req.field.verificationMethod')}: {t(`verification.${r.verificationMethod}`)}</span>}
                       {r.deviation && (
                         <span className="mt-0.5 block border-l-2 border-amber-400 pl-2 text-xs break-words whitespace-pre-line text-neutral-800">
                           {r.deviation.text}

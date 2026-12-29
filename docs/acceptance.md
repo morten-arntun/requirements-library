@@ -2,7 +2,7 @@
 
 ## Schema compatibility and migration
 
-These automated checks are mandatory for every schema release. Use synthetic fixtures only. The 1.2 and 1.3 examples below are test scenarios, not released formats.
+These automated checks are mandatory for every schema release. Use synthetic fixtures only. Version 1.3 below is a synthetic future format.
 
 | Case | Expected result |
 | --- | --- |
@@ -15,6 +15,11 @@ These automated checks are mandatory for every schema release. Use synthetic fix
 | History and round trip | Confirm a legacy import, export a current backup and reimport without false conflicts. Verify all [preservation invariants](data-model.md#permanent-compatibility-contract), including exact published versions and baselines despite newer library revisions. Real edits to published content still conflict. |
 | Offline UI | In both language packs check preview, impact, controls, success and backup action. Settings shows the complete history and supported versions without network access. |
 | Other storage paths | Test upgrade and rollback of affected IndexedDB stores. Opening a read-only project file never imports it, changes the library or rewrites its stored hash. |
+
+## Verification method
+
+- Create a draft with Inspection, publish, revise to Test and reopen the backup. Confirm distinct methods in the two revisions. Clear the method in a draft and verify omission, not a stored placeholder. Reject unknown values.
+- Validate old backups without inventing methods. Check a frozen 1.1 project against its original hash. Verify the method in a 1.2 project follows its pinned revision and is covered by the content hash.
 
 ## Wording and block references
 

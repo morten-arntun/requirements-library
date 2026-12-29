@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { createRequirement, subjectAreas, type Obligation } from '../../modules/requirements'
+import { createRequirement, subjectAreas, type Obligation, type VerificationMethod } from '../../modules/requirements'
+import { VerificationField } from './VerificationField'
 import { Button, Dialog, Select, TextField } from '../components'
 import { useI18n } from '../i18n/I18nContext'
 import { navigate } from '../routing'
@@ -15,6 +16,7 @@ export function NewRequirementDialog({ open, onClose, defaultAreaId }: { open: b
   const [title, setTitle] = useState('')
   const [text, setText] = useState('')
   const [obligation, setObligation] = useState<Obligation>('shall')
+  const [method, setMethod] = useState<VerificationMethod>()
   const [categoryIds, setCategoryIds] = useState<string[]>([])
   const effectiveArea = areaId || defaultAreaId || areas[0]?.id || ''
 
@@ -24,12 +26,13 @@ export function NewRequirementDialog({ open, onClose, defaultAreaId }: { open: b
     setText('')
     setAreaId('')
     setObligation('shall')
+    setMethod(undefined)
     setCategoryIds([])
     onClose()
   }
 
   const create = async () => {
-    const r = await run((d, ctx) => createRequirement(d, { primarySubjectAreaId: effectiveArea, categoryIds, title, text, obligation }, ctx))
+    const r = await run((d, ctx) => createRequirement(d, { primarySubjectAreaId: effectiveArea, categoryIds, title, text, obligation, verificationMethod: method }, ctx))
     if (r) {
       close()
       navigate({ view: 'requirement', id: r.requirementId })
@@ -69,6 +72,7 @@ export function NewRequirementDialog({ open, onClose, defaultAreaId }: { open: b
             { value: 'should', label: t('obligation.should') },
           ]}
         />
+        <VerificationField value={method} onChange={setMethod} />
         {data && <CategoryPicker data={data} value={categoryIds} onChange={setCategoryIds} />}
         <IssueList issues={issues} />
       </div>

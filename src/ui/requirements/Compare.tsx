@@ -47,6 +47,8 @@ export function ComparePanel({ versions }: { versions: RequirementVersion[] }) {
   const text = diffWords(a.text, b.text)
   const changedFields = [
     a.obligation !== b.obligation && t('req.field.obligation'),
+    a.verificationMethod !== b.verificationMethod &&
+      t('req.field.verificationMethod') + ': ' + t(`verification.${a.verificationMethod ?? 'unspecified'}`) + ' → ' + t(`verification.${b.verificationMethod ?? 'unspecified'}`),
     (a.sourceReference ?? '') !== (b.sourceReference ?? '') && t('req.field.sourceReference'),
   ].filter(Boolean)
 

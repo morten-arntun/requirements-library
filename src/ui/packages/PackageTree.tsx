@@ -141,6 +141,7 @@ function RequirementNode({ ctx, versionId, path, siblings }: { ctx: Ctx; version
           )}
           <span className="text-xs text-neutral-700">{t('pkg.versionShort', { n: r.versionNumber })}</span>
           {r.obligation && <ObligationBadge obligation={r.obligation} />}
+          {r.verificationMethod && <span className="text-xs">{t('req.field.verificationMethod')}: {t(`verification.${r.verificationMethod}`)}</span>}
           {r.withdrawn && <Badge tone="danger">{t('status.withdrawn')}</Badge>}
           {r.newerVersion && <Badge tone="warning">⚠ {t('pkg.outdated.badge', { n: r.newerVersion.versionNumber })}</Badge>}
         </p>

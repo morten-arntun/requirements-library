@@ -30,6 +30,7 @@ function VersionBox({ v, label }: { v: RequirementVersion; label: string }) {
       <p className="mb-1 flex flex-wrap items-center gap-1.5 text-xs font-medium text-neutral-700">
         {label} · {t('project.entries.versionValue', { n: v.versionNumber })}
         <ObligationBadge obligation={v.obligation} />
+        {v.verificationMethod && <span>{t('req.field.verificationMethod')}: {t(`verification.${v.verificationMethod}`)}</span>}
       </p>
       <p className="text-sm font-semibold break-words text-neutral-900">{v.title}</p>
       <PlainText text={v.text} className="mt-1 text-sm" />
@@ -86,6 +87,9 @@ export function ItemComparison({ data, item, baseline }: { data: ReadData; item:
             <h4 className="mb-1 text-sm font-semibold text-neutral-800">{t('req.field.text')}</h4>
             <DiffText segments={diffWords(from.text, to.text)} label={t('req.field.text')} />
           </div>
+          {from.verificationMethod !== to.verificationMethod && (
+            <p className="text-sm">{t('req.field.verificationMethod')}: {t(`verification.${from.verificationMethod ?? 'unspecified'}`)} → {t(`verification.${to.verificationMethod ?? 'unspecified'}`)}</p>
+          )}
           {from.obligation !== to.obligation && (
             <p className="flex flex-wrap items-center gap-1.5 text-sm text-neutral-800">
               {t('req.field.obligation')}: <ObligationBadge obligation={from.obligation} /> → <ObligationBadge obligation={to.obligation} />
