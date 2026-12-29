@@ -32,6 +32,8 @@ Automatic follows name edits. Custom wording stays independent of the name. Swit
 
 #### Paste from Excel
 
+Use HTML or tabs only to identify table structure. Preview and insert all values as text, with no locale detection, conversion options or automatic reformatting. Commas and decimal points are never column delimiters.
+
 1. In a new or existing draft table, offer “Lim inn fra Excel” / “Paste from Excel” with a focused paste target. Also accept Ctrl+V or Cmd+V directly on a selected grid cell. Leave ordinary text-field paste unchanged. Read only the user-initiated paste event, locally, without uploading a workbook or requesting background clipboard access.
 2. Parse one rectangular range. Prefer a single usable HTML table using inert, non-networked text extraction; otherwise accept tab-separated plain text with quoted fields, escaped quotes, embedded line breaks and CRLF or LF row endings. Ignore a final record terminator, not trailing empty cells. Reject ambiguous multiple ranges or inconsistent row widths with a localised explanation and no changes.
 3. Preview the values, dimensions and destination before applying. For a new table, offer “Første rad er kolonneoverskrifter” / “First row contains column headings”. If selected, use the first row as headings only; otherwise retain it as data. For detected merged cells, warn and require confirmation of the flattened preview: place text in the top-left cell and leave covered cells empty.

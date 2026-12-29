@@ -129,7 +129,7 @@ For tables only, version the caption inputs with the block:
 
 Preserve the mode and any custom wording in backups, sharing exports and frozen versions. Illustrations continue to use their title.
 
-Store pasted Excel values as ordinary editable table cells, indistinguishable from manually entered text. Preserve displayed strings, including leading zeros, decimal commas, Unicode, embedded line breaks and empty cells. Use displayed formula results only. Never evaluate clipboard content, load external resources or retain formula metadata, macros, HTML, styling or workbook references. Apply the same validation, revision and snapshot rules as for manually entered tables.
+Store every pasted heading and cell as an editable JSON string. Use the displayed clipboard text, including for formula results, not underlying numeric values or date serials. Do not infer types or convert values based on spreadsheet, browser or application locale. Preserve leading and trailing zeros, separators, spacing, Unicode, embedded line breaks and empty cells. Never evaluate clipboard content, load external resources or retain formula metadata, macros, HTML, styling or workbook references. Apply the same validation, revision and snapshot rules as for manually entered tables.
 
 Derived, not stored:
 - **Current published version** = the published version with the highest `versionNumber`.

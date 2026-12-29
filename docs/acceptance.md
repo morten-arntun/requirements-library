@@ -18,6 +18,8 @@ These automated checks are mandatory for every schema release. Use synthetic fix
 
 ## Paste from Excel
 
+- In both interface languages, paste a mixed Norwegian, US and UK range containing `12,5`, `12.00`, `1,250`, `01/02/2026` and `001.360.01` as separate cells. Test HTML and TSV. Verify the exact strings in preview, saved JSON, reopened table and print output. Switching language must not change them.
+
 - [Paste a range](ui.md#paste-from-excel) with four columns and four rows, first as Excel HTML and then as plain TSV. With headings enabled expect three data rows; without headings expect four. Check that `001`, `12,5`, `ÆØÅ`, quoted multiline text and trailing blank cells survive editing, JSON reopening and print preview.
 - Paste over populated draft cells from an interior position, extending both dimensions. Verify the preview flags overwrites including blank replacements. Cancel without changes, then confirm and undo once to restore all values and dimensions. Check unaffected cells, headings, classification and custom caption throughout.
 - Verify merged-cell warning and flattening, rejection of ragged TSV without partial edits, and import of a calculated value without its formula. HTML formatting and active content must not survive, execute or cause network requests. Confirm that read-only views cannot be changed by pasting.
