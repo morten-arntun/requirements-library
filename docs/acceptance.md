@@ -16,6 +16,13 @@ These automated checks are mandatory for every schema release. Use synthetic fix
 | Offline UI | In both language packs check preview, impact, controls, success and backup action. Settings shows the complete history and supported versions without network access. |
 | Other storage paths | Test upgrade and rollback of affected IndexedDB stores. Opening a read-only project file never imports it, changes the library or rewrites its stored hash. |
 
+## SVG import and sanitisation
+
+- Paste and upload the same static diagram with Norwegian text, dashed lines and local arrowheads. Verify matching results, correct labels and markers, no network activity, and identical approved content after JSON round-trip and in print preview.
+- Add removable editor metadata. Verify a localised summary and safe preview before approval. Cancel and confirm the previous drawing is unchanged. Accept and verify only the cleaned string and its policy version are stored with the block metadata.
+- Reject malformed XML, DTDs, active content, foreign HTML, external resources, unsupported styling and invalid references before preview. Test at and above each resource limit, including aggregate limits. Verify no execution, requests, partial edits or bypass via a claimed policy version.
+- Include one noncompliant historical SVG in an otherwise valid backup. Expect a version and block diagnostic, no preview of that SVG and zero writes. Repeat for a read-only project file. Verify that an already stored baseline blocked by a policy update retains its exact data, displays a warning instead of the figure and cannot produce an incomplete document.
+
 ## Paste from Excel
 
 - In both interface languages, paste a mixed Norwegian, US and UK range containing `12,5`, `12.00`, `1,250`, `01/02/2026` and `001.360.01` as separate cells. Test HTML and TSV. Verify the exact strings in preview, saved JSON, reopened table and print output. Switching language must not change them.

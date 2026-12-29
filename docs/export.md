@@ -2,6 +2,8 @@
 
 ### Generated captions
 
+Use the [isolated SVG renderer](svg.md#rendering) for illustrations and enforce the [history and export rules](svg.md#json-and-history) for blocked content. A placeholder in the editor is not a substitute for an approved figure in a document.
+
 For every rendered [content block](data-model.md#supplementary-content-blocks), assemble the caption as `{type} {number} – {wording} ({role})`. For both tables and SVG figures, use the versioned `title` in automatic mode or `captionText` in custom mode. Only the wording is customisable. Localise the type and role, never the author's wording. Use the same rule for document preview, browser print/Save as PDF and any future Word or native PDF output. This does not require a native exporter now.
 
 For a table named “Reguleringsparametere”, switching to custom wording can change “Tabell 3 – Reguleringsparametere (normativ)” to “Tabell 3 – Minimumskrav til reguleringsparametere for ventilasjonsaggregater (normativ)” without renaming the table.

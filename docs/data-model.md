@@ -122,6 +122,8 @@ Each block has a stable `id` (UUID, unique within the version), a `type` (`table
 
 Drafts may omit the title or role. Enforce non-blank titles and explicit roles for every published block in both the schema and publication workflow. Reject unknown roles. Preserve the ordered blocks, titles, roles and content in every JSON representation carrying that version, including frozen project files. Never persist generated captions or display numbers on the requirement.
 
+An accepted illustration carries `format: "svg"`, `content` (the approved UTF-8 SVG as a JSON string) and `sanitizationVersion` (the policy version used at acceptance, independent of the file schema). Require all three together. Preserve them across revisions and snapshots. The version is provenance, not proof of safety. Apply [SVG checks](svg.md#json-and-history) in addition to schema validation.
+
 Tables and SVG illustrations share the same versioned caption inputs:
 
 - `captionMode`: `auto` (default if absent) or `custom`. Reject other values. Missing and explicit `auto` are equivalent for comparison.

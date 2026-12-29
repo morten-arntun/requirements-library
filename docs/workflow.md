@@ -41,6 +41,8 @@ Package versions are versioned exactly like requirements; there is no manual loc
 
 ### Import Pipeline
 
+Apply [SVG validation](svg.md#json-and-history) to every included revision before any image preview or commit. Check migrated output as well. Only direct paste or file selection in the draft editor may propose [reviewed cleanup](svg.md#input-and-review).
+
 1. Read the file with a file size limit (see Configuration in `data-model.md`) and safe error handling.
 2. Parse JSON; reject invalid syntax.
 3. Read `schemaVersion` and file type without writing data. Direct project files to the read-only viewer. Reject missing, malformed, unknown or unsupported versions and incomplete migration paths. For a newer format explain that a compatible application is required. Validate the original against its declared source schema before conversion.

@@ -9,6 +9,7 @@ Permanent schema policy: [compatibility and migration](data-model.md#versioning-
 | `spec.md` | Goals, binding principles, security, scope, work order, change log |
 | `data-model.md` | JSON Schema 2020-12 + ReqIF based data model: principles, formatting conventions, entities, file types, schema files, domain checks, ReqIF mapping |
 | `workflow.md` | Revisions, packages, local workflow, import validation pipeline |
+| `svg.md` | Static SVG import, sanitisation, review, safe rendering and immutable history |
 | `export.md` | Backup, sharing and per-subject export, [generated table and figure captions](export.md#generated-captions), GitHub integration and validation |
 | `ui.md` | Screens, actions and localisation (`en`, `nb-NO`) |
 | `decisions.md` | Technology stack, module structure, validator choice |

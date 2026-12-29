@@ -32,6 +32,10 @@ Use the same controls for tables and SVG illustrations. For figures, replace the
 
 Automatic follows name edits. Custom wording stays independent of the name. Switching back to Automatic restores the name in the preview; retain unsaved custom wording locally for toggling back during the same edit. Do not save hidden wording in Automatic mode. If Custom is blank, show an inline message and allow saving the draft, but prevent publication rather than silently substituting the name.
 
+#### SVG illustration input
+
+Offer “Lim inn SVG” / “Paste SVG” and “Velg SVG-fil” / “Choose SVG file” in drafts. Follow the [review rules](svg.md#input-and-review). Show localised results: “Godkjent” / “Clean”, “Endret” / “Modified” or “Avvist” / “Rejected”. For changes, list removal counts by category and ask the author to verify labels, arrows and symbols before accepting. Never show raw markup as a preview. Allow cancellation without replacing the current figure.
+
 #### Paste from Excel
 
 Use HTML or tabs only to identify table structure. Preview and insert all values as text, with no locale detection, conversion options or automatic reformatting. Commas and decimal points are never column delimiters.
