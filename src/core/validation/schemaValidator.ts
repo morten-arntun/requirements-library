@@ -19,5 +19,5 @@ export interface SchemaValidationResult {
 
 export interface SchemaValidator {
   /** Validate any exchange file against schemas/document.schema.json. Never mutates input. */
-  validateDocument(data: unknown): SchemaValidationResult
+  validateDocument(data: unknown, version?: string): SchemaValidationResult
 }

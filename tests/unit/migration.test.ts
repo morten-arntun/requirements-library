@@ -6,13 +6,70 @@ import { describe, expect, it } from 'vitest'
 import { ajvValidator } from '../../src/core/validation/ajvValidator'
 import { exportBackup, exportSharing } from '../../src/import-export/exportJson'
 import { planImport } from '../../src/import-export/importJson'
-import { MIGRATABLE_SCHEMA_VERSIONS, migrateDocument, migratePackageVersion } from '../../src/import-export/migrate'
+import { createMigrator, MIGRATABLE_SCHEMA_VERSIONS, migrateDocument, migratePackageVersion } from '../../src/import-export/migrate'
 import { createIndexedDbRepository } from '../../src/storage/indexeddb'
 import { STORES_V1 } from '../../src/storage/indexeddb/db'
 import { fixturesDir, readDoc, readRaw } from './helpers/fixtures'
 
 const plan = (text: string) => planImport(text, { validator: ajvValidator })
 const legacy = readdirSync(join(fixturesDir, 'legacy-1.0'))
+
+describe('ordered migrations on a temporary copy', () => {
+  const versions = ['1.1', '1.2', '1.3']
+  const source = { schemaVersion: '1.1', history: ['original'] }
+  const steps = versions.slice(1).map((to, i) => ({
+    from: versions[i], to,
+    convert(doc: Record<string, unknown>) {
+      const history = doc.history as string[]
+      history.push(to)
+      return { ...doc, schemaVersion: to }
+    },
+  }))
+  const valid = { validateDocument: () => ({ valid: true, issues: [] }) }
+
+  it('checks every version once in order and leaves the source unchanged', () => {
+    const seen: string[] = []
+    const result = createMigrator(versions, steps)(source, {
+      validateDocument(data, version) {
+        seen.push(version!)
+        expect(data).toMatchObject({ schemaVersion: version })
+        return valid.validateDocument()
+      },
+    })
+    expect(seen).toEqual(versions)
+    expect(result).toEqual({ ok: true, from: '1.1', document: { schemaVersion: '1.3', history: ['original', '1.2', '1.3'] } })
+    expect(source.history).toEqual(['original'])
+  })
+
+  it('rejects missing, duplicate or out-of-order registrations', () => {
+    expect(() => createMigrator(versions, steps.slice(1))).toThrow()
+    expect(() => createMigrator(versions, [...steps].reverse())).toThrow()
+    expect(() => createMigrator(['1.1', '1.1'], [])).toThrow()
+  })
+
+  it('stops at the first invalid target and preserves its field path', () => {
+    const seen: string[] = []
+    const result = createMigrator(versions, steps)(source, {
+      validateDocument(_data, version) {
+        seen.push(version!)
+        return version === '1.2' ? { valid: false, issues: [
+          { path: '/history', code: 'schema.type', params: {}, severity: 'error' },
+        ] } : valid.validateDocument()
+      },
+    })
+    expect(seen).toEqual(['1.1', '1.2'])
+    expect(result).toMatchObject({ ok: false, issues: [{ params: { from: '1.1', to: '1.2' } }, { path: '/history' }] })
+  })
+
+  it('discards partial work on a thrown second step or wrong target version', () => {
+    for (const convert of [() => { throw new Error('second step') }, () => ({ schemaVersion: '1.4' })]) {
+      const result = createMigrator(versions, [steps[0], { ...steps[1], convert }])(source, valid)
+      expect(result).toMatchObject({ ok: false, issues: [{ code: 'import.migrationFailed', params: { from: '1.2', to: '1.3' } }] })
+      expect(result).not.toHaveProperty('document')
+      expect(source.history).toEqual(['original'])
+    }
+  })
+})
 
 describe('file format migration 1.0 -> 1.1', () => {
   it('knows exactly one older version', () => {
@@ -28,11 +85,12 @@ describe('file format migration 1.0 -> 1.1', () => {
   })
   it('leaves current documents untouched and rejects unknown versions', () => {
     const doc = readDoc('valid/backup-full.json') as unknown as Record<string, unknown>
-    expect(migrateDocument(doc)).toEqual({ ok: true, document: doc })
-    expect(migrateDocument({ ...doc, schemaVersion: '2.0' })).toEqual({ ok: false, found: '2.0' })
-    expect(migrateDocument({ ...doc, schemaVersion: '0.9' })).toEqual({ ok: false, found: '0.9' })
-    const { schemaVersion: _s, ...noVersion } = doc
-    expect(migrateDocument(noVersion)).toEqual({ ok: false, found: '' })
+    expect(migrateDocument(doc, ajvValidator)).toEqual({ ok: true, document: doc })
+    for (const schemaVersion of ['2.0', '0.9', undefined, 1.1, null]) {
+      expect(migrateDocument({ ...doc, schemaVersion }, ajvValidator)).toMatchObject({
+        ok: false, issues: [{ code: 'import.unsupportedSchemaVersion' }],
+      })
+    }
   })
   it('rejects an unknown schemaVersion on import', () => {
     const raw = readRaw('legacy-1.0/backup-full.json').replace('"schemaVersion": "1.0"', '"schemaVersion": "1.2"')

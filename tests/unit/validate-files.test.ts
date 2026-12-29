@@ -6,12 +6,23 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { ajvValidator } from '../../src/core/validation/ajvValidator'
 import { validateDomain } from '../../src/core/validation/validateDomain'
 import { createFileValidator } from '../../scripts/validate-files'
+import { planImport } from '../../src/import-export/importJson'
 
 const root = join(import.meta.dirname, '..', '..')
 const fx = join(root, 'tests', 'fixtures')
 const read = (p: string) => JSON.parse(readFileSync(join(fx, p), 'utf8'))
 const expectedPaths: Record<string, string> = read('invalid-expected.json')
 const validator = await createFileValidator()
+
+it('browser and CLI reject a falsely labelled legacy document before conversion can make it valid', () => {
+  const doc = read('legacy-1.0/backup-minimal.json')
+  doc.projects = []
+  const browser = planImport(JSON.stringify(doc), { validator: ajvValidator })
+  expect(browser.ok).toBe(false)
+  expect(browser.result).toBeUndefined()
+  expect(browser.issues).toContainEqual(expect.objectContaining({ path: '/projects', severity: 'error' }))
+  expect(validator.file(doc).map(i => [i.path, i.code])).toEqual(browser.issues.map(i => [i.path, i.code]))
+})
 
 describe('validate-files gives the same schema result as the app validator', () => {
   for (const dir of ['valid', 'invalid']) {

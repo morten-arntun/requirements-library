@@ -1,5 +1,6 @@
 import type { ErrorObject } from 'ajv'
-import { validateDocument } from './generated/validators.js'
+import { validateDocument, validateDocument10 } from './generated/validators.js'
+import { SCHEMA_VERSION } from '../models'
 import type { SchemaValidator, SchemaValidationResult, ValidationIssue } from './schemaValidator'
 
 /** Errors from if/then/oneOf wrappers repeat the real cause; skip them. */
@@ -18,9 +19,11 @@ function toIssue(e: ErrorObject): ValidationIssue {
 
 /** Ajv implementation using validators precompiled at build time (no eval, CSP-safe). */
 export const ajvValidator: SchemaValidator = {
-  validateDocument(data: unknown): SchemaValidationResult {
-    const valid = validateDocument(data) as boolean
-    const errors = (validateDocument.errors ?? []) as ErrorObject[]
+  validateDocument(data: unknown, version: string = SCHEMA_VERSION): SchemaValidationResult {
+    const validate = version === SCHEMA_VERSION ? validateDocument : version === '1.0' ? validateDocument10 : undefined
+    if (!validate) throw new Error('Missing schema validator: ' + version)
+    const valid = validate(data) as boolean
+    const errors = (validate.errors ?? []) as ErrorObject[]
     const issues = valid ? [] : errors.filter((e) => !NOISE.has(e.keyword)).map(toIssue)
     // Deduplicate identical path+code pairs
     const seen = new Set<string>()

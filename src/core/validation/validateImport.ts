@@ -8,8 +8,7 @@ import { SCHEMA_VERSION, type AppConfig, type LibraryDocument } from '../models'
 import { error, hasErrors, warning } from './issues'
 import type { SchemaValidator, ValidationIssue } from './schemaValidator'
 import { validateDomain } from './validateDomain'
-import { countObjects } from './validateHistory'
-import { MIGRATABLE_SCHEMA_VERSIONS, migrateDocument } from '../../import-export/migrate'
+import { migrateDocument } from '../../import-export/migrate'
 
 export type ImportInput = string | ArrayBuffer | Uint8Array
 
@@ -74,35 +73,18 @@ export function validateImport(input: ImportInput, opts: ImportValidationOptions
     if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed))
       return { issues: [error('/', 'import.notAnObject')] }
 
-    // 3. schemaVersion: reject unknown versions, migrate known older ones explicitly
-    const migrated = migrateDocument(parsed as Record<string, unknown>)
-    if (!migrated.ok)
-      return {
-        issues: [
-          error('/schemaVersion', 'import.unsupportedSchemaVersion', {
-            found: migrated.found,
-            supported: [...MIGRATABLE_SCHEMA_VERSIONS, SCHEMA_VERSION].join(', '),
-          }),
-        ],
-      }
+    // 3-4. Check limits and validate the original and every migration target.
+    const migrated = migrateDocument(parsed as Record<string, unknown>, opts.validator, cfg.maxImportObjects)
+    if (!migrated.ok) return { issues: migrated.issues }
     if (migrated.from) issues.push(warning('/schemaVersion', 'import.migrated', { from: migrated.from, to: SCHEMA_VERSION }))
-    parsed = migrated.document
-    const obj = parsed as Record<string, unknown>
-
-    // Object count before schema validation, so huge files do not freeze the browser
-    const count = countObjects(obj)
-    if (count > cfg.maxImportObjects) return { issues: [error('/', 'domain.tooManyObjects', { count, max: cfg.maxImportObjects })] }
-
-    // 4. JSON Schema
-    const schema = opts.validator.validateDocument(parsed)
-    if (!schema.valid) return { issues: schema.issues.length ? schema.issues : [error('/', 'schema.unknown')] }
+    const obj = migrated.document
 
     const header = (obj.header ?? {}) as { fileType?: string; redacted?: boolean; redactedFields?: string[] }
     if (header.fileType === 'project') return { issues: [error('/header/fileType', 'import.projectFile')] }
     if (!(IMPORTABLE_FILE_TYPES as readonly string[]).includes(header.fileType ?? ''))
       return { issues: [error('/header/fileType', 'import.unsupportedFileType', { fileType: header.fileType ?? '' })] }
 
-    const doc = parsed as LibraryDocument
+    const doc = obj as unknown as LibraryDocument
     if (header.fileType === 'sharing' || header.redacted)
       issues.push(
         warning('/header', 'import.redactedFile', {

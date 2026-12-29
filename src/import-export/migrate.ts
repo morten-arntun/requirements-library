@@ -1,7 +1,6 @@
 /**
  * Explicit file format migrations (docs/data-model.md "Versioning and Migration").
- * Import pipeline step 3: a known older schemaVersion is migrated to the current one
- * before JSON Schema validation; unknown versions are rejected. Exports are always current.
+ * Validate the original and every step before allowing domain checks or writes.
  *
  * 1.0 -> 1.1
  * - Package versions: status `locked` becomes `published`, `lockedAt` becomes `publishedAt`.
@@ -12,6 +11,9 @@
  * by the IndexedDB upgrade (src/storage/indexeddb/db.ts).
  */
 import { SCHEMA_VERSION } from '../core/models'
+import { error } from '../core/validation/issues'
+import { countObjects } from '../core/validation/validateHistory'
+import type { SchemaValidator, ValidationIssue } from '../core/validation/schemaValidator'
 
 /** Older file format versions that can be migrated to SCHEMA_VERSION. */
 export const MIGRATABLE_SCHEMA_VERSIONS = ['1.0'] as const
@@ -47,15 +49,53 @@ function migrate10to11(doc: Obj): Obj {
   return out
 }
 
-export type MigrationResult = { ok: true; document: Obj; from?: string } | { ok: false; found: string }
+export type Transition = { from: string; to: string; convert: (doc: Obj) => Obj }
+export type MigrationResult =
+  | { ok: true; document: Obj; from?: string }
+  | { ok: false; issues: ValidationIssue[] }
 
-/**
- * Bring a parsed document to SCHEMA_VERSION. `from` is set when a migration was applied.
- * Unknown or missing versions return ok: false (the caller rejects the file).
- */
-export function migrateDocument(doc: Obj): MigrationResult {
-  const found = doc.schemaVersion
-  if (found === SCHEMA_VERSION) return { ok: true, document: doc }
-  if (found === '1.0') return { ok: true, document: migrate10to11(doc), from: '1.0' }
-  return { ok: false, found: found === undefined ? '' : String(found) }
+/** Compile an ordered chain once. A broken release must not skip a format. */
+export function createMigrator(versions: readonly string[], steps: readonly Transition[]) {
+  if (!versions.length || new Set(versions).size !== versions.length ||
+      steps.length !== versions.length - 1 ||
+      steps.some((step, i) => step.from !== versions[i] || step.to !== versions[i + 1])) {
+    throw new Error('Incomplete schema migration chain')
+  }
+  return (doc: Obj, validator: SchemaValidator, maxObjects = Infinity): MigrationResult => {
+    const found = typeof doc.schemaVersion === 'string' ? doc.schemaVersion : ''
+    const start = versions.indexOf(found)
+    if (start < 0) return { ok: false, issues: [error('/schemaVersion', 'import.unsupportedSchemaVersion',
+      { found, supported: versions.join(', ') })] }
+
+    let current = doc
+    for (let i = start; i < versions.length; i++) {
+      const version = versions[i]
+      const failure = (details: ValidationIssue[] = []): MigrationResult => ({
+        ok: false,
+        issues: [error('/schemaVersion', 'import.migrationFailed', { from: i === start ? found : versions[i - 1], to: version }), ...details],
+      })
+      try {
+        if (i > start) {
+          const input = i === start + 1 ? structuredClone(doc) : current
+          current = steps[i - 1].convert(input)
+          if (!isObj(current) || current.schemaVersion !== version) return failure()
+        }
+        const count = countObjects(current)
+        if (count > maxObjects) return { ok: false, issues: [error('/', 'domain.tooManyObjects', { count, max: maxObjects })] }
+        const checked = validator.validateDocument(current, version)
+        if (!checked.valid) {
+          const issues = checked.issues.length ? checked.issues : [error('/', 'schema.unknown')]
+          if (i === start) return { ok: false, issues }
+          return failure(issues)
+        }
+      } catch {
+        return failure()
+      }
+    }
+    return start === steps.length ? { ok: true, document: current } : { ok: true, document: current, from: found }
+  }
 }
+
+export const migrateDocument = createMigrator([...MIGRATABLE_SCHEMA_VERSIONS, SCHEMA_VERSION], [
+  { from: '1.0', to: '1.1', convert: migrate10to11 },
+])

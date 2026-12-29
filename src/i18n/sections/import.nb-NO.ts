@@ -46,6 +46,7 @@ export const importNbNO: { readonly [K in keyof typeof importEn]: string } = {
   'import.emptyFile': 'Filen er tom',
   'import.invalidJson': 'Filen er ikke gyldig JSON: {message}',
   'import.notAnObject': 'Filen inneholder ikke et JSON-objekt',
+  'import.migrationFailed': 'Kunne ikke validere eller konvertere skjema {from} til {to}. Ingen endringer ble lagret.',
   'import.unsupportedSchemaVersion': 'Schemaversjonen «{found}» støttes ikke (støttet: {supported})',
   'import.unsupportedFileType': 'Filtypen «{fileType}» kan ikke importeres som enkeltfil',
   'import.projectFile': 'Dette er en skrivebeskyttet prosjektfil. Åpne den i prosjektmodulen i stedet',

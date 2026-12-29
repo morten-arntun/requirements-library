@@ -31,9 +31,11 @@ Copy this checklist into each implementation PR. Merge only after review and the
 
 ### 2. Schema versioning and migration
 
-- [ ] Register supported JSON Schema Draft 2020-12 contracts and ordered migrations. Share validation between browser and CLI.
-- [ ] Validate the source and each intermediate result on a temporary copy. Commit atomically; preserve the original file and working library on failure.
-- [ ] **Accept when:** 1.1 round-trips without loss, and a simulated failed second migration, conflict or cancelled transaction leaves no partial writes. Follow the [migration contract](data-model.md#versioning-and-migration).
+- [x] Register supported JSON Schema Draft 2020-12 contracts and ordered migrations. Share validation between browser and CLI.
+- [x] Validate the source and each intermediate result on a temporary copy. Commit atomically; preserve the original file and working library on failure.
+- [x] **Accept when:** 1.1 round-trips without loss, and a simulated failed second migration, conflict or cancelled transaction leaves no partial writes. Follow the [migration contract](data-model.md#versioning-and-migration).
+
+PR #2: 580 Vitest tests and 10 Chromium tests passed locally. CLI validation accepted all nine current and legacy fixtures. The production format remains 1.1; multi-step tests use synthetic versions.
 
 ### 3. Upgrade dialog and changelog
 
