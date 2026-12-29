@@ -13,6 +13,8 @@
 9. Packages point to specific published requirement versions; they are never updated automatically.
 10. Before publishing, require a name and explicit normative or informative role for each [supplementary block](data-model.md#supplementary-content-blocks) and non-blank wording for custom table and SVG figure captions. Copy caption inputs into new drafts. After publication, changing even just the role, caption mode or custom wording requires a new revision and comment. Compare blocks by stable ID and show additions, removals, moves and changes to name, content, role, caption mode and custom wording, including old and new values. Renumbering caused by a different export selection is not a revision.
 
+11. Check non-blank requirement text at publication and on published import, independently of block content. Copy block order and references into new drafts. Validate target IDs and offsets on save and import. Compare ordering and reference edits as versioned changes, not changes to generated numbers. Never reorder a published revision in place.
+
 ### Requirement Packages
 
 Package versions are versioned exactly like requirements; there is no manual lock.
@@ -40,6 +42,8 @@ Package versions are versioned exactly like requirements; there is no manual loc
 **One shared validation pipeline is used for all imports.** In the MVP only the complete JSON backup is implemented as a source. The pipeline is designed so that ZIP/manifest and GitHub can be added later without changing the validation rules. The same domain rules apply when creating and publishing in the app.
 
 ### Import Pipeline
+
+Ordinary imports fail on any noncompliant SVG. Only a deliberate “Restore complete backup” / “Gjenopprett komplett sikkerhetskopi” action can use [restore quarantine](svg.md#restore-quarantine). Show affected revision and block IDs, reasons and restrictions in the localised preview. Require separate, explicit consent before restoring. Commit the validated data and quarantine records together or neither. Never retry an ordinary import automatically in restore mode.
 
 Apply [SVG validation](svg.md#json-and-history) to every included revision before any image preview or commit. Check migrated output as well. Only direct paste or file selection in the draft editor may propose [reviewed cleanup](svg.md#input-and-review).
 

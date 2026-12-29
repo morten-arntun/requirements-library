@@ -96,7 +96,7 @@ The content of a requirement at one point in time (ReqIF `AttributeValue`s on a 
 | `versionNumber` | integer ≥ 1 | yes | Consecutive per requirement |
 | `status` | `draft` / `published` | yes | |
 | `title` | string | yes | Single line |
-| `text` | string | yes | Plain text, multi-line |
+| `text` | string | yes | Multi-line plain text. Published versions require non-whitespace prose independent of references, titles and blocks. |
 | `obligation` | `shall` / `should` | yes | |
 | `sourceReference` | string | no | Free text or URL |
 | `author` | `Author` | yes | See below |
@@ -132,6 +132,14 @@ Tables and SVG illustrations share the same versioned caption inputs:
 Preserve the mode and any custom wording in backups, sharing exports and frozen versions. Keep figure captions outside the SVG. Never derive wording from the filename or embedded SVG metadata. Replacing an SVG in a draft preserves the block's name, role and caption inputs.
 
 Store every pasted heading and cell as an editable JSON string. Use the displayed clipboard text, including for formula results, not underlying numeric values or date serials. Do not infer types or convert values based on spreadsheet, browser or application locale. Preserve leading and trailing zeros, separators, spacing, Unicode, embedded line breaks and empty cells. Never evaluate clipboard content, load external resources or retain formula metadata, macros, HTML, styling or workbook references. Apply the same validation, revision and snapshot rules as for manually entered tables.
+
+#### Block references
+
+In the first block-capable format, an optional ordered `blockReferences` array on the requirement version holds insertions such as `{"offset": 3, "blockId": "7da88100-5750-4e91-8096-58885cb1a721"}`. In the text “Se .”, offset 3 inserts the label before the full stop, for example “Se Figur 2.”. Offsets count Unicode code points from zero in the exact stored text, before any insertions. Accept only integers from zero through the text length in ascending order, preserving array order for ties.
+
+Resolve each UUID to exactly one block in this version. Reject invalid offsets and dangling or cross-version targets. Never parse ordinary phrases such as “Tabell 4” as references. Missing or empty arrays mean no references. Preserve text, references and ordered blocks together in all JSON representations, including frozen snapshots. Never write generated labels back into the wording.
+
+#### Derived requirement state
 
 Derived, not stored:
 - **Current published version** = the published version with the highest `versionNumber`.

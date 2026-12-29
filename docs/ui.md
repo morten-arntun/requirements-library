@@ -14,6 +14,10 @@
 
 ### Table and illustration classification
 
+Show the requirement text first, then a single ordered list of tables and illustrations with “Move up” / “Flytt opp” and “Move down” / “Flytt ned” controls. Do not interleave blocks with paragraphs. Keep source references after the list. Explain that a table or figure cannot replace the required wording.
+
+“Insert reference” / “Sett inn referanse” lists only this version's blocks by type and name. Insert a readable reference at the cursor, not a literal number. Keep it anchored when surrounding text changes, update its label after moves and allow explicit removal or retargeting. Prevent deleting a referenced block until its references are removed or reassigned.
+
 Give each block a name field and two radio buttons with no default on new blocks: “Normative” / “Normativ” (defines the parent requirement at its existing obligation level) and “Informative” / “Informativ” (explanation only). Copy existing choices into new revisions. Allow incomplete drafts, identify missing fields beside the affected block and block publication until completed.
 
 Show a read-only [caption preview](export.md#generated-captions) as the author edits the name, role or order. Indicate missing fields explicitly rather than guessing a role. Distinguish local preview numbering from final document numbering. Show the classification in text, not just colour, in requirement, package, comparison and baseline views.

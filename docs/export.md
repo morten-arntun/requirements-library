@@ -2,6 +2,8 @@
 
 ### Generated captions
 
+For each occurrence, render wording first, then the mixed block list in its stored order, then any included source references. Before rendering prose, assign numbers across the final selection. Expand each [reference](data-model.md#block-references) to the localised type and number of the target in that occurrence. If a package repeats a requirement, each occurrence must point to its own blocks. Preview and print must agree; never silently omit an unresolved target.
+
 Use the [isolated SVG renderer](svg.md#rendering) for illustrations and enforce the [history and export rules](svg.md#json-and-history) for blocked content. A placeholder in the editor is not a substitute for an approved figure in a document.
 
 For every rendered [content block](data-model.md#supplementary-content-blocks), assemble the caption as `{type} {number} – {wording} ({role})`. For both tables and SVG figures, use the versioned `title` in automatic mode or `captionText` in custom mode. Only the wording is customisable. Localise the type and role, never the author's wording. Use the same rule for document preview, browser print/Save as PDF and any future Word or native PDF output. This does not require a native exporter now.

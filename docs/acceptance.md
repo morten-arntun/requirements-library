@@ -16,12 +16,19 @@ These automated checks are mandatory for every schema release. Use synthetic fix
 | Offline UI | In both language packs check preview, impact, controls, success and backup action. Settings shows the complete history and supported versions without network access. |
 | Other storage paths | Test upgrade and rollback of affected IndexedDB stores. Opening a read-only project file never imports it, changes the library or rewrites its stored hash. |
 
+## Wording and block references
+
+- Attempt publication and published import with whitespace-only wording, a reference and a fully named normative table. Both must fail. Verify a text-only requirement remains valid and existing literal numbers are not converted.
+- Render prose, a table, a figure, another table and the source reference in order. Move the second table ahead of the first in a draft. Confirm that its reference follows the UUID, not the old position. Verify the frozen original remains unchanged.
+- Insert a reference after a supplementary Unicode character, edit text before it and reopen the JSON. Check correct placement, both languages, repeated occurrences and subset renumbering against preview and print. Prevent deletion of a referenced block. Reject out-of-range offsets and missing or foreign targets.
+
 ## SVG import and sanitisation
 
 - Paste and upload the same static diagram with Norwegian text, dashed lines and local arrowheads. Verify matching results, correct labels and markers, no network activity, and identical approved content after JSON round-trip and in print preview.
 - Add removable editor metadata. Verify a localised summary and safe preview before approval. Cancel and confirm the previous drawing is unchanged. Accept and verify only the cleaned string and its policy version are stored with the block metadata.
 - Reject malformed XML, DTDs, active content, foreign HTML, external resources, unsupported styling and invalid references before preview. Test at and above each resource limit, including aggregate limits. Verify no execution, requests, partial edits or bypass via a claimed policy version.
-- Include one noncompliant historical SVG in an otherwise valid backup. Expect a version and block diagnostic, no preview of that SVG and zero writes. Repeat for a read-only project file. Verify that an already stored baseline blocked by a policy update retains its exact data, displays a warning instead of the figure and cannot produce an incomplete document.
+- Include a formerly accepted historical SVG blocked by current policy in a complete backup. Ordinary import and standalone project opening must fail without rendering or writes. In explicit restore, verify cancellation and simulated transaction failure leave no data or quarantine records behind.
+- Confirm restore into an empty browser. Compare original and re-exported backup content, revision IDs and snapshot hashes. Verify the warning replaces the figure everywhere, affected non-backup exports are blocked and unrelated requirements still work. Verify a replacement revision does not alter the original. Repeat with a draft violation, redacted input, oversized drawing or history conflict: the exception must not apply.
 
 ## Paste from Excel
 

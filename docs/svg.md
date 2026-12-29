@@ -19,9 +19,17 @@ This policy applies to every SVG illustration, including drafts, historical revi
 
 ## JSON and history
 
-Validate every embedded drawing against the current policy, even when its recorded policy version matches. JSON Schema validation alone is insufficient. On backup, sharing, package or project input, require compliance without cleaning or rewriting the supplied drawing. If any drawing fails, identify the affected version and block and reject the entire import before writing. Do not offer draft cleanup inside a JSON merge.
+Validate every embedded drawing against the current policy, even when its recorded policy version matches. JSON Schema validation alone is insufficient. On ordinary backup, sharing, package or project input, require compliance without cleaning or rewriting the supplied drawing. If any drawing fails, identify the affected version and block and reject the entire import before writing. The only exception is the explicit restore path below. Do not offer draft cleanup inside a JSON merge.
 
 Recheck before publishing, displaying or exporting. Never silently resanitise stored history or substitute a newer drawing. If a previously accepted drawing no longer passes, preserve the stored bytes and show a labelled placeholder with the reason instead of rendering it. Block affected publication and document export rather than omit a figure. A correction requires an approved replacement in a draft and a new revision. Keep complete archival backups lossless as inert JSON, with a warning if current policy prevents reimport.
+
+## Restore quarantine
+
+Only an explicitly selected restore of a complete, unredacted backup may retain a historical SVG that fails today's display policy. It must belong to an immutable published revision, including any frozen copies. Never extend this exception to draft input, standalone project files, ordinary imports or new drawings. A file's own policy or quarantine flags grant no privileges.
+
+All schema, migration, integrity, resource limit and conflict checks still apply. Reject malformed XML and any other validation failure outside the display policy. If eligibility cannot be established, stop the whole restore. Show the affected items and obtain separate confirmation before the atomic write.
+
+Keep the exact original string as inert data. Track restrictions separately by version and block ID, without changing revision content or snapshot hashes. Recheck on access even if local quarantine records are absent. Show a warning instead of an image in every view. Block publication and all affected document, sharing and project exports; unaffected items remain usable. Only lossless complete backups may carry the quarantined data. Never release it merely on user acknowledgement. Use a newly approved replacement in a new revision to resume use without changing history.
 
 ## Rendering
 
