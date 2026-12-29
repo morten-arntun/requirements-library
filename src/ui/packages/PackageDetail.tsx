@@ -161,6 +161,12 @@ export function PackageDetail({ id }: { id: string }) {
                     {t('pkg.action.createRevision')}
                   </Button>
                 )}
+                <a
+                  href={routeHref(slugFor(data, { view: 'packages', id: pkg.id, document: pv.versionNumber }))}
+                  className="inline-flex items-center rounded border border-neutral-300 bg-white px-3 py-1.5 text-sm font-medium text-neutral-900 hover:bg-neutral-50"
+                >
+                  {t('doc.open')}
+                </a>
                 {versions.length > 1 && (
                   <Button aria-pressed={comparing} onClick={() => setComparing((c) => !c)}>
                     {t('pkg.action.compare')}

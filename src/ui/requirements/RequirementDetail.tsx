@@ -1,6 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { VerificationField } from './VerificationField'
-import { BlockEditor, Blocks } from './Blocks'
+import { BlockEditor, Blocks, ReferencedText } from './Blocks'
+import { codePointOffset, insertReference } from '../../modules/documents'
+import { normaliseMultiLine } from '../../modules/requirements/text'
 import type { LibraryData, Requirement, RequirementVersion } from '../../core/models'
 import { formatDate } from '../../core/time'
 import {
@@ -45,7 +47,7 @@ function VersionView({ version }: { version: RequirementVersion }) {
   return (
     <div className="flex flex-col gap-3">
       <h3 className="text-base font-semibold break-words text-neutral-900">{version.title}</h3>
-      <PlainText text={version.text} className="text-sm leading-relaxed text-neutral-900" />
+      <ReferencedText version={version} className="text-sm leading-relaxed text-neutral-900" />
       <dl className="grid gap-3 rounded-lg border border-neutral-200 bg-neutral-50 p-3 sm:grid-cols-2">
         <Meta label={t('req.field.obligation')}>
           <ObligationBadge obligation={version.obligation} />
@@ -87,6 +89,19 @@ function DraftEditor({
   const [refs, setRefs] = useState(draft.blockReferences ?? [])
   const [source, setSource] = useState(draft.sourceReference ?? '')
   const [saved, setSaved] = useState(false)
+  // Last caret position in the requirement text (UTF-16), used when inserting a table reference.
+  const [caret, setCaret] = useState<number>()
+
+  const insertRef = (blockId: string) => {
+    // Normalise first so the stored code point offset matches the text that will be saved.
+    const lead = text.length - text.trimStart().length
+    const normalised = normaliseMultiLine(text)
+    const at = codePointOffset(text, caret ?? text.length) - codePointOffset(text, lead)
+    const offset = Math.min(Math.max(at, 0), Array.from(normalised).length)
+    setText(normalised)
+    setRefs(insertReference(refs, { offset, blockId }))
+    setSaved(false)
+  }
 
   const dirty =
     JSON.stringify(blocks) !== JSON.stringify(draft.contentBlocks ?? []) ||
@@ -127,7 +142,11 @@ function DraftEditor({
       }}
     >
       <TextField label={t('req.field.title')} value={title} onChange={(e) => (setTitle(e.target.value), setSaved(false))} required />
-      <TextArea label={t('req.field.text')} hint={refs.length ? t('req.block.prose') : t('req.field.textHint')} value={text} readOnly={!!refs.length} onChange={(e) => (setText(e.target.value), setSaved(false))} rows={8} required />
+      <TextArea label={t('req.field.text')} hint={refs.length ? t('req.block.prose') : t('req.field.textHint')} value={text} readOnly={!!refs.length} onChange={(e) => (setText(e.target.value), setSaved(false))} onSelect={(e) => setCaret(e.currentTarget.selectionStart)} onBlur={(e) => setCaret(e.currentTarget.selectionStart)} rows={8} required />
+      {refs.length > 0 && <div className="rounded border border-neutral-200 bg-neutral-50 p-2 text-sm">
+        <p className="text-xs font-medium text-neutral-700">{t('doc.textPreview')}</p>
+        <ReferencedText version={{ text, blockReferences: refs, contentBlocks: blocks }} />
+      </div>}
       <fieldset className="grid gap-3 rounded-lg border border-neutral-300 bg-neutral-50 p-3 sm:grid-cols-2">
         <legend className="px-1 text-sm font-semibold text-neutral-900">{t('req.section.properties')}</legend>
         <Select
@@ -151,6 +170,7 @@ function DraftEditor({
       <section className="flex flex-col gap-2 border-t-2 border-neutral-200 pt-3" aria-label={t('req.section.blocks')}>
         <BlockEditor blocks={blocks} references={refs}
           removeReference={index => { setRefs(refs.filter((_, i) => i !== index)); setSaved(false) }}
+        insertReference={insertRef}
           onChange={next => { setBlocks(next); setSaved(false) }} />
       </section>
       <IssueList issues={issues} />

@@ -83,8 +83,10 @@ Numbering is local. Imported references are listed by code point offset and must
 
 ### 8. Numbering, references and exports
 
-- [ ] Assign independent table and figure numbers after selection. Insert references by stable ID. Use [generated captions](export.md#generated-captions) in preview and print, with repeated table headings across pages. Exercise figure layout with trusted placeholders until step 9.
-- [ ] **Accept when:** exporting only the requirement containing Table 5 makes it Table 1 and updates its references in preview and print. Reopening a frozen baseline preserves its own wording and order. Native Word and PDF exporters remain deferred.
+- [x] Assign independent table and figure numbers after selection. Insert references by stable ID. Use [generated captions](export.md#generated-captions) in preview and print, with repeated table headings across pages. Exercise figure layout with trusted placeholders until step 9.
+- [x] **Accept when:** exporting only the requirement containing Table 5 makes it Table 1 and updates its references in preview and print. Reopening a frozen baseline preserves its own wording and order. Native Word and PDF exporters remain deferred.
+
+- Delivered without waiting for step 7 (Excel paste is postponed). Package versions have a document view (`#/package/<code>/document/<n>`) with a requirement selection, inline references, generated captions and browser print / Save as PDF. Authors insert references at the caret in the draft text. Figures use the same counter logic; no figure blocks exist until format 1.4. A document view for project baselines is not part of this delivery. Tests: `tests/unit/documents.test.ts`, `tests/e2e/document.spec.ts`.
 
 ## M5: Tables and illustrations
 
