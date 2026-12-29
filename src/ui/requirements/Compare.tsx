@@ -103,8 +103,8 @@ export function ComparePanel({ versions }: { versions: RequirementVersion[] }) {
         <div className="grid gap-2 sm:grid-cols-2">
           {comment(a)}
           {comment(b)}
-          <div className="min-w-0"><Blocks version={a} /></div>
-          <div className="min-w-0"><Blocks version={b} /></div>
+          <div className="min-w-0"><Blocks version={a} compare={{ other: b, side: 'before' }} /></div>
+          <div className="min-w-0"><Blocks version={b} compare={{ other: a, side: 'after' }} /></div>
         </div>
       </div>
     </Panel>
