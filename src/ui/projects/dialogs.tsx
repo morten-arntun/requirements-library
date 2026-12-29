@@ -205,6 +205,7 @@ export function ExportProjectDialog({
               setError('')
               // Loaded on demand: keeps the schema validator out of the main bundle.
               const { exportProjectFile, projectFileName, ProjectExportError } = await import('../../import-export/projectFile')
+              const { FigureExportError } = await import('../../import-export/figures')
               try {
                 const createdAt = nowUtc()
                 const text = await exportProjectFile(data, project.id, baseline.id, {
@@ -218,7 +219,7 @@ export function ExportProjectDialog({
                 downloadTextFile(name, text)
                 onExported(name)
               } catch (e) {
-                setError(e instanceof ProjectExportError ? t(e.code) : e instanceof Error ? e.message : String(e))
+                setError(e instanceof ProjectExportError ? t(e.code) : e instanceof FigureExportError ? t('svg.export.blocked', { items: e.items.join(', ') }) : e instanceof Error ? e.message : String(e))
               } finally {
                 setBusy(false)
               }

@@ -18,7 +18,8 @@ import { error, hasErrors, warning } from '../core/validation/issues'
 import type { SchemaValidator, ValidationIssue } from '../core/validation/schemaValidator'
 import { validateDomain } from '../core/validation/validateDomain'
 import { parseCode } from '../core/validation/validateReferences'
-import { checkFileSize, validateImport, type ImportInput } from '../core/validation/validateImport'
+import { checkFileSize, validateImport, type ImportInput, type QuarantineCandidates } from '../core/validation/validateImport'
+import { SVG_ISSUE } from '../core/validation/blocks'
 import { canonicalLibrary, COLLECTION_KEYS, fingerprint, type CollectionKey } from './canonical'
 import type { Compatibility } from './migrate'
 
@@ -55,6 +56,8 @@ export interface ImportPlan {
   warnings: ValidationIssue[]
   /** Canonical library data to write with Repository.replaceAll. Only when ok. */
   result?: LibraryData
+  /** Historical figures eligible for (or accepted into) restore quarantine. */
+  quarantine?: QuarantineCandidates
 }
 
 export interface PlanImportOptions {
@@ -62,6 +65,8 @@ export interface PlanImportOptions {
   /** Current library, or undefined for an empty store. */
   existing?: LibraryData
   config?: AppConfig
+  /** Separately confirmed restore quarantine; see validateImport. */
+  restoreQuarantine?: boolean
 }
 
 const emptySummary = (): CollectionSummary => ({ new: 0, identical: 0, changed: 0, conflicting: 0, kept: 0 })
@@ -91,7 +96,8 @@ export function planImport(input: ImportInput, opts: PlanImportOptions): ImportP
   const validated = validateImport(input, opts)
   const { issues, warnings } = split(validated.issues)
   const doc = validated.document
-  if (!doc) return { ok: false, summary, changes: [], issues, warnings, compatibility: validated.compatibility }
+  const quarantine = validated.quarantine
+  if (!doc) return { ok: false, summary, changes: [], issues, warnings, compatibility: validated.compatibility, quarantine }
 
   const imported: LibraryData = {
     library: doc.library,
@@ -170,14 +176,18 @@ export function planImport(input: ImportInput, opts: PlanImportOptions): ImportP
   if (existing && !hasErrors(issues)) {
     for (const i of validateDomain(merged, opts.config)) {
       if (i.severity !== 'error') continue
-      issues.push(remap(i, imported, localOnly))
+      const mapped = remap(i, imported, localOnly)
+      // Drawings already kept in the local library, or accepted into quarantine by this restore,
+      // are not new failures. Everything else is.
+      if (i.params[SVG_ISSUE] && (mapped.params.source === 'library' || quarantine?.accepted)) continue
+      issues.push(mapped)
     }
   }
 
   warnings.push(...reviewWarnings(imported, merged, existing, changes))
 
-  if (hasErrors(issues)) return { ok: false, header: doc.header, summary, changes, issues, warnings }
-  return { ok: true, header: doc.header, summary, changes, issues, warnings, result: canonicalLibrary(merged), compatibility: validated.compatibility }
+  if (hasErrors(issues)) return { ok: false, header: doc.header, summary, changes, issues, warnings, quarantine }
+  return { ok: true, header: doc.header, summary, changes, issues, warnings, result: canonicalLibrary(merged), compatibility: validated.compatibility, quarantine }
 }
 
 /** Reason code if replacing `prev` with `next` would change history, else undefined. */

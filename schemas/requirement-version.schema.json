@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://reqlib.invalid/schemas/1.3/requirement-version.schema.json",
+  "$id": "https://reqlib.invalid/schemas/1.4/requirement-version.schema.json",
   "title": "RequirementVersion",
   "description": "Content of a requirement at one point in time. Immutable once published.",
   "type": "object",
@@ -50,8 +50,8 @@
     },
     "contentBlocks": {
       "type": "array",
-      "description": "Supplementary tables in reading order. Illustration import is not enabled.",
-      "items": { "$ref": "#/$defs/tableBlock" }
+      "description": "Supplementary tables and static SVG figures in reading order. Figures must also pass the static SVG policy (docs/svg.md); JSON Schema alone is not sufficient.",
+      "items": { "oneOf": [{ "$ref": "#/$defs/tableBlock" }, { "$ref": "#/$defs/figureBlock" }] }
     },
     "blockReferences": {
       "type": "array",
@@ -132,6 +132,26 @@
         "captionText": { "$ref": "common.schema.json#/$defs/singleLine" },
         "headings": { "$ref": "#/$defs/cells" },
         "rows": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/cells" } }
+      },
+      "if": { "required": ["captionText"] },
+      "then": { "required": ["captionMode"], "properties": { "captionMode": { "const": "custom" } } },
+      "additionalProperties": false
+    },
+    "figureBlock": {
+      "title": "FigureBlock",
+      "description": "Static SVG illustration, rendered only as an isolated image. sanitizationVersion records the policy that accepted the drawing and grants no privileges.",
+      "type": "object",
+      "required": ["id", "type", "format", "content", "sanitizationVersion"],
+      "properties": {
+        "id": { "$ref": "common.schema.json#/$defs/uuid" },
+        "type": { "const": "illustration" },
+        "format": { "const": "svg" },
+        "title": { "$ref": "common.schema.json#/$defs/singleLine" },
+        "role": { "enum": ["normative", "informative"] },
+        "captionMode": { "enum": ["auto", "custom"] },
+        "captionText": { "$ref": "common.schema.json#/$defs/singleLine" },
+        "content": { "type": "string", "minLength": 1, "maxLength": 262144 },
+        "sanitizationVersion": { "type": "string", "pattern": "^svg-static-[1-9][0-9]*$" }
       },
       "if": { "required": ["captionText"] },
       "then": { "required": ["captionMode"], "properties": { "captionMode": { "const": "custom" } } },

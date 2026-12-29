@@ -1,4 +1,5 @@
 import { useId, useState } from 'react'
+import { FigureExportError } from '../../import-export/figures'
 import { Button } from '../components'
 import { useI18n } from '../i18n/I18nContext'
 import { StorageStatusDetails } from './StorageStatusDetails'
@@ -46,7 +47,7 @@ export function BackupExportSection() {
       const name = await exportBackupFile()
       if (name) setMsg({ tone: 'ok', text: t('io.export.backupDone', { file: name }) })
     } catch (e) {
-      setMsg({ tone: 'error', text: t('io.export.failed', { message: e instanceof Error ? e.message : String(e) }) })
+      setMsg({ tone: 'error', text: e instanceof FigureExportError ? t('svg.export.blocked', { items: e.items.join(', ') }) : t('io.export.failed', { message: e instanceof Error ? e.message : String(e) }) })
     } finally {
       setBusy(false)
     }
@@ -84,7 +85,7 @@ export function SharingExportSection() {
       const name = exportSharingFile({ anonymiseAuthor, omitSourceReferences })
       if (name) setMsg({ tone: 'ok', text: t('io.export.sharingDone', { file: name }) })
     } catch (e) {
-      setMsg({ tone: 'error', text: t('io.export.failed', { message: e instanceof Error ? e.message : String(e) }) })
+      setMsg({ tone: 'error', text: e instanceof FigureExportError ? t('svg.export.blocked', { items: e.items.join(', ') }) : t('io.export.failed', { message: e instanceof Error ? e.message : String(e) }) })
     }
   }
 

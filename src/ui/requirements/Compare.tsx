@@ -55,9 +55,7 @@ export function ComparePanel({ versions }: { versions: RequirementVersion[] }) {
     if (!old) return [t('req.compare.added') + ': ' + name]
     const changes = []
     if (previousIndex !== index) changes.push(t('req.block.moved') + ': ' + name)
-    if (old.title !== block.title || old.role !== block.role ||
-        (old.captionMode ?? 'auto') !== (block.captionMode ?? 'auto') || old.captionText !== block.captionText ||
-        JSON.stringify(old.headings) !== JSON.stringify(block.headings) || JSON.stringify(old.rows) !== JSON.stringify(block.rows))
+    if (JSON.stringify({ ...old, captionMode: old.captionMode ?? 'auto' }) !== JSON.stringify({ ...block, captionMode: block.captionMode ?? 'auto' }))
       changes.push(t('req.block.changed') + ': ' + name)
     return changes
   })

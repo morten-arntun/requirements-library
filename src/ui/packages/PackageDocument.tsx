@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
-import type { PackageNode } from '../../core/models'
+import type { PackageNode, RequirementVersion } from '../../core/models'
+import { blockedFigures } from '../../import-export/figures'
 import { formatDate } from '../../core/time'
 import { buildPackageDocument, type DocNode } from '../../modules/documents'
 import { findPackage, packageVersionsOf, resolveReference } from '../../modules/packages'
@@ -112,17 +113,25 @@ export function PackageDocument({ id, versionNumber }: { id: string; versionNumb
     })
 
   const selected = allKeys.length - excluded.size
+  const versionsIn = (nodes: DocNode[]): RequirementVersion[] =>
+    nodes.flatMap((n) => (n.kind === 'section' ? versionsIn(n.children) : n.version ? [n.version] : []))
+  const blocked = blockedFigures(data, versionsIn(doc))
 
   return (
     <>
       <div className="mb-2 print:hidden">{back}</div>
       <div className="mb-4 flex flex-col gap-3 rounded border border-neutral-200 bg-white p-3 print:hidden">
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="primary" onClick={() => window.print()}>
+          <Button variant="primary" disabled={blocked.length > 0} onClick={() => window.print()}>
             {t('doc.print')}
           </Button>
           <span className="text-sm text-neutral-700">{t('doc.selected', { n: selected, total: allKeys.length })}</span>
         </div>
+        {blocked.length > 0 && (
+          <p role="alert" className="rounded border border-amber-400 bg-amber-50 p-2 text-sm text-amber-950">
+            {t('svg.document.blocked')} {t('svg.export.blocked', { items: blocked.join(', ') })}
+          </p>
+        )}
         <details>
           <summary className="cursor-pointer text-sm font-medium">{t('doc.selection')}</summary>
           <p className="mt-1 text-xs text-neutral-700">{t('doc.selectionHelp')}</p>
@@ -138,7 +147,7 @@ export function PackageDocument({ id, versionNumber }: { id: string; versionNumb
         </details>
       </div>
 
-      <div className="doc rounded border border-neutral-200 bg-white p-6 print:border-0 print:p-0">
+      <div className={cx('doc rounded border border-neutral-200 bg-white p-6 print:border-0 print:p-0', blocked.length > 0 && 'print:hidden')}>
         <header className="mb-4 border-b border-neutral-300 pb-3">
           <p className="font-mono text-sm text-neutral-700">{pkg.code}</p>
           <h1 id={PAGE_TITLE_ID} tabIndex={-1} className="text-xl font-semibold focus:outline-none">{pkg.name}</h1>

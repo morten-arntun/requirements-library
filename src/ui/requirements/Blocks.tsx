@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import type { RequirementVersion, TableBlock } from '../../core/models'
+import type { FigureBlock, RequirementVersion, TableBlock } from '../../core/models'
+import { FigureView } from './FigureView'
 import { newId } from '../../core/time'
 import { incompleteBlock } from '../../core/validation/blocks'
 import { Button, TextField } from '../components'
@@ -9,11 +10,12 @@ import { cx } from '../components'
 import { localNumbers, segmentText, type BlockNumbers } from '../../modules/documents'
 
 type References = NonNullable<RequirementVersion['blockReferences']>
+type ContentBlock = TableBlock | FigureBlock
 
-function Caption({ block, number }: { block: TableBlock; number: number }) {
+export function Caption({ block, number }: { block: ContentBlock; number: number }) {
   const { t } = useI18n()
   const wording = block.captionMode === 'custom' ? block.captionText : block.title
-  return <>{t('req.block.table')} {number} – {wording?.trim() || t('req.block.missing')} ({block.role
+  return <>{t(block.type === 'illustration' ? 'doc.figure' : 'req.block.table')} {number} – {wording?.trim() || t('req.block.missing')} ({block.role
     ? t(`req.block.${block.role}`).toLowerCase() : t('req.block.missing')})</>
 }
 
@@ -58,14 +60,19 @@ export function Blocks({ version, compare, numbers }: {
 }) {
   const map = numbers ?? localNumbers(version)
   return <>
-    {(version.contentBlocks ?? []).map((block, i) => <TableView key={block.id} block={block} number={map.get(block.id)?.number ?? i + 1}
-      other={compare?.other.contentBlocks?.find(candidate => candidate.id === block.id)} side={compare?.side} />)}
+    {(version.contentBlocks ?? []).map((block, i) => {
+      const number = map.get(block.id)?.number ?? i + 1
+      const other = compare?.other.contentBlocks?.find(candidate => candidate.id === block.id)
+      if (block.type === 'illustration') return <FigureView key={block.id} block={block} caption={<Caption block={block} number={number} />}
+        changed={!!compare && (!other || other.type !== 'illustration' || other.content !== block.content)} side={compare?.side} />
+      return <TableView key={block.id} block={block} number={number} other={other?.type === 'table' ? other : undefined} side={compare?.side} />
+    })}
   </>
 }
 
 export function BlockEditor({ blocks, onChange, references, removeReference, insertReference }: {
-  blocks: TableBlock[]
-  onChange: (blocks: TableBlock[]) => void
+  blocks: ContentBlock[]
+  onChange: (blocks: ContentBlock[]) => void
   references: References
   removeReference: (index: number) => void
   /** Inserts a reference to the block at the caret in the requirement text. */
@@ -73,6 +80,8 @@ export function BlockEditor({ blocks, onChange, references, removeReference, ins
 }) {
   const { t } = useI18n()
   const [custom, setCustom] = useState<Record<string, string>>({})
+  const numbers = localNumbers({ contentBlocks: blocks } as RequirementVersion)
+  const label = (b: ContentBlock | undefined) => b ? `${t(b.type === 'illustration' ? 'doc.figure' : 'req.block.table')} ${numbers.get(b.id)?.number ?? ''}` : '?'
   function move(from: number, to: number) {
     const next = blocks.slice()
     next.splice(to, 0, ...next.splice(from, 1))
@@ -84,24 +93,24 @@ export function BlockEditor({ blocks, onChange, references, removeReference, ins
       <h4 className="font-medium">{t('doc.references')}</h4>
       <ul className="space-y-1">
         {references.map((ref, index) => <li key={index} className="flex flex-wrap items-center gap-2">
-          <span>{t('req.block.table')} {blocks.findIndex(b => b.id === ref.blockId) + 1} – {t('req.block.offset').toLowerCase()} {ref.offset}</span>
+          <span>{label(blocks.find(b => b.id === ref.blockId))} – {t('req.block.offset').toLowerCase()} {ref.offset}</span>
           <Button size="sm" onClick={() => removeReference(index)}>{t('req.block.unlink')}</Button>
         </li>)}
       </ul>
     </div>}
     {blocks.map((b, i) => {
       const locked = references.some(ref => ref.blockId === b.id)
-      const update = (patch: Partial<TableBlock>) => onChange(blocks.map(block => {
+      const update = (patch: Partial<Pick<ContentBlock, 'title' | 'role' | 'captionMode' | 'captionText'>>) => onChange(blocks.map(block => {
         if (block.id !== b.id) return block
-        const next = { ...block, ...patch }
+        const next = { ...block, ...patch } as ContentBlock
         if (!next.title) delete next.title
         if (!next.captionText || next.captionMode !== 'custom') delete next.captionText
         if (!next.captionMode) delete next.captionMode
         return next
       }))
       return <fieldset key={b.id} className="min-w-0 space-y-3 rounded border border-neutral-300 p-3">
-        <legend className="px-1 font-semibold">{t('req.block.table')} {i+1}</legend>
-        <TextField label={t('req.block.name')} value={b.title ?? ''} onChange={e => update({ title: e.target.value })} />
+        <legend className="px-1 font-semibold">{label(b)}</legend>
+        <TextField label={t(b.type === 'illustration' ? 'svg.name' : 'req.block.name')} value={b.title ?? ''} onChange={e => update({ title: e.target.value })} />
         <fieldset>
           <legend className="font-medium">{t('req.block.role')}</legend>
           {(['normative', 'informative'] as const).map(role => <label key={role} className="mr-4 inline-flex items-center gap-1">
@@ -124,12 +133,16 @@ export function BlockEditor({ blocks, onChange, references, removeReference, ins
         </fieldset>
         {b.captionMode === 'custom' && <TextField label={t('req.block.wording')} value={b.captionText ?? ''}
           onChange={e => update({ captionText: e.target.value })} />}
-        <p className="bg-neutral-50 p-2">{t('req.block.preview')}: <Caption block={b} number={i+1} /></p>
-        <TableGrid table={b} onChange={next => onChange(blocks.map(item => item.id === b.id ? next : item))} />
-        <details>
-          <summary className="cursor-pointer font-medium">{t('grid.preview')}</summary>
-          <TableView block={b} number={i+1} />
-        </details>
+        <p className="bg-neutral-50 p-2">{t('req.block.preview')}: <Caption block={b} number={numbers.get(b.id)?.number ?? i + 1} /></p>
+        {b.type === 'illustration'
+          ? <FigureView block={b} caption={<Caption block={b} number={numbers.get(b.id)?.number ?? i + 1} />} />
+          : <>
+            <TableGrid table={b} onChange={next => onChange(blocks.map(item => item.id === b.id ? next : item))} />
+            <details>
+              <summary className="cursor-pointer font-medium">{t('grid.preview')}</summary>
+              <TableView block={b} number={numbers.get(b.id)?.number ?? i + 1} />
+            </details>
+          </>}
         <div className="flex flex-wrap gap-2">
           <Button disabled={!i} onClick={() => move(i, i-1)}>{t('req.block.up')}</Button>
           <Button disabled={i === blocks.length-1} onClick={() => move(i, i+1)}>{t('req.block.down')}</Button>

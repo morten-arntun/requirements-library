@@ -12,7 +12,7 @@ export type Segment =
   | { kind: 'text'; text: string }
   | { kind: 'ref'; blockId: string; target?: { kind: BlockKind; number: number } }
 
-const kindOf = (block: { type: string }): BlockKind => (block.type === 'figure' ? 'figure' : 'table')
+const kindOf = (block: { type: string }): BlockKind => (block.type === 'illustration' ? 'figure' : 'table')
 
 /**
  * Assigns independent table and figure numbers to a sequence of occurrences in reading order.

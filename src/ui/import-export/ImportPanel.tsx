@@ -4,6 +4,7 @@ import type { CollectionSummary, ImportPlan } from '../../import-export/importJs
 import { totals } from './issues'
 import { Button, ConfirmDialog, cx } from '../components'
 import { useI18n } from '../i18n/I18nContext'
+import type { MessageKey } from '../../i18n'
 import { useLibrary } from '../storage/LibraryContext'
 import { ImportPreview } from './ImportPreview'
 import { useExport } from './useExport'
@@ -27,12 +28,13 @@ export function ImportPanel() {
   const [backupError, setBackupError] = useState<string>()
 
   // The import pipeline and the Ajv validators are loaded on demand to keep the initial bundle small.
-  const plan = async (file: File) => {
+  const [quarantine, setQuarantine] = useState(false)
+  const plan = async (file: File, restoreQuarantine = quarantine) => {
     const [{ planImportFile }, { ajvValidator }] = await Promise.all([
       import('../../import-export/importJson'),
       import('../../core/validation/ajvValidator'),
     ])
-    return planImportFile(file, { validator: ajvValidator, existing: data, config })
+    return planImportFile(file, { validator: ajvValidator, existing: data, config, restoreQuarantine })
   }
 
   const onFile = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -41,9 +43,10 @@ export function ImportPanel() {
     if (!file) return
     setBackupFile(undefined)
     setBackupError(undefined)
+    setQuarantine(false)
     setPhase({ kind: 'reading', fileName: file.name })
     try {
-      setPhase({ kind: 'preview', file, plan: await plan(file) })
+      setPhase({ kind: 'preview', file, plan: await plan(file, false) })
     } catch (err) {
       setPhase({ kind: 'failed', fileName: file.name, message: err instanceof Error ? err.message : String(err) })
     }
@@ -77,7 +80,14 @@ export function ImportPanel() {
     }
   }
 
+  const toggleQuarantine = async (on: boolean) => {
+    if (phase.kind !== 'preview') return
+    setQuarantine(on)
+    setPhase({ kind: 'preview', file: phase.file, plan: await plan(phase.file, on) })
+  }
+
   const reset = () => {
+    setQuarantine(false)
     setPhase({ kind: 'idle' })
     setBackupFile(undefined)
     setBackupError(undefined)
@@ -141,6 +151,23 @@ export function ImportPanel() {
 
       {current && (
         <ImportPreview fileName={current.file.name} plan={current.plan}>
+          {current.plan.quarantine && (
+            <div role="region" aria-label={t('svg.quarantine.title')} className="mb-3 rounded border border-amber-400 bg-amber-50 p-3 text-sm text-amber-950" data-testid="svg-quarantine">
+              <p className="font-semibold">{t('svg.quarantine.title')}</p>
+              <p className="mt-1">{t('svg.quarantine.intro')}</p>
+              <ul className="mt-2 list-disc pl-5">
+                {current.plan.quarantine.items.map((i) => (
+                  <li key={i.path}>
+                    <code className="text-xs">{i.path}</code>: {t(i.code as MessageKey, i.params)}
+                  </li>
+                ))}
+              </ul>
+              <label className="mt-2 inline-flex items-center gap-2 font-medium">
+                <input type="checkbox" className="size-4" checked={quarantine} disabled={busy} onChange={(e) => void toggleQuarantine(e.target.checked)} />
+                {t('svg.quarantine.confirm')}
+              </label>
+            </div>
+          )}
           {current.plan.ok ? (
             <div className="flex flex-col gap-3">
               {data && (

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://reqlib.invalid/schemas/1.3/project-baseline.schema.json",
+  "$id": "https://reqlib.invalid/schemas/1.4/project-baseline.schema.json",
   "title": "ProjectBaseline",
   "description": "One version of a project's requirement set: exact package and requirement versions plus the project's decisions. Immutable once published.",
   "type": "object",
