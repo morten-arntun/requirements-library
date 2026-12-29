@@ -17,6 +17,33 @@ import type { SchemaValidator, ValidationIssue } from '../core/validation/schema
 
 /** Older file format versions that can be migrated to SCHEMA_VERSION. */
 export const MIGRATABLE_SCHEMA_VERSIONS = ['1.0'] as const
+export const SUPPORTED_FORMATS = [...MIGRATABLE_SCHEMA_VERSIONS, SCHEMA_VERSION] as const
+
+export type CompatibilityState = 'compatible' | 'upgrade_available' | 'newer_unsupported' | 'legacy_unsupported' | 'invalid_version'
+export interface Compatibility {
+  state: CompatibilityState
+  source: string
+  current: string
+  supported: string
+}
+
+// Compare canonical decimal components, not floats or whole strings (1.10 > 1.9).
+// Only registry membership authorises conversion, never the numeric ordering.
+export function classifyFormat(value: unknown, versions: readonly string[] = SUPPORTED_FORMATS): Compatibility {
+  const current = versions[versions.length - 1]
+  const supported = versions.join(', ')
+  if (typeof value !== 'string' || !/^(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(value)) {
+    return { state: 'invalid_version', source: '', current, supported }
+  }
+  const info = { source: value, current, supported }
+  if (value === current) return { ...info, state: 'compatible' }
+  if (versions.includes(value)) return { ...info, state: 'upgrade_available' }
+  const [major, minor] = value.split('.')
+  const [targetMajor, targetMinor] = current.split('.')
+  const greater = (a: string, b: string) => a.length === b.length ? a > b : a.length > b.length
+  const newer = major === targetMajor ? greater(minor, targetMinor) : greater(major, targetMajor)
+  return { ...info, state: newer ? 'newer_unsupported' : 'legacy_unsupported' }
+}
 
 type Obj = Record<string, unknown>
 
@@ -51,8 +78,8 @@ function migrate10to11(doc: Obj): Obj {
 
 export type Transition = { from: string; to: string; convert: (doc: Obj) => Obj }
 export type MigrationResult =
-  | { ok: true; document: Obj; from?: string }
-  | { ok: false; issues: ValidationIssue[] }
+  | { ok: true; document: Obj; from?: string; compatibility: Compatibility }
+  | { ok: false; issues: ValidationIssue[]; compatibility?: Compatibility }
 
 /** Compile an ordered chain once. A broken release must not skip a format. */
 export function createMigrator(versions: readonly string[], steps: readonly Transition[]) {
@@ -62,10 +89,13 @@ export function createMigrator(versions: readonly string[], steps: readonly Tran
     throw new Error('Incomplete schema migration chain')
   }
   return (doc: Obj, validator: SchemaValidator, maxObjects = Infinity): MigrationResult => {
-    const found = typeof doc.schemaVersion === 'string' ? doc.schemaVersion : ''
+    const compatibility = classifyFormat(doc.schemaVersion, versions)
+    const { source: found, state, current: target, supported } = compatibility
+    if (state !== 'compatible' && state !== 'upgrade_available') {
+      return { ok: false, compatibility, issues: [error('/schemaVersion', 'import.unsupportedSchemaVersion',
+        { found, supported, target, state })] }
+    }
     const start = versions.indexOf(found)
-    if (start < 0) return { ok: false, issues: [error('/schemaVersion', 'import.unsupportedSchemaVersion',
-      { found, supported: versions.join(', ') })] }
 
     let current = doc
     for (let i = start; i < versions.length; i++) {
@@ -92,10 +122,10 @@ export function createMigrator(versions: readonly string[], steps: readonly Tran
         return failure()
       }
     }
-    return start === steps.length ? { ok: true, document: current } : { ok: true, document: current, from: found }
+    return { ok: true, document: current, compatibility, from: start === steps.length ? undefined : found }
   }
 }
 
-export const migrateDocument = createMigrator([...MIGRATABLE_SCHEMA_VERSIONS, SCHEMA_VERSION], [
+export const migrateDocument = createMigrator(SUPPORTED_FORMATS, [
   { from: '1.0', to: '1.1', convert: migrate10to11 },
 ])

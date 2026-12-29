@@ -1,6 +1,17 @@
 import type { importEn } from './import.en'
 
 export const importNbNO: { readonly [K in keyof typeof importEn]: string } = {
+  'import.format.compatible': 'Kompatibelt filformat ({current})',
+  'import.format.upgrade_available': 'Oppgradering tilgjengelig',
+  'import.format.upgradeHelp': 'Ved import oppgraderes dataene fra {source} til {current}. Originalfilen endres ikke.',
+  'import.format.impact': 'Låste pakkeversjoner blir publisert. Nye sikkerhetskopier bruker gjeldende filformat.',
+  'import.format.versions': 'Filens versjon: {source}. Plattformens filformat: {current}.',
+  'import.format.newer_unsupported': 'Nyere filformat',
+  'import.format.newer_unsupported.help': 'Oppdater applikasjonen til en versjon som støtter filen. Støttede filformater: {supported}.',
+  'import.format.legacy_unsupported': 'Eldre filformat støttes ikke',
+  'import.format.legacy_unsupported.help': 'Bruk en kompatibel applikasjon til å eksportere filen i et støttet format: {supported}.',
+  'import.format.invalid_version': 'Ugyldig eller manglende skjemaversjon',
+  'import.format.invalid_version.help': 'Eksporter en ny JSON-fil fra den opprinnelige applikasjonen. Feltet schemaVersion må være tekst, for eksempel «{current}».',
   'validation.domain.duplicateId': 'ID-en {id} er brukt mer enn én gang',
   'validation.domain.unresolvedReference': 'Referanse til ukjent {target} {id}',
   'validation.domain.categoryCycle': 'Kategorihierarkiet inneholder en sløyfe',

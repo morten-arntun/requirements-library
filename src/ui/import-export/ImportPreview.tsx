@@ -13,7 +13,11 @@ const FILE_TYPES = ['backup', 'sharing', 'subject', 'package', 'manifest'] as co
 export function ImportPreview({ fileName, plan, children }: { fileName: string; plan: ImportPlan; children?: ReactNode }) {
   const { t, formatNumber } = useI18n()
   const conflicts = plan.issues.filter(isConflict)
-  const errors = plan.issues.filter((i) => !isConflict(i))
+  const format = plan.compatibility
+  const blocked = format && !plan.ok && format.state !== 'compatible' && format.state !== 'upgrade_available' ? format.state : undefined
+  const errors = plan.issues.filter((i) => !isConflict(i) && !(blocked && i.code === 'import.unsupportedSchemaVersion'))
+  const upgrade = plan.ok && format?.state === 'upgrade_available'
+  const warnings = plan.warnings.filter(i => !upgrade || i.code !== 'import.migrated')
   const h = plan.header
   const fileType = h && (FILE_TYPES as readonly string[]).includes(h.fileType) ? t(`io.fileType.${h.fileType}`) : h?.fileType
 
@@ -26,8 +30,27 @@ export function ImportPreview({ fileName, plan, children }: { fileName: string; 
         <span className="min-w-0 font-mono text-xs break-all text-neutral-700">{fileName}</span>
       </div>
 
-      {plan.ok ? (
+      {blocked && format ? (
+        <div role="alert" data-testid="schema-status" data-state={format.state}
+          className="rounded border border-red-300 bg-red-50 px-3 py-2 text-sm break-words text-red-950">
+          <p className="font-semibold">{t(`import.format.${blocked}`)}</p>
+          {format.source && <p className="mt-1">{t('import.format.versions', { ...format })}</p>}
+          <p className="mt-1">{t(`import.format.${blocked}.help`, { ...format })}</p>
+          <p className="mt-1">{t('import.cancelled')}</p>
+        </div>
+      ) : upgrade ? (
+        <div role="status" data-testid="schema-status" data-state={format.state}
+          className="rounded border border-blue-300 bg-blue-50 px-3 py-2 text-sm text-blue-950">
+          <p className="font-semibold">{t('import.format.upgrade_available')}</p>
+          <p className="mt-1">{t('import.format.upgradeHelp', { ...format })}</p>
+          <p className="mt-1">{t('import.format.impact')}</p>
+          <p className="mt-1">{t('io.import.okNotice')}</p>
+        </div>
+      ) : plan.ok ? (
         <p role="status" className="rounded border border-green-300 bg-green-50 px-3 py-2 text-sm text-green-900">
+          {format && <strong className="block" data-testid="schema-status" data-state={format.state}>
+            {t('import.format.compatible', { ...format })}
+          </strong>}
           {t('io.import.okNotice')}
         </p>
       ) : (
@@ -140,7 +163,7 @@ export function ImportPreview({ fileName, plan, children }: { fileName: string; 
 
       <IssueList title={t('io.import.conflicts')} issues={conflicts} tone="conflict" />
       <IssueList title={t('io.import.errors')} issues={errors} tone="error" />
-      <IssueList title={t('io.import.warnings')} issues={plan.warnings} tone="warning" />
+      <IssueList title={t('io.import.warnings')} issues={warnings} tone="warning" />
 
       {children}
     </section>

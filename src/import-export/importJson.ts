@@ -20,6 +20,7 @@ import { validateDomain } from '../core/validation/validateDomain'
 import { parseCode } from '../core/validation/validateReferences'
 import { checkFileSize, validateImport, type ImportInput } from '../core/validation/validateImport'
 import { canonicalLibrary, COLLECTION_KEYS, fingerprint, type CollectionKey } from './canonical'
+import type { Compatibility } from './migrate'
 
 export type ChangeKind = 'new' | 'identical' | 'changed' | 'conflict'
 
@@ -41,6 +42,7 @@ export interface CollectionSummary {
 }
 
 export interface ImportPlan {
+  compatibility?: Compatibility
   /** True if the plan can be applied (no errors, no conflicts). */
   ok: boolean
   header?: DocumentHeader
@@ -89,7 +91,7 @@ export function planImport(input: ImportInput, opts: PlanImportOptions): ImportP
   const validated = validateImport(input, opts)
   const { issues, warnings } = split(validated.issues)
   const doc = validated.document
-  if (!doc) return { ok: false, summary, changes: [], issues, warnings }
+  if (!doc) return { ok: false, summary, changes: [], issues, warnings, compatibility: validated.compatibility }
 
   const imported: LibraryData = {
     library: doc.library,
@@ -175,7 +177,7 @@ export function planImport(input: ImportInput, opts: PlanImportOptions): ImportP
   warnings.push(...reviewWarnings(imported, merged, existing, changes))
 
   if (hasErrors(issues)) return { ok: false, header: doc.header, summary, changes, issues, warnings }
-  return { ok: true, header: doc.header, summary, changes, issues, warnings, result: canonicalLibrary(merged) }
+  return { ok: true, header: doc.header, summary, changes, issues, warnings, result: canonicalLibrary(merged), compatibility: validated.compatibility }
 }
 
 /** Reason code if replacing `prev` with `next` would change history, else undefined. */
