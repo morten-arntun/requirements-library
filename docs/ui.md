@@ -1,5 +1,12 @@
 # User Interface and Localisation
 
+## Preview banner
+
+In [PR preview builds](pr-previews.md), show a persistent text banner above the app navigation on every screen, including first run. Include the PR number and short commit ID, not just a colour. Never show it in production.
+
+- `nb-NO`: «Forhåndsvisning av PR #{number} ({commit}). Bruk kun testdata.»
+- `en`: “Preview of PR #{number} ({commit}). Use test data only.”
+
 ## User Interface
 
 - Library overview with subject areas, search, filtering and requirement ID.
