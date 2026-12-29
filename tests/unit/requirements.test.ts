@@ -216,6 +216,29 @@ describe('requirement lifecycle', () => {
     expect(codes(deleteUnpublishedRequirement(data, a.id))).toEqual(['req.error.alreadyPublished'])
   })
 
+  it('allows incomplete tables in drafts and preserves block identity when revising and reordering', () => {
+    const { data: d0, ctx, sdId } = setup()
+    const a = newReq(d0, ctx, sdId)
+    const v = activeDraft(a.data, a.id)!
+    const id = '7da88100-5750-4e91-8096-58885cb1a721'
+    const second = '7da88100-5750-4e91-8096-58885cb1a722'
+    const draft = { ...v, contentBlocks: [{ id, type: 'table' as const, rows: [['001']] as [[string]] }] }
+    let data = step(a.data, editDraft(a.data, a.id, draft, ctx()))
+    expect(codes(publish(data, a.id, 'First', ctx()))).toContain('req.block.incomplete')
+    const block = { ...draft.contentBlocks[0], title: 'First', role: 'normative' as const }
+    data = step(data, editDraft(data, a.id, { ...v, contentBlocks: [{ ...block, captionMode: 'custom' }] }, ctx()))
+    expect(codes(publish(data, a.id, 'First', ctx()))).toContain('req.block.incomplete')
+    data = step(data, editDraft(data, a.id, { ...v, contentBlocks: [block, { ...block, id: second, title: 'Second' }],
+      blockReferences: [{ blockId: id, offset: 0 }] }, ctx()))
+    data = step(data, publish(data, a.id, 'First', ctx()))
+    data = step(data, createRevision(data, a.id, ctx()))
+    const next = activeDraft(data, a.id)!
+    expect(next.blockReferences).toEqual([{ blockId: id, offset: 0 }])
+    data = step(data, editDraft(data, a.id, { ...next, contentBlocks: next.contentBlocks!.slice().reverse() }, ctx()))
+    expect(currentPublishedVersion(data, a.id)!.contentBlocks!.map(b => b.id)).toEqual([id, second])
+    expect(activeDraft(data, a.id)!.contentBlocks!.map(b => b.id)).toEqual([second, id])
+  })
+
   it('creates a revision from the current published version, at most one draft', () => {
     const { data: d0, ctx, sdId } = setup()
     const a = newReq(d0, ctx, sdId)

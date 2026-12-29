@@ -20,7 +20,7 @@ export const KEY_ORDER = {
   requirement: ['id', 'code', 'primarySubjectAreaId', 'categoryIds', 'lifecycle', 'createdAt', 'lastChange'],
   lifecycleEvent: ['status', 'comment', 'author', 'at'],
   author: ['name', 'title'],
-  requirementVersion: ['id', 'requirementId', 'versionNumber', 'status', 'title', 'text', 'obligation', 'verificationMethod', 'sourceReference', 'author', 'revisionComment', 'createdAt', 'publishedAt', 'lastChange'],
+  requirementVersion: ['id', 'requirementId', 'versionNumber', 'status', 'title', 'text', 'obligation', 'verificationMethod', 'contentBlocks', 'blockReferences', 'sourceReference', 'author', 'revisionComment', 'createdAt', 'publishedAt', 'lastChange'],
   package: ['id', 'code', 'name', 'description', 'createdAt', 'lastChange'],
   packageVersion: ['id', 'packageId', 'versionNumber', 'status', 'items', 'author', 'revisionComment', 'createdAt', 'publishedAt', 'lastChange'],
   section: ['kind', 'title', 'children'],
@@ -84,7 +84,15 @@ export const canonical = {
       categoryIds: optionalArray((a) => [...new Set(a as string[])].sort(cmp)),
       lifecycle: optionalArray((a) => a.map((e) => pick(e, KEY_ORDER.lifecycleEvent, { author }))),
     }),
-  requirementVersion: (v: unknown) => pick(v, KEY_ORDER.requirementVersion, { author }),
+  requirementVersion: (v: unknown) => pick(v, KEY_ORDER.requirementVersion, {
+    author,
+    contentBlocks: optionalArray(a => a.map(block => {
+      const b = pick(block, ['id', 'type', 'title', 'role', 'captionMode', 'captionText', 'headings', 'rows'])
+      if (b.captionMode === 'auto') delete b.captionMode
+      return b
+    })),
+    blockReferences: optionalArray(a => a.map(ref => pick(ref, ['offset', 'blockId']))),
+  }),
   package: (v: unknown) => pick(v, KEY_ORDER.package),
   packageVersion: (v: unknown) =>
     pick(v, KEY_ORDER.packageVersion, { items: (a) => (Array.isArray(a) ? a.map(node) : []), author }),

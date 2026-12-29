@@ -84,12 +84,44 @@ describe('ordered migrations on a temporary copy', () => {
   })
 })
 
-describe('file format migration 1.0 -> 1.1 -> 1.2', () => {
+describe('file format migration 1.0 -> 1.1 -> 1.2 -> 1.3', () => {
+  it('imports 1.2 without inventing blocks and rejects a block under the old contract', () => {
+    const original = readRaw('legacy-1.2/backup-full.json')
+    const doc = JSON.parse(original)
+    expect(plan(original).result!.requirementVersions).toEqual(doc.requirementVersions)
+    doc.requirementVersions[0].contentBlocks = []
+    expect(plan(JSON.stringify(doc)).ok).toBe(false)
+  })
+  it('round-trips string cells and Unicode references and rejects inconsistent blocks', () => {
+    const doc = JSON.parse(readRaw('valid/backup-full.json'))
+    const v = doc.requirementVersions[0]
+    const id = '7da88100-5750-4e91-8096-58885cb1a721'
+    const block = { id, type: 'table', title: 'Test', role: 'informative', headings: ['A', 'B'], rows: [['001', '1,20']] }
+    v.contentBlocks = [block]
+    v.text = 'A𝄞'
+    v.blockReferences = [{ offset: 2, blockId: id }]
+    const result = plan(JSON.stringify(doc))
+    expect(result.ok).toBe(true)
+    const roundTrip = plan(exportBackup(result.result!))
+    expect(roundTrip.result!.requirementVersions.find(item => item.id === v.id)).toMatchObject(v)
+    for (const invalid of [
+      { contentBlocks: [block, block] }, { contentBlocks: [{ ...block, rows: [['A']] }] },
+      { contentBlocks: [{ ...block, rows: [[1, 2]] }] }, { contentBlocks: [{ ...block, type: 'illustration' }] },
+      { contentBlocks: [{ ...block, captionText: 'Unexpected' }] },
+      { blockReferences: [{ offset: 3, blockId: id }] },
+      { blockReferences: [{ offset: 2, blockId: id }, { offset: 1, blockId: id }] },
+      { contentBlocks: [] },
+    ]) {
+      const bad = structuredClone(doc)
+      Object.assign(bad.requirementVersions[0], invalid)
+      expect(plan(JSON.stringify(bad)).ok, JSON.stringify(invalid)).toBe(false)
+    }
+  })
   it('upgrades 1.1 without assigning methods or changing historical data', () => {
     const original = readRaw('legacy-1.1/backup-full.json')
     const result = plan(original)
     expect(result.ok).toBe(true)
-    expect(result.compatibility).toMatchObject({ source: '1.1', current: '1.2', state: 'upgrade_available' })
+    expect(result.compatibility).toMatchObject({ source: '1.1', current: '1.3', state: 'upgrade_available' })
     expect(result.result!.requirementVersions).toEqual(JSON.parse(original).requirementVersions)
   })
   it('accepts only predefined verification methods and preserves each in backups', () => {
@@ -106,8 +138,8 @@ describe('file format migration 1.0 -> 1.1 -> 1.2', () => {
     doc.requirementVersions[0].verificationMethod = 'test'
     expect(plan(JSON.stringify(doc)).ok).toBe(false)
   })
-  it('registers both older versions', () => {
-    expect(MIGRATABLE_SCHEMA_VERSIONS).toEqual(['1.0', '1.1'])
+  it('registers all older versions', () => {
+    expect(MIGRATABLE_SCHEMA_VERSIONS).toEqual(['1.0', '1.1', '1.2'])
   })
   it('migrates a package version: locked -> published, lockedAt -> publishedAt in the same key position', () => {
     const pv = { id: 'x', status: 'locked', revisionComment: 'c', createdAt: 'a', lockedAt: 'b', lastChange: 'b' }
@@ -134,13 +166,13 @@ describe('file format migration 1.0 -> 1.1 -> 1.2', () => {
   })
 
   for (const f of legacy) {
-    it(`imports legacy ${f} and exports it as the 1.2 fixture`, () => {
+    it(`imports legacy ${f} and exports it as the 1.3 fixture`, () => {
       const raw = readRaw('legacy-1.0/' + f)
       expect(JSON.parse(raw).schemaVersion).toBe('1.0')
       const p = plan(raw)
       expect(p.issues).toEqual([])
       expect(p.ok).toBe(true)
-      expect(p.warnings).toContainEqual(expect.objectContaining({ path: '/schemaVersion', code: 'import.migrated', params: { from: '1.0', to: '1.2' } }))
+      expect(p.warnings).toContainEqual(expect.objectContaining({ path: '/schemaVersion', code: 'import.migrated', params: { from: '1.0', to: '1.3' } }))
       expect(JSON.stringify(p.result)).not.toMatch(/locked/)
       const expected = readRaw('valid/' + f)
       const doc = JSON.parse(expected)

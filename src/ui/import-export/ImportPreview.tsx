@@ -44,9 +44,13 @@ export function ImportPreview({ fileName, plan, children }: { fileName: string; 
           <p className="font-semibold">{t('import.format.upgrade_available')}</p>
           <p className="mt-1">{t('import.format.upgradeHelp', { ...format })}</p>
           <details open className="mt-2">
+            <summary className="cursor-pointer font-medium">1.3: {t('req.block.heading')}</summary>
+            <p>{t('req.block.impact')}</p>
+          </details>
+          {format.source !== '1.2' && <details className="mt-1">
             <summary className="cursor-pointer font-medium">1.2: {t('req.field.verificationMethod')}</summary>
             <p>{t('import.format.impact')}</p>
-          </details>
+          </details>}
           {format.source === '1.0' && <details className="mt-1">
             <summary className="cursor-pointer font-medium">1.1: {t('import.format.locked')}</summary>
             <p>{t('import.format.projects')}</p>

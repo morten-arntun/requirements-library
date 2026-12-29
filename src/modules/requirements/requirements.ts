@@ -5,6 +5,7 @@
  */
 import type { Author, LibraryData, Requirement, RequirementVersion } from '../../core/models'
 import type { ValidationIssue } from '../../core/validation/schemaValidator'
+import { incompleteBlock } from '../../core/validation/blocks'
 import type { ChangeSet } from '../../storage/repository'
 import { activeDraft, currentPublishedVersion, formatCode, lifecycleStatus, sequenceFloor, versionsOf } from './derived'
 import { checkMultiLine, checkSingleLine, normaliseMultiLine } from './text'
@@ -19,6 +20,8 @@ export interface DraftContent {
   text: string
   obligation: Obligation
   verificationMethod?: VerificationMethod
+  contentBlocks?: RequirementVersion['contentBlocks']
+  blockReferences?: RequirementVersion['blockReferences']
   sourceReference?: string
 }
 
@@ -53,6 +56,8 @@ function contentFields(c: DraftContent) {
     text: normaliseMultiLine(c.text),
     obligation: c.obligation,
     ...(c.verificationMethod ? { verificationMethod: c.verificationMethod } : {}),
+    ...(c.contentBlocks?.length ? { contentBlocks: structuredClone(c.contentBlocks) } : {}),
+    ...(c.blockReferences?.length ? { blockReferences: structuredClone(c.blockReferences) } : {}),
     ...(c.sourceReference?.trim() ? { sourceReference: c.sourceReference.trim() } : {}),
   }
 }
@@ -114,8 +119,9 @@ export function editDraft(data: LibraryData, requirementId: string, content: Dra
   if (!draft) return fail('req.error.noDraft')
   const issues = checkContent(content)
   if (issues.length) return failMany(issues)
-  const { sourceReference: _s, verificationMethod: _v, ...rest } = draft
-  const version: RequirementVersion = { ...rest, ...contentFields(content), ...(ctx.author ? { author: ctx.author } : {}), lastChange: ctx.now }
+  const { sourceReference: _s, verificationMethod: _v, contentBlocks, blockReferences, ...rest } = draft
+  const fields = contentFields({ contentBlocks, blockReferences, ...content })
+  const version: RequirementVersion = { ...rest, ...fields, ...(ctx.author ? { author: ctx.author } : {}), lastChange: ctx.now }
   return { ok: true, changes: { upsert: { requirements: [touch(req, ctx.now)], requirementVersions: [version] } } }
 }
 
@@ -147,6 +153,8 @@ export function createRevision(
     text: current.text,
     obligation: current.obligation,
     ...(current.verificationMethod ? { verificationMethod: current.verificationMethod } : {}),
+    ...(current.contentBlocks ? { contentBlocks: structuredClone(current.contentBlocks) } : {}),
+    ...(current.blockReferences ? { blockReferences: structuredClone(current.blockReferences) } : {}),
     ...(current.sourceReference ? { sourceReference: current.sourceReference } : {}),
     author,
     createdAt: ctx.now,
@@ -206,6 +214,7 @@ export function publish(
   if (!author) return fail('req.error.authorRequired')
   const comment = normaliseMultiLine(revisionComment ?? '')
   if (!comment) return fail('req.error.commentRequired', '/requirementVersions/revisionComment')
+  if (draft.contentBlocks?.some(incompleteBlock)) return fail('req.block.incomplete', '/requirementVersions/contentBlocks')
 
   const version: RequirementVersion = {
     ...draft,

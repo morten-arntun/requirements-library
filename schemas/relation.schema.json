@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://reqlib.invalid/schemas/1.2/relation.schema.json",
+  "$id": "https://reqlib.invalid/schemas/1.3/relation.schema.json",
   "title": "Relation",
   "description": "Directed link between two requirements (ReqIF SpecRelation).",
   "type": "object",

@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://reqlib.invalid/schemas/1.2/requirement.schema.json",
+  "title": "Requirement",
+  "description": "Identity, classification and lifecycle of a requirement (ReqIF SpecObject). Content lives in RequirementVersion.",
+  "type": "object",
+  "required": [
+    "id",
+    "primarySubjectAreaId",
+    "createdAt",
+    "lastChange"
+  ],
+  "properties": {
+    "id": {
+      "$ref": "common.schema.json#/$defs/uuid",
+      "description": "Permanent requirement ID."
+    },
+    "code": {
+      "$ref": "common.schema.json#/$defs/requirementCode",
+      "description": "Assigned at first publication. Never changes."
+    },
+    "primarySubjectAreaId": {
+      "$ref": "common.schema.json#/$defs/uuid",
+      "description": "Top-level category used for code and file placement."
+    },
+    "categoryIds": {
+      "$ref": "common.schema.json#/$defs/uuidList",
+      "description": "Additional categories."
+    },
+    "lifecycle": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/lifecycleEvent"
+      },
+      "description": "Withdraw/reactivate history. Absent or empty means active."
+    },
+    "createdAt": {
+      "$ref": "common.schema.json#/$defs/dateTime"
+    },
+    "lastChange": {
+      "$ref": "common.schema.json#/$defs/dateTime"
+    }
+  },
+  "unevaluatedProperties": false,
+  "$defs": {
+    "lifecycleEvent": {
+      "type": "object",
+      "required": [
+        "status",
+        "comment",
+        "author",
+        "at"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "withdrawn",
+            "active"
+          ]
+        },
+        "comment": {
+          "$ref": "common.schema.json#/$defs/plainText"
+        },
+        "author": {
+          "$ref": "common.schema.json#/$defs/author"
+        },
+        "at": {
+          "$ref": "common.schema.json#/$defs/dateTime"
+        }
+      },
+      "unevaluatedProperties": false
+    }
+  }
+}

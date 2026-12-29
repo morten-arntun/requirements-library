@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { VerificationField } from './VerificationField'
+import { BlockEditor, Blocks } from './Blocks'
 import type { LibraryData, Requirement, RequirementVersion } from '../../core/models'
 import { formatDate } from '../../core/time'
 import {
@@ -45,6 +46,7 @@ function VersionView({ version }: { version: RequirementVersion }) {
     <div className="flex flex-col gap-3">
       <h3 className="text-base font-semibold break-words text-neutral-900">{version.title}</h3>
       <PlainText text={version.text} className="text-sm leading-relaxed text-neutral-900" />
+      <Blocks version={version} />
       <dl className="grid gap-3 border-t border-neutral-200 pt-3 sm:grid-cols-2">
         <Meta label={t('req.field.obligation')}>
           <ObligationBadge obligation={version.obligation} />
@@ -81,10 +83,14 @@ function DraftEditor({
   const [text, setText] = useState(draft.text)
   const [obligation, setObligation] = useState<Obligation>(draft.obligation)
   const [method, setMethod] = useState(draft.verificationMethod)
+  const [blocks, setBlocks] = useState(draft.contentBlocks ?? [])
+  const [refs, setRefs] = useState(draft.blockReferences ?? [])
   const [source, setSource] = useState(draft.sourceReference ?? '')
   const [saved, setSaved] = useState(false)
 
   const dirty =
+    JSON.stringify(blocks) !== JSON.stringify(draft.contentBlocks ?? []) ||
+    JSON.stringify(refs) !== JSON.stringify(draft.blockReferences ?? []) ||
     title !== draft.title || text !== draft.text || obligation !== draft.obligation || method !== draft.verificationMethod || source !== (draft.sourceReference ?? '')
 
   // Unsaved draft edits live only in memory: ask the browser to warn before the tab is closed or reloaded.
@@ -100,7 +106,15 @@ function DraftEditor({
   }, [dirty, onDirtyChange])
 
   const save = async () => {
-    const r = await run((d, ctx) => editDraft(d, requirement.id, { title, text, obligation, verificationMethod: method, sourceReference: source }, ctx))
+    const contentBlocks = structuredClone(blocks)
+    for (const b of contentBlocks) {
+      if (b.title?.trim()) b.title = b.title.trim()
+      else delete b.title
+      if (b.captionText?.trim()) b.captionText = b.captionText.trim()
+      else delete b.captionText
+    }
+    const r = await run((d, ctx) => editDraft(d, requirement.id, { title, text, obligation, verificationMethod: method, sourceReference: source, contentBlocks, blockReferences: refs }, ctx))
+    if (r) setBlocks(contentBlocks)
     setSaved(Boolean(r))
   }
 
@@ -113,7 +127,10 @@ function DraftEditor({
       }}
     >
       <TextField label={t('req.field.title')} value={title} onChange={(e) => (setTitle(e.target.value), setSaved(false))} required />
-      <TextArea label={t('req.field.text')} hint={t('req.field.textHint')} value={text} onChange={(e) => (setText(e.target.value), setSaved(false))} rows={8} required />
+      <TextArea label={t('req.field.text')} hint={refs.length ? t('req.block.prose') : t('req.field.textHint')} value={text} readOnly={!!refs.length} onChange={(e) => (setText(e.target.value), setSaved(false))} rows={8} required />
+      <BlockEditor blocks={blocks} references={refs}
+        removeReference={index => { setRefs(refs.filter((_, i) => i !== index)); setSaved(false) }}
+        onChange={next => { setBlocks(next); setSaved(false) }} />
       <div className="grid gap-3 sm:grid-cols-[12rem_1fr]">
         <Select
           label={t('req.field.obligation')}

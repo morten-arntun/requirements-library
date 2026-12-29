@@ -13,6 +13,7 @@ import type {
   RedactableField,
 } from '../core/models'
 import { ajvValidator } from '../core/validation/ajvValidator'
+import { validateBlocks } from '../core/validation/blocks'
 import type { ValidationIssue } from '../core/validation/schemaValidator'
 import { nowUtc } from '../core/time'
 import { canonicalProjectDocument, serialize } from './canonical'
@@ -174,9 +175,11 @@ export async function verifyProjectFile(text: string): Promise<ProjectFileCheck>
     return { valid: false, hashOk: false, issues: [{ path: '/header/fileType', code: 'import.notProjectFile', params: {}, severity: 'error' }] }
   // Check a frozen file against its original contract and hash, not a converted copy.
   const version = (parsed as { schemaVersion?: unknown }).schemaVersion
-  const schema = ajvValidator.validateDocument(parsed, version === '1.1' ? '1.1' : undefined)
+  const schema = ajvValidator.validateDocument(parsed, version === '1.1' || version === '1.2' ? version : undefined)
   if (!schema.valid) return { valid: false, hashOk: false, issues: schema.issues }
   const document = parsed as ProjectDocument
+  const issues = document.requirementVersions.flatMap(validateBlocks)
+  if (issues.length) return { valid: false, hashOk: false, issues }
   const hashOk = (await projectContentHash(document)) === document.header.contentHash
   return { valid: true, hashOk, issues: [], document }
 }

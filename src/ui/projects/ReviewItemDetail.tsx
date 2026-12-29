@@ -1,3 +1,4 @@
+import { Blocks } from '../requirements/Blocks'
 import { useState } from 'react'
 import type { Author, LibraryData, ProjectBaseline, Requirement, RequirementVersion, ReviewItem } from '../../core/models'
 import type { ValidationIssue } from '../../core/validation/schemaValidator'
@@ -34,6 +35,7 @@ function VersionBox({ v, label }: { v: RequirementVersion; label: string }) {
       </p>
       <p className="text-sm font-semibold break-words text-neutral-900">{v.title}</p>
       <PlainText text={v.text} className="mt-1 text-sm" />
+      <Blocks version={v} />
     </div>
   )
 }
