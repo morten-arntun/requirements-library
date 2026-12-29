@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Blocks } from './Blocks'
 import type { RequirementVersion } from '../../core/models'
 import { formatDate } from '../../core/time'
 import { diffWords, hasChanges, type DiffSegment } from '../../modules/revisions/diff'
@@ -45,7 +46,26 @@ export function ComparePanel({ versions }: { versions: RequirementVersion[] }) {
   const options = versions.map((v) => ({ value: v.id, label: versionLabel(t, v) }))
   const title = diffWords(a.title, b.title)
   const text = diffWords(a.text, b.text)
+  const before = a.contentBlocks ?? []
+  const after = b.contentBlocks ?? []
+  const blockChanges = after.flatMap((block, index) => {
+    const previousIndex = before.findIndex(old => old.id === block.id)
+    const old = before[previousIndex]
+    const name = block.title ?? t('req.block.table')
+    if (!old) return [t('req.compare.added') + ': ' + name]
+    const changes = []
+    if (previousIndex !== index) changes.push(t('req.block.moved') + ': ' + name)
+    if (old.title !== block.title || old.role !== block.role ||
+        (old.captionMode ?? 'auto') !== (block.captionMode ?? 'auto') || old.captionText !== block.captionText ||
+        JSON.stringify(old.headings) !== JSON.stringify(block.headings) || JSON.stringify(old.rows) !== JSON.stringify(block.rows))
+      changes.push(t('req.block.changed') + ': ' + name)
+    return changes
+  })
+  for (const old of before) if (!after.some(block => block.id === old.id))
+    blockChanges.push(t('req.compare.removed') + ': ' + (old.title ?? t('req.block.table')))
   const changedFields = [
+    ...blockChanges,
+    JSON.stringify(a.blockReferences ?? []) !== JSON.stringify(b.blockReferences ?? []) && t('req.block.references'),
     a.obligation !== b.obligation && t('req.field.obligation'),
     a.verificationMethod !== b.verificationMethod &&
       t('req.field.verificationMethod') + ': ' + t(`verification.${a.verificationMethod ?? 'unspecified'}`) + ' → ' + t(`verification.${b.verificationMethod ?? 'unspecified'}`),
@@ -83,6 +103,8 @@ export function ComparePanel({ versions }: { versions: RequirementVersion[] }) {
         <div className="grid gap-2 sm:grid-cols-2">
           {comment(a)}
           {comment(b)}
+          <div className="min-w-0"><Blocks version={a} /></div>
+          <div className="min-w-0"><Blocks version={b} /></div>
         </div>
       </div>
     </Panel>

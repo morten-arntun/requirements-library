@@ -16,10 +16,24 @@ const data = () => withProject(libraryFrom('valid/backup-large.json'))
 const createdAt = '2026-11-03T09:00:00Z'
 
 describe('exportProjectFile', () => {
-  it('opens the original 1.1 project with its original integrity evidence', async () => {
-    const original = readRaw('legacy-1.1/P-2027-baseline-1.json')
+  it.each(['1.1', '1.2'])('opens the original %s project with its original integrity evidence', async version => {
+    const original = readRaw('legacy-' + version + '/P-2027-baseline-1.json')
     const result = await verifyProjectFile(original)
     expect(result).toMatchObject({ valid: true, hashOk: true, document: JSON.parse(original) })
+  })
+  it('pins table content, role and references and verifies them without library access', async () => {
+    const d = data()
+    const pinned = projectFileData(d, PROJECT, BASELINE_1).requirementVersions[0]
+    const v = d.requirementVersions.find(item => item.id === pinned.id)!
+    const id = '7da88100-5750-4e91-8096-58885cb1a721'
+    v.contentBlocks = [{ id, type: 'table', title: 'Limits', role: 'normative', rows: [['001.20']] }]
+    v.blockReferences = [{ blockId: id, offset: 0 }]
+    const text = await exportProjectFile(d, PROJECT, BASELINE_1, { createdAt })
+    v.contentBlocks[0].rows[0][0] = 'changed'
+    expect(await verifyProjectFile(text)).toMatchObject({ valid: true, hashOk: true })
+    expect(text).toContain('001.20')
+    expect(text).toContain('"blockId"')
+    expect((await verifyProjectFile(text.replace('"normative"', '"informative"'))).hashOk).toBe(false)
   })
   it('pins verification to the selected revision and includes it in the integrity check', async () => {
     const d = data()

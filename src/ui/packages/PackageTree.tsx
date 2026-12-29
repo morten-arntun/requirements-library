@@ -1,3 +1,4 @@
+import { Blocks } from '../requirements/Blocks'
 import type { LibraryData, PackageNode, PackageVersion } from '../../core/models'
 import { MAX_SECTION_DEPTH } from '../../core/validation/validateReferences'
 import {
@@ -146,6 +147,7 @@ function RequirementNode({ ctx, versionId, path, siblings }: { ctx: Ctx; version
           {r.newerVersion && <Badge tone="warning">⚠ {t('pkg.outdated.badge', { n: r.newerVersion.versionNumber })}</Badge>}
         </p>
         <p className="mt-0.5 text-sm break-words text-neutral-900">{r.title}</p>
+        <Blocks version={r.version} />
       </div>
       {ctx.editable && (
         <div className="flex flex-wrap items-center gap-1.5">

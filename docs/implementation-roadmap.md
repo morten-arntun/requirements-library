@@ -17,7 +17,7 @@ Specification 0.14, PR #1, defines the original plan. Step 3a adds verification 
 | 9 | SVG validation, sanitisation and quarantine | 8 | 1.4 | |
 | 10 | SVG import and illustration editor | 9 | 1.4 | M5: Tables and illustrations |
 
-Formats 1.3 and 1.4 are proposals. Change the file version only when the data contract changes, not for a UI release. Use synthetic future formats until their schemas ship. Keep unfinished features unavailable to users: reject unsupported operations explicitly rather than losing content or producing incomplete documents.
+Format 1.3 supports tables. Format 1.4 remains a proposal. Change the file version only when the data contract changes, not for a UI release. Use synthetic future formats until their schemas ship. Keep unfinished features unavailable to users: reject unsupported operations explicitly rather than losing content or producing incomplete documents.
 
 ## Checks for every delivery
 
@@ -47,15 +47,17 @@ PR #2: 580 Vitest tests and 10 Chromium tests passed locally. CLI validation acc
 
 ### 4. Content block data model
 
-- [ ] Define the 1.3 schema, types, migration and fixtures for ordered optional blocks, stable UUIDs, string headings and cells, roles, caption inputs and same-version [block references](data-model.md#block-references).
-- [ ] Preserve order, content and references in revisions, backups, packages and frozen snapshots. Reserve SVG support for step 9; do not accept unchecked illustrations.
-- [ ] **Accept when:** migrating a 1.1 text-only library creates no engineering revisions or empty block fields. A synthetic table and its references survive JSON round-trip without changing published history.
+- [x] Define the 1.3 schema, types, migration and fixtures for ordered optional blocks, stable UUIDs, string headings and cells, roles, caption inputs and same-version [block references](data-model.md#block-references).
+- [x] Preserve order, content and references in revisions, backups, packages and frozen snapshots. Reserve SVG support for step 9; do not accept unchecked illustrations.
+- [x] **Accept when:** migrating a 1.1 text-only library creates no engineering revisions or empty block fields. A synthetic table and its references survive JSON round-trip without changing published history.
 
 ### 5. Block editor and classification
 
-- [ ] Keep required prose first, sortable blocks second and source references last. Support adding, editing, moving and removing blocks. Protect referenced targets from deletion.
-- [ ] Provide explicit normative or informative roles, automatic or custom wording, live preview, draft validation and revision comparison. Exercise shared controls with fixtures before enabling individual builders.
-- [ ] **Accept when:** a draft can be incomplete, but publication rejects blank prose, missing names or roles and blank custom wording. Reordering a draft leaves prior versions untouched.
+The basic grid supports string input and adding rows and columns. Numbering is local. Imported references are listed by code point offset and must be removed before editing prose; reference insertion comes in step 8. The full builder and clipboard parser remain steps 6 and 7.
+
+- [x] Keep required prose first, sortable blocks second and source references last. Support adding, editing, moving and removing blocks. Protect referenced targets from deletion.
+- [x] Provide explicit normative or informative roles, automatic or custom wording, live preview, draft validation and revision comparison. Exercise shared controls with fixtures before enabling individual builders.
+- [x] **Accept when:** a draft can be incomplete, but publication rejects blank prose, missing names or roles and blank custom wording. Reordering a draft leaves prior versions untouched.
 
 ## M3: Technical tables
 
