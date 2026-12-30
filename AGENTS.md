@@ -25,7 +25,7 @@ Binding principles are in `docs/spec.md` (short; read it for any feature work). 
 
 ## Testing a PR
 
-Same-repository PRs get a preview at `/requirements-library/pr-preview/pr-<n>/` after the maintainer approves the `pr-preview` deployment. Never put real requirement data in a preview. See `docs/pr-previews.md`.
+Test a PR locally with `npm run pr:try -- <n>`; remove with `npm run pr:rm -- <n>` or `npm run pr:rm-all`. Nothing is published; Pages serves only `main`. Never put real requirement data in a preview. See `docs/pr-previews.md`.
 
 ## Before a PR
 

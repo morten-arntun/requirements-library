@@ -16,7 +16,10 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test:e2e": "playwright test",
-    "validate:files": "tsx scripts/validate-files.ts"
+    "validate:files": "tsx scripts/validate-files.ts",
+    "pr:try": "node scripts/local-pr.mjs try",
+    "pr:rm": "node scripts/local-pr.mjs rm",
+    "pr:rm-all": "node scripts/local-pr.mjs rm-all"
   },
   "dependencies": {
     "dexie": "^4.4.7",
