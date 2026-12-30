@@ -8,7 +8,7 @@ Run from a clone of this repository. Each PR gets its own folder `<tmp>/reqlib-p
 
 | Command | Effect |
 | --- | --- |
-| `npm run pr:try -- <n>` | Fetch the PR head, install, build and serve it at `http://localhost:<4100+n>/pr-preview/pr-<n>/`. Rerun to update to the latest commit. Stop with Ctrl+C. |
+| `npm run pr:try -- <n>` | Fetch the PR head, install, build and serve it at `http://localhost:<4000+n>/pr-preview/pr-<n>/`. Rerun to update to the latest commit. Stop with Ctrl+C. |
 | `npm run pr:rm -- <n>` | Remove the local build of PR `<n>`. |
 | `npm run pr:rm-all` | Remove every local PR build. |
 

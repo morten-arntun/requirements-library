@@ -63,7 +63,8 @@ const TYPES = {
 // and shows the preview banner. Each PR also gets its own port, i.e. its own origin.
 function serve(n, dist) {
   const base = `/pr-preview/pr-${n}/`
-  const port = 4100 + (Number(n) % 900)
+  const port = 4000 + Number(n)
+  if (port > 65535) fail(`PR ${n}: port ${port} is out of range`)
   createServer((req, res) => {
     const path = decodeURIComponent(new URL(req.url, 'http://x').pathname)
     if (!path.startsWith(base)) {
