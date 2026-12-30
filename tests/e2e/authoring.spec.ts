@@ -404,3 +404,60 @@ test('unsaved draft edits survive in-app navigation and can be restored or disca
   await expect(page.getByTestId('draft-recovery')).toHaveCount(0)
   await expect(text).toHaveValue('Changed wording that was never saved.')
 })
+
+test('paste from Excel: HTML and TSV keep exact strings, overwrites need confirmation and undo restores', async ({ page, baseURL }) => {
+  const problems = await watch(page, new URL(baseURL!).origin)
+  await createDraft(page)
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  const cell = (r: number, c: number) => page.getByLabel('Row ' + r + ', column ' + c, { exact: true })
+  const paste = (selector: string, data: Record<string, string>) => page.locator(selector).evaluate((el, d) => {
+    const dt = new DataTransfer()
+    for (const [k, v] of Object.entries(d)) dt.setData(k, v)
+    el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }))
+  }, data)
+  await button('Add table').click()
+  await page.getByLabel('Table name').fill('Points')
+  await page.getByRole('radio', { name: 'Normative' }).check()
+
+  // New table from Excel HTML with the first row as headings
+  const rows = [['ID', 'Value', 'Text', 'Note'], ['001', '12,5', 'ÆØÅ', ''], ['002', '1,250', 'a<br>b', ''], ['003', '01/02/2026', '001.360.01', '']]
+  const html = `<table>${rows.map(r => `<tr>${r.map(v => `<td>${v}</td>`).join('')}</tr>`).join('')}</table>`
+  await button('Paste from Excel').click()
+  await paste('[data-testid="paste-target"]', { 'text/html': html, 'text/plain': 'ignored' })
+  await expect(page.getByTestId('paste-summary')).toContainText('4 rows × 4 columns')
+  await page.getByLabel('First row contains column headings').check()
+  await button('Insert').click()
+  await expect(page.getByLabel('Column heading 1')).toHaveValue('ID')
+  await expect(cell(1, 2)).toHaveValue('12,5')
+  await expect(cell(2, 3)).toHaveValue('a\nb')
+  await expect(cell(3, 2)).toHaveValue('01/02/2026')
+  await expect(cell(3, 3)).toHaveValue('001.360.01')
+
+  // TSV pasted on an interior cell: extends both dimensions, flags overwrites, cancel changes nothing
+  await cell(3, 4).focus()
+  await paste('[aria-label="Row 3, column 4"]', { 'text/plain': '"x\ny"\t""\r\n\t12.00\r\n' })
+  const dialog = page.getByTestId('paste-dialog')
+  await expect(page.getByTestId('paste-summary')).toContainText('grows by 1 rows and 1 columns')
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(cell(4, 1)).toHaveCount(0)
+  await cell(3, 4).fill('keep')
+  await paste('[aria-label="Row 3, column 4"]', { 'text/plain': '"x\ny"\t""\r\n\t12.00\r\n' })
+  await expect(page.getByTestId('paste-dialog').locator('[data-overwrite]')).toHaveCount(1)
+  await expect(button('Insert')).toBeDisabled()
+  await page.getByTestId('paste-ack-overwrite').check()
+  await button('Insert').click()
+  await expect(cell(3, 4)).toHaveValue('x\ny')
+  await expect(cell(4, 5)).toHaveValue('12.00')
+  await button('Undo paste').click()
+  await expect(cell(3, 4)).toHaveValue('keep')
+  await expect(cell(4, 1)).toHaveCount(0)
+  await expect(cell(1, 5)).toHaveCount(0)
+
+  // A single value pastes into the field as ordinary text
+  await cell(1, 4).fill('')
+  await cell(1, 4).focus()
+  await page.keyboard.insertText('12,5')
+  await expect(cell(1, 4)).toHaveValue('12,5')
+  expect(problems).toEqual([])
+})

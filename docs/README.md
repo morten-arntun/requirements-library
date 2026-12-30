@@ -16,7 +16,7 @@ Permanent schema policy: [compatibility and migration](file-formats.md#versionin
 | `projects.md` | Project module (approved, implemented): baselines, change review, read-only project file |
 | `acceptance.md` | Acceptance criteria and release checks |
 | `implementation-roadmap.md` | Status table and open steps only |
-| `pr-previews.md` | GitHub Pages PR preview policy (planned, not deployed) |
+| `pr-previews.md` | Local PR test builds and preview storage policy |
 | `data-repo-ci.md` | Validating the private `requirements-data` repository |
 | `decisions.md` | Technology stack, module structure, validator choice |
 | `changelog.md` | Specification history. Not needed for implementation work |
