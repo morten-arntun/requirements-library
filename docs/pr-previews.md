@@ -26,7 +26,7 @@ Use the numeric PR number, not the branch name or commit, for the path and stora
 
 - `preview-build.yml` runs on `pull_request` with a read-only token and no secrets, for same-repository PRs only. It type-checks, runs the unit tests and builds with `VITE_PREVIEW_PR` and `VITE_PREVIEW_COMMIT`, then uploads the static files with `preview.json`.
 - `pages.yml` runs in the trusted context of `main`. After approval it checks that the PR is open, targets `main`, comes from this repository and that its head is the built commit. A run for an older commit is skipped. It never executes files from the artifact.
-- Approved previews are stored on the `gh-pages` branch (storage only; Pages is served from the workflow). Every publication builds production from `main`, adds the stored previews under `pr-preview/` and deploys the whole site, so neither side can erase the other. Closed PRs are removed on every run.
+- Approved previews are stored on the `gh-pages` branch (storage only; Pages is served from the workflow). Every publication builds production from `main`, adds the stored previews under `pr-preview/` and deploys the whole site, so neither side can erase the other. Closed PRs are removed on every publication: at once when a merge deploys `main`, otherwise by the daily reconcile run (03:17 UTC) or a manual run of the workflow.
 - A new commit marks the PR comment stale at once. A failed build is reported and nothing is published.
 - The app reads the PR number and commit at build time. If they are malformed or the page is not served from its own `/pr-preview/pr-<n>/`, it stops before opening storage.
 

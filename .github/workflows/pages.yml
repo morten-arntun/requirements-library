@@ -8,10 +8,10 @@ on:
     branches: [main]
   workflow_run:
     workflows: [Preview build]
-    types: [completed]
-  pull_request_target:
-    branches: [main]
-    types: [closed, synchronize]
+    types: [requested, completed]
+  # Daily reconcile removes previews of PRs closed without merging.
+  schedule:
+    - cron: '17 3 * * *'
   workflow_dispatch:
 
 permissions:
@@ -26,21 +26,23 @@ env:
   MARKER: '<!-- pr-preview -->'
 
 jobs:
-  # New commit on an open PR: mark the old link stale. Never checks out PR code.
+  # A new preview build started: mark the old link stale at once.
   stale:
-    if: github.event_name == 'pull_request_target' && github.event.action == 'synchronize' && github.event.pull_request.head.repo.full_name == github.repository
+    if: github.event_name == 'workflow_run' && github.event.action == 'requested' && github.event.workflow_run.event == 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - name: Mark preview stale
         run: |
-          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/${{ github.event.pull_request.number }}/comments" --paginate -q ".[] | select(.body | startswith(env.MARKER)) | .id" | head -1)
+          pr="${{ github.event.workflow_run.pull_requests[0].number }}"
+          [ -z "$pr" ] && exit 0
+          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$pr/comments" --paginate -q ".[] | select(.body | startswith(env.MARKER)) | .id" | head -1)
           [ -z "$id" ] && exit 0
-          sha="${{ github.event.pull_request.head.sha }}"
+          sha="${{ github.event.workflow_run.head_sha }}"
           gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -f body="$MARKER
           **Preview is stale.** A new commit (\`${sha:0:7}\`) is being built. Do not test the old link until this comment is updated."
 
   failed:
-    if: github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'failure'
+    if: github.event_name == 'workflow_run' && github.event.action == 'completed' && github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'failure'
     runs-on: ubuntu-latest
     steps:
       - name: Report failed build
@@ -55,7 +57,7 @@ jobs:
 
   # Maintainer trust decision for this exact revision (environment with a required reviewer).
   approve:
-    if: github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success'
+    if: github.event_name == 'workflow_run' && github.event.action == 'completed' && github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     environment: pr-preview
     steps:
@@ -63,12 +65,11 @@ jobs:
 
   publish:
     needs: approve
-    # Runs after approval, on main pushes, manual runs and PR close; skipped otherwise.
+    # Runs after approval, on main pushes, manual runs and the daily reconcile.
     if: >-
       always() && (
         (github.event_name == 'workflow_run' && needs.approve.result == 'success') ||
-        github.event_name == 'push' || github.event_name == 'workflow_dispatch' ||
-        (github.event_name == 'pull_request_target' && github.event.action == 'closed')
+        github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
       )
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -97,12 +98,15 @@ jobs:
 
       - name: Check out preview store
         run: |
+          remote="https://x-access-token:${GH_TOKEN}@github.com/$GITHUB_REPOSITORY.git"
           if git ls-remote --exit-code --heads origin gh-pages >/dev/null; then
-            git clone --depth 1 --branch gh-pages "https://x-access-token:${GH_TOKEN}@github.com/$GITHUB_REPOSITORY.git" store
+            git clone -q --depth 1 --branch gh-pages "$remote" store
           else
-            mkdir store && cd store && git init -q -b gh-pages && git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/$GITHUB_REPOSITORY.git"
+            git init -q -b gh-pages store
+            git -C store remote add origin "$remote"
           fi
           mkdir -p store/pr-preview
+          touch store/pr-preview/.keep
 
       - name: Verify the run belongs to the current head of an open PR
         if: github.event_name == 'workflow_run'
@@ -141,7 +145,11 @@ jobs:
           for d in store/pr-preview/pr-*; do
             [ -d "$d" ] || continue
             n="${d##*/pr-}"
-            echo "$open" | grep -qx "$n" || { echo "Removing $d"; rm -rf "$d"; }
+            echo "$open" | grep -qx "$n" && continue
+            echo "Removing $d"; rm -rf "$d"
+            id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$n/comments" --paginate -q ".[] | select(.body | startswith(env.MARKER)) | .id" | head -1)
+            [ -z "$id" ] || gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -f body="$MARKER
+          **Preview removed** because the PR was closed. Browser data in your test profile is not erased; discard the profile." >/dev/null
           done
 
       - name: Save preview store
@@ -176,11 +184,3 @@ jobs:
           Use a separate browser profile and test data only. Never import a working library. See docs/pr-previews.md."
           id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$pr/comments" --paginate -q ".[] | select(.body | startswith(env.MARKER)) | .id" | head -1)
           if [ -n "$id" ]; then gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -f body="$body"; else gh pr comment "$pr" -R "$GITHUB_REPOSITORY" -b "$body"; fi
-
-      - name: Retire PR comment
-        if: github.event_name == 'pull_request_target' && github.event.action == 'closed'
-        run: |
-          pr="${{ github.event.pull_request.number }}"
-          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$pr/comments" --paginate -q ".[] | select(.body | startswith(env.MARKER)) | .id" | head -1)
-          [ -z "$id" ] || gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -f body="$MARKER
-          **Preview removed** because the PR was closed. Browser data in your test profile is not erased; discard the profile."
