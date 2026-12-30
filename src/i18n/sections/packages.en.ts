@@ -75,6 +75,9 @@ export const packagesEn = {
   'pkg.compare.close': 'Close comparison',
 
   'pkg.inUse': 'In use by {project} (baseline {n})',
+  'pkg.inUse.button': 'Used in projects ({count})',
+  'pkg.inUse.title': 'Projects using version {n}',
+  'pkg.inUse.baseline': 'Baseline {n}',
   'pkg.inUse.notice': 'This version is used by a project baseline and can never be deleted.',
 
   'pkg.outdated.one': '1 reference has a newer published requirement version.',

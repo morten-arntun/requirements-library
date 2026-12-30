@@ -76,6 +76,9 @@ export const packagesNbNO: { readonly [K in keyof typeof packagesEn]: string } =
   'pkg.compare.close': 'Lukk sammenligning',
 
   'pkg.inUse': 'I bruk i {project} (grunnlag {n})',
+  'pkg.inUse.button': 'Brukes i prosjekter ({count})',
+  'pkg.inUse.title': 'Prosjekter som bruker versjon {n}',
+  'pkg.inUse.baseline': 'Grunnlag {n}',
   'pkg.inUse.notice': 'Denne versjonen brukes i et prosjektgrunnlag og kan aldri slettes.',
 
   'pkg.outdated.one': '1 referanse har en nyere publisert kravversjon.',

@@ -1,6 +1,6 @@
 import { PageHeader, Panel } from '../components'
 import { useI18n } from '../i18n/I18nContext'
-import { BackupExportSection, SharingExportSection } from '../import-export/ExportPanel'
+import { BackupExportSection, SharingExportSection, SubjectSetExportSection } from '../import-export/ExportPanel'
 import { ImportPanel } from '../import-export/ImportPanel'
 import { PersistentStorageSection } from '../import-export/PersistentStorageSection'
 import { useLibrary } from '../storage/LibraryContext'
@@ -36,6 +36,8 @@ export function ImportExportView() {
             <BackupExportSection />
             <hr className="border-neutral-200" />
             <SharingExportSection />
+            <hr className="border-neutral-200" />
+            <SubjectSetExportSection />
             <hr className="border-neutral-200" />
             <PersistentStorageSection />
           </div>

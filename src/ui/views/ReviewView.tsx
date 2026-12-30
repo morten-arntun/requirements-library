@@ -4,6 +4,7 @@ import { Button, ConfirmDialog, EmptyState, PageHeader, Panel, Select, TextField
 import { useI18n } from '../i18n/I18nContext'
 import { CommentDialog, IssueList } from '../requirements/parts'
 import { VersionView } from '../requirements/RequirementDetail'
+import { DisplayToggles } from '../requirements/Display'
 import { useOps } from '../requirements/useOps'
 import { routeHref } from '../routing'
 import { useLibrary } from '../storage/LibraryContext'
@@ -111,7 +112,8 @@ export function ReviewView() {
           </span>
         }>
           <div className="flex flex-col gap-4" data-testid="review-item">
-            <VersionView version={item.draft} />
+            <DisplayToggles />
+            <VersionView version={item.draft} display />
             <IssueList issues={issues} />
             <div className="flex flex-wrap items-center gap-2">
               <Button variant="primary" onClick={() => setDialog('publish')} disabled={busy}>{t('review.publish')} <kbd className="ml-1 text-xs opacity-75">P</kbd></Button>

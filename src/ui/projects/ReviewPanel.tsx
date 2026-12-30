@@ -1,20 +1,21 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { Author, LibraryData, ProjectBaseline, ReviewItem } from '../../core/models'
+import type { MessageKey } from '../../i18n'
 import type { ValidationIssue } from '../../core/validation/schemaValidator'
-import { CHANGE_TYPES, reviewProgress, type ProjectResult } from '../../modules/projects'
-import { Button, cx, Select } from '../components'
+import { CHANGE_TYPES, packageSummaries, reviewProgress, type ProjectResult } from '../../modules/projects'
+import { Button, cx, Select, TextField } from '../components'
 import { useI18n } from '../i18n/I18nContext'
 import { DecisionForm, DecisionSummary, ItemComparison, ItemHeader } from './ReviewItemDetail'
-import { ChangeTypeBadge, DecisionBadge } from './shared'
+import { ChangeTypeBadge } from './shared'
 
-type Filter = 'all' | 'open' | 'decided'
-
-/** Items shown in the list at first; the rest via «Vis flere». */
-const ITEM_PAGE_SIZE = 150
+type List = 'open' | 'decided'
 
 const typeOrder = [...CHANGE_TYPES, 'deviationOnly']
 
-/** Change review of a draft baseline: item list, comparison and decision. */
+/**
+ * «Endringer»: the change review of a draft baseline, one item at a time (same layout as «Gjennomgang»).
+ * Filters for package, change type and code/text; ← → (or B N) move; a decision moves to the next open item.
+ */
 export function ReviewPanel({
   data,
   draft,
@@ -33,28 +34,79 @@ export function ReviewPanel({
   onSelect: (id: string | undefined) => void
 }) {
   const { t } = useI18n()
-  const [filter, setFilter] = useState<Filter>('all')
-  const [limit, setLimit] = useState(ITEM_PAGE_SIZE)
+  const [list, setList] = useState<List>('open')
+  const [pkg, setPkg] = useState('')
+  const [type, setType] = useState('')
+  const [query, setQuery] = useState('')
   const reqs = useMemo(() => new Map(data.requirements.map((r) => [r.id, r])), [data.requirements])
   const versions = useMemo(() => new Map(data.requirementVersions.map((v) => [v.id, v])), [data.requirementVersions])
+  const summaries = useMemo(() => packageSummaries(data, draft, []), [data, draft])
   const items = useMemo(
     () =>
       [...draft.items].sort(
         (a, b) =>
-          typeOrder.indexOf(a.type) - typeOrder.indexOf(b.type) || (reqs.get(a.requirementId)?.code ?? '').localeCompare(reqs.get(b.requirementId)?.code ?? ''),
+          typeOrder.indexOf(a.type) - typeOrder.indexOf(b.type) ||
+          (reqs.get(a.requirementId)?.code ?? '').localeCompare(reqs.get(b.requirementId)?.code ?? '') ||
+          a.id.localeCompare(b.id),
       ),
     [draft.items, reqs],
   )
-  const visible = items.filter((i) => (filter === 'all' ? true : filter === 'open' ? !i.decision : Boolean(i.decision)))
+  const text = (it: ReviewItem) =>
+    [reqs.get(it.requirementId)?.code, ...[it.fromVersionId, it.toVersionId].map((id) => (id ? versions.get(id) : undefined)).flatMap((v) => (v ? [v.title, v.text] : []))]
+      .join(' ')
+      .toLowerCase()
+  const members = pkg ? new Set(summaries.find((s) => s.source.packageVersionId === pkg)?.memberIds) : undefined
+  const q = query.trim().toLowerCase()
+  const filtered = items.filter((i) => (!members || members.has(i.requirementId)) && (!type || i.type === type) && (!q || text(i).includes(q)))
+  const open = filtered.filter((i) => !i.decision)
+  const decidedList = filtered.filter((i) => i.decision)
+  const shown = list === 'open' ? open : decidedList
   const { decided, total } = reviewProgress(draft)
-  const selected: ReviewItem | undefined = draft.items.find((i) => i.id === selectedId) ?? visible[0]
+  const index = Math.max(
+    0,
+    shown.findIndex((i) => i.id === selectedId),
+  )
+  const selected: ReviewItem | undefined = shown[index]
   const prevVersion = selected && previous?.entries.find((e) => e.requirementId === selected.requirementId)?.requirementVersionId
-
-  const nextOpen = (afterId: string) => {
-    const i = items.findIndex((x) => x.id === afterId)
-    const rest = [...items.slice(i + 1), ...items.slice(0, i)]
-    return rest.find((x) => !x.decision && x.id !== afterId)
+  const go = (d: number) => {
+    const next = shown[index + d]
+    if (next) onSelect(next.id)
   }
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null
+      if (e.altKey || e.ctrlKey || e.metaKey || (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)))) return
+      if (document.querySelector('dialog[open]')) return
+      const k = e.key.toLowerCase()
+      if (k === 'arrowright' || k === 'n') {
+        e.preventDefault()
+        go(1)
+      } else if (k === 'arrowleft' || k === 'b') {
+        e.preventDefault()
+        go(-1)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
+
+  const listButton = (value: List, label: string) => (
+    <button
+      type="button"
+      aria-pressed={list === value}
+      onClick={() => {
+        setList(value)
+        onSelect(undefined)
+      }}
+      className={cx(
+        'rounded px-2.5 py-1 text-sm font-medium',
+        list === value ? 'bg-accent-700 text-white' : 'border border-neutral-300 bg-white text-neutral-800 hover:bg-neutral-50',
+      )}
+    >
+      {label}
+    </button>
+  )
 
   return (
     <section aria-labelledby="project-review-heading" className="rounded border border-neutral-200 bg-white">
@@ -72,52 +124,69 @@ export function ReviewPanel({
       {total === 0 ? (
         <p className="px-3 py-3 text-sm text-neutral-700">{t('project.review.noItems')}</p>
       ) : (
-        <div className="grid min-w-0 lg:grid-cols-[minmax(16rem,22rem)_minmax(0,1fr)]">
-          <div className="min-w-0 border-b border-neutral-200 lg:border-r lg:border-b-0">
-            <div className="border-b border-neutral-100 px-3 py-2">
-              <Select
-                inline
-                label={t('project.review.filter')}
-                value={filter}
-                onChange={(e) => setFilter(e.target.value as Filter)}
-                options={[
-                  { value: 'all', label: t('project.review.filterAll', { count: total }) },
-                  { value: 'open', label: t('project.review.filterOpen', { count: total - decided }) },
-                  { value: 'decided', label: t('project.review.filterDecided', { count: decided }) },
-                ]}
-              />
+        <>
+          <div className="flex flex-wrap items-end gap-3 border-b border-neutral-100 px-3 py-2">
+            <Select
+              label={t('project.queue.package')}
+              value={pkg}
+              onChange={(e) => {
+                setPkg(e.target.value)
+                onSelect(undefined)
+              }}
+              options={[
+                { value: '', label: t('project.queue.allPackages') },
+                ...summaries.map((s) => ({
+                  value: s.source.packageVersionId,
+                  label: `${s.source.code} ${s.source.name}`,
+                })),
+              ]}
+            />
+            <Select
+              label={t('project.queue.type')}
+              value={type}
+              onChange={(e) => {
+                setType(e.target.value)
+                onSelect(undefined)
+              }}
+              options={[
+                { value: '', label: t('project.queue.allTypes') },
+                ...typeOrder
+                  .filter((ty) => items.some((i) => i.type === ty))
+                  .map((ty) => ({
+                    value: ty,
+                    label: t(`project.type.${ty}` as MessageKey),
+                  })),
+              ]}
+            />
+            <TextField
+              type="search"
+              label={t('project.queue.query')}
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value)
+                onSelect(undefined)
+              }}
+            />
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-100 px-3 py-2">
+            <div className="flex flex-wrap gap-2">
+              {listButton('open', t('project.queue.open', { count: open.length }))}
+              {listButton('decided', t('project.queue.decided', { count: decidedList.length }))}
             </div>
-            <ul aria-label={t('project.review.items')} className="max-h-72 overflow-y-auto lg:max-h-[36rem]">
-              {visible.slice(0, limit).map((it) => {
-                const v = versions.get(it.toVersionId ?? it.fromVersionId ?? draft.entries.find((e) => e.requirementId === it.requirementId)?.requirementVersionId ?? '')
-                const active = selected?.id === it.id
-                return (
-                  <li key={it.id} className="border-b border-neutral-100 last:border-0">
-                    <button
-                      type="button"
-                      aria-current={active ? 'true' : undefined}
-                      onClick={() => onSelect(it.id)}
-                      className={cx(
-                        'flex w-full flex-col gap-0.5 px-3 py-1.5 text-left text-sm',
-                        active ? 'bg-accent-50 shadow-[inset_3px_0_0_var(--color-accent-700)]' : 'hover:bg-neutral-50',
-                      )}
-                    >
-                      <span className="flex flex-wrap items-center gap-1.5">
-                        <span className="font-mono text-xs font-medium text-neutral-800">{reqs.get(it.requirementId)?.code}</span>
-                        <ChangeTypeBadge type={it.type} />
-                        <DecisionBadge item={it} />
-                      </span>
-                      <span className="line-clamp-1 break-all text-neutral-900 [word-break:break-word]">{v?.title}</span>
-                    </button>
-                  </li>
-                )
-              })}
-              {visible.length === 0 && <li className="px-3 py-2 text-sm text-neutral-700">{t('project.review.noneInFilter')}</li>}
-            </ul>
-            {visible.length > limit && (
-              <div className="border-t border-neutral-100 px-3 py-2">
-                <Button size="sm" onClick={() => setLimit((l) => l + ITEM_PAGE_SIZE)}>
-                  {t('project.entries.showMore')}
+            {selected && (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-sm text-neutral-800" data-testid="project-queue-position">
+                  {t('project.queue.position', {
+                    n: index + 1,
+                    total: shown.length,
+                  })}
+                </span>
+                <ChangeTypeBadge type={selected.type} />
+                <Button size="sm" disabled={index === 0} onClick={() => go(-1)}>
+                  ← {t('project.queue.previous')}
+                </Button>
+                <Button size="sm" disabled={index >= shown.length - 1} onClick={() => go(1)}>
+                  {t('project.queue.next')} →
                 </Button>
               </div>
             )}
@@ -137,16 +206,18 @@ export function ReviewPanel({
                   author={author}
                   run={run}
                   onDecided={() => {
-                    const next = nextOpen(selected.id)
-                    if (next) onSelect(next.id)
+                    // In «Til avgjørelse» the decided item leaves the list: stay on the same position.
+                    const next = list === 'open' ? (shown[index + 1] ?? shown[index - 1]) : selected
+                    onSelect(next && next.id !== selected.id ? next.id : list === 'open' ? undefined : selected.id)
                   }}
                 />
+                <p className="text-xs text-neutral-700">{t('project.queue.keys')}</p>
               </div>
             ) : (
-              <p className="text-sm text-neutral-700">{t('project.review.select')}</p>
+              <p className="text-sm text-neutral-700">{list === 'open' && !open.length && !pkg && !type && !q ? t('project.queue.done') : t('project.queue.none')}</p>
             )}
           </div>
-        </div>
+        </>
       )}
     </section>
   )

@@ -1,10 +1,10 @@
-import { Blocks } from '../requirements/Blocks'
+import { DisplayToggles, RequirementContent } from '../requirements/Display'
 import { useMemo, useState, type ReactNode } from 'react'
 import { filterEntries, type ResolvedEntry, type SourcePackage } from '../../modules/projects'
 import { Button, ObligationBadge, Select, StatusBadge, TextField } from '../components'
 import { useI18n } from '../i18n/I18nContext'
-import { routeHref } from '../routing'
-import { DeviationBadge } from './shared'
+import { DeviationBadge, NewerVersionBadge } from './shared'
+import { pinnedHref } from './labels'
 
 /** Rows shown at first and added per «Vis flere». Keeps hundreds of entries responsive. */
 export const ENTRY_PAGE_SIZE = 100
@@ -20,9 +20,11 @@ interface Props {
   /** Extra content per row (badges, actions). */
   extra?: (row: ResolvedEntry) => ReactNode
   caption: string
+  /** Project code for the way back from the requirement page. */
+  project?: string
 }
 
-export function EntriesTable({ rows, packages, linkRequirements, extra, caption }: Props) {
+export function EntriesTable({ rows, packages, linkRequirements, extra, caption, project }: Props) {
   const { t } = useI18n()
   const [query, setQuery] = useState('')
   const [grouping, setGrouping] = useState<Grouping>('flat')
@@ -76,6 +78,7 @@ export function EntriesTable({ rows, packages, linkRequirements, extra, caption 
           ]}
         />
       </div>
+      <DisplayToggles />
       <p className="text-xs text-neutral-700" aria-live="polite">
         {query ? t('project.entries.countFiltered', { shown: filtered.length, total: rows.length }) : t('project.entries.count', { count: rows.length })}
       </p>
@@ -108,7 +111,7 @@ export function EntriesTable({ rows, packages, linkRequirements, extra, caption 
                     <td className="min-w-40 px-3 py-1.5">
                       <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                         {linkRequirements && r.code ? (
-                          <a href={routeHref({ view: 'requirement', id: r.code })} className="font-mono text-xs font-medium text-accent-700 underline underline-offset-2">
+                          <a href={pinnedHref(r, project, { tab: 'history' })} className="font-mono text-xs font-medium text-accent-700 underline underline-offset-2">
                             {r.code}
                           </a>
                         ) : (
@@ -121,18 +124,27 @@ export function EntriesTable({ rows, packages, linkRequirements, extra, caption 
                         )}
                         {r.withdrawn && <StatusBadge status="withdrawn" />}
                         {r.deviation && <DeviationBadge />}
+                        {r.newerVersion && <NewerVersionBadge n={r.newerVersion} />}
                       </span>
                       <span className="block break-words text-neutral-900">{r.title}</span>
-                      {r.verificationMethod && <span className="block text-xs text-neutral-700">{t('req.field.verificationMethod')}: {t(`verification.${r.verificationMethod}`)}</span>}
-                      {r.version && <Blocks version={r.version} />}
-                      {r.deviation && (
-                        <span className="mt-0.5 block border-l-2 border-amber-400 pl-2 text-xs break-words whitespace-pre-line text-neutral-800">
-                          {r.deviation.text}
+                      {r.verificationMethod && (
+                        <span className="block text-xs text-neutral-700">
+                          {t('req.field.verificationMethod')}: {t(`verification.${r.verificationMethod}`)}
                         </span>
+                      )}
+                      {r.version && (
+                        <span className="mt-1 block">
+                          <RequirementContent version={r.version} />
+                        </span>
+                      )}
+                      {r.deviation && (
+                        <span className="mt-0.5 block border-l-2 border-amber-400 pl-2 text-xs break-words whitespace-pre-line text-neutral-800">{r.deviation.text}</span>
                       )}
                       {extra && <span className="mt-1 flex flex-wrap gap-1.5">{extra(r)}</span>}
                     </td>
-                    <td className="px-3 py-1.5 whitespace-nowrap text-neutral-800">{r.versionNumber !== undefined ? t('project.entries.versionValue', { n: r.versionNumber }) : '–'}</td>
+                    <td className="px-3 py-1.5 whitespace-nowrap text-neutral-800">
+                      {r.versionNumber !== undefined ? t('project.entries.versionValue', { n: r.versionNumber }) : '–'}
+                    </td>
                     <td className="px-3 py-1.5 max-sm:hidden">{r.obligation && <ObligationBadge obligation={r.obligation} />}</td>
                     <td className="px-3 py-1.5 text-xs text-neutral-700 max-lg:hidden">
                       {r.sources.map((s) => (

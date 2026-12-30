@@ -12,7 +12,7 @@ In [PR preview builds](pr-previews.md), show a persistent text banner above the 
 - Library overview with subject areas, search, filtering and requirement ID.
 - Requirement view with current published version, draft, history, revision comments, source reference and obligation level. Source references are shown as plain text; only `http`/`https` URLs are made clickable.
 - Actions: "New requirement", "Create revision", "Discard draft", "Delete unpublished requirement", "Publish revision", "Withdraw", "Reactivate", "Compare versions".
-- Package view with status (draft/published), exact version references, a warning about newer available requirement versions, the actions "Publish package version", "Create revision", "Discard draft" and "Compare versions", and an "In use by <project> (baseline n)" badge.
+- Package view with status (draft/published), exact version references, a warning about newer available requirement versions, the actions "Publish package version", "Create revision", "Discard draft" and "Compare versions", and a «Brukes i prosjekter (n)» button that lists the projects and baselines using the version in a dialog.
 - "Import JSON", "Export complete backup", "Export for sharing" (with options for author and source references), "Export by subject".
 - Settings in tabs: Subject areas and categories (searchable list of subject areas, one area edited at a time, categories as a collapsible tree with subcategories at any depth), Library (name and prefix), Author.
 - Language selector (English / Norsk bokmål).
@@ -77,6 +77,11 @@ The import preview distinguishes five states. A registered current format is `co
 - Use an informational notice for routine upgrades. Require explicit acknowledgement of any review warning before enabling “Import and upgrade”. Block unsafe or unsupported imports with an actionable error; acknowledgement cannot override a failure. Keep cancellation available before commit.
 - After success, show the resulting format and offer “Export complete backup”. In Settings, show the application version, current and supported file formats and full schema change history from the same offline catalogue. Localise all entries, controls and messages in every supported language, including English and Norwegian Bokmål.
 
+### Search and duplicates
+
+The library search matches every word in any order, case-insensitively, in code, title, text, source reference, table names, headings and cells, and figure names and alternative text of the two latest versions. Filters: subject area, category, status, obligation and verification method (including “unspecified”).
+
+«Mulige duplikater» / “Possible duplicates” in the library lists pairs of non-withdrawn requirements with similar wording (title, text and table cells of the version shown in the list), most similar first, up to 200. Similarity ignores case, punctuation and common Norwegian and English function words, and averages word-set and word-pair overlap; pairs at 60 % or more are shown. Each requirement page has «Lignende krav» / “Similar requirements” with up to five matches at 45 % or more. Nothing is merged or changed automatically. Code: `src/modules/requirements/similarity.ts`.
 ### Review drafts
 
 «Gjennomgang» / “Review” (`#/review`) lists every active draft of a requirement that is not withdrawn, ordered by subject area, then creation (import) order. Filters: subject area, “Never published” or “New revisions”, and a case-insensitive search in source reference, title and text. One draft is shown at a time with the same read-only view as a published version.
@@ -96,3 +101,7 @@ The import preview distinguishes five states. A registered current format is `co
 - Requirement content, revision comments, category names and prefixes are user data and are never translated.
 - Numbers use the language's conventions; dates always use `YYYY-MM-DD`.
 - Adding a new language must require only a new pack file and a selector entry, without code changes elsewhere.
+
+## Show text, tables and figures
+
+Lists that show whole requirements (library list, package editor, «Gjennomgang», project entries and change review) have «Vis» / “Show” with «Vis alt»/«Skjul alt» and three checkboxes: «Kravtekst», «Tabeller», «Figurer». One setting for the whole app, stored in the browser (`reqlib.display`), never in the JSON. Hidden tables or figures leave a marker such as «1 tabell skjult» that shows them again; numbering does not change. The requirement page, comparisons of wording and printed or exported documents always show everything. Shared code: `src/ui/requirements/Display.tsx`, `src/ui/settings/display.ts`.
