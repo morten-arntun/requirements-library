@@ -1,0 +1,48 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it } from 'vitest'
+import { resolveEnvironment, storageKey, storageNamespace } from '../../src/core/environment'
+import { I18nProvider } from '../../src/ui/i18n/I18nProvider'
+import { PreviewBanner } from '../../src/ui/layout/AppShell'
+
+const path = '/requirements-library/pr-preview/pr-14/'
+afterEach(cleanup)
+
+describe('environment', () => {
+  it('keeps production keys unchanged', () => {
+    const e = resolveEnvironment({}, '/requirements-library/')
+    expect(storageNamespace(e)).toBe('reqlib')
+    expect(storageKey('author', e)).toBe('reqlib.author')
+    expect(storageKey('language', e)).toBe('reqlib.language')
+  })
+  it('scopes a preview to its PR number', () => {
+    const e = resolveEnvironment({ pr: '14', commit: 'abcdef1234567890' }, path)
+    expect(e).toEqual({ kind: 'preview', namespace: 'reqlib-preview-14', preview: { pr: 14, commit: 'abcdef1' } })
+    expect(storageKey('author', e)).toBe('reqlib-preview-14.author')
+  })
+  it.each([
+    [{ pr: '14' }, path],
+    [{ commit: 'abcdef1' }, path],
+    [{ pr: 'feat/x', commit: 'abcdef1' }, path],
+    [{ pr: '14', commit: 'xyz' }, path],
+    [{ pr: '14', commit: 'abcdef1' }, '/requirements-library/'],
+    [{ pr: '14', commit: 'abcdef1' }, '/requirements-library/pr-preview/pr-15/'],
+    [{ pr: '1', commit: 'abcdef1' }, '/requirements-library/pr-preview/pr-14/'],
+  ])('stops instead of falling back to production: %j at %s', (env, p) => {
+    const e = resolveEnvironment(env, p)
+    expect(e.kind).toBe('invalid')
+    expect(() => storageNamespace(e)).toThrow()
+  })
+})
+
+describe('preview banner', () => {
+  const preview = resolveEnvironment({ pr: '14', commit: 'abcdef1' }, path)
+  it.each([['en', 'Preview of PR #14 (abcdef1). Use test data only.'], ['nb-NO', 'Forhåndsvisning av PR #14 (abcdef1). Bruk kun testdata.']] as const)('shows PR and commit in %s', (lang, text) => {
+    render(<I18nProvider initialLanguage={lang}><PreviewBanner environment={preview} /></I18nProvider>)
+    expect(screen.getByTestId('preview-banner').textContent).toBe(text)
+  })
+  it('is absent in production', () => {
+    const { container } = render(<I18nProvider initialLanguage="en"><PreviewBanner environment={resolveEnvironment({}, '/')} /></I18nProvider>)
+    expect(container.textContent).toBe('')
+  })
+})

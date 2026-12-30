@@ -28,4 +28,5 @@ export const coreNbNO: { readonly [K in keyof typeof coreEn]: string } = {
   'validation.domain.codeChanged': 'Kravkoden {code} kan ikke endres',
   'validation.domain.lifecycleChanged': 'Historikken for tilbaketrekking og reaktivering kan ikke endres',
   'validation.domain.sequenceDecreased': 'Løpenummeret for et fagområde kan ikke reduseres',
+  'preview.banner': "Forhåndsvisning av PR #{number} ({commit}). Bruk kun testdata.",
 }
