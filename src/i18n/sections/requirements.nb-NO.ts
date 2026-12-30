@@ -255,4 +255,9 @@ export const requirementsNbNO: { readonly [K in keyof typeof requirementsEn]: st
   'settings.category.actions': 'Handlinger for {name}',
   'settings.subject.nameRules': 'Fritekst på én linje, f.eks. «Automatisering». Kan ikke være tomt.',
   'settings.subject.prefixRules': '1–10 tegn: store bokstaver A–Z og/eller sifre 0–9, uten mellomrom eller andre tegn (f.eks. SD, VENT eller NS 3451-kode som 360). Må være unikt i biblioteket. Brukes i kravkoden, f.eks. NFK-360-0001. Kan endres senere, men gjelder da bare nye kravkoder.',
+  'req.recovery.title': "Ulagrede endringer funnet",
+  'req.recovery.body': "Utkastet har endringer fra {date} kl. {time} UTC som aldri ble lagret. Gjenopprett dem i redigeringen, eller forkast dem.",
+  'req.recovery.restore': "Gjenopprett endringer",
+  'req.recovery.discard': "Forkast",
+  'req.recovery.kept': "Ulagrede endringer (en gjenopprettingskopi holdes i denne nettleseren)",
 }

@@ -1,3 +1,4 @@
+import { clearRecovery, readRecovery, useRecoveryCopy } from './draftRecovery'
 import { useEffect, useState, type ReactNode } from 'react'
 import { VerificationField } from './VerificationField'
 import { BlockEditor, Blocks, ReferencedText } from './Blocks'
@@ -32,6 +33,16 @@ import { useAuthorGate } from './useAuthorGate'
 import { useOps } from './useOps'
 
 type DialogName = 'publish' | 'withdraw' | 'reactivate' | 'discard' | 'delete' | undefined
+
+type RecoveryState = {
+  title: string
+  text: string
+  obligation: Obligation
+  method: RequirementVersion['verificationMethod']
+  blocks: NonNullable<RequirementVersion['contentBlocks']>
+  refs: NonNullable<RequirementVersion['blockReferences']>
+  source: string
+}
 
 function Meta({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -89,6 +100,7 @@ function DraftEditor({
   const [refs, setRefs] = useState(draft.blockReferences ?? [])
   const [source, setSource] = useState(draft.sourceReference ?? '')
   const [saved, setSaved] = useState(false)
+  const [recovery, setRecovery] = useState(() => readRecovery<RecoveryState>(draft.id, draft.lastChange))
   // Last caret position in the requirement text (UTF-16), used when inserting a table reference.
   const [caret, setCaret] = useState<number>()
 
@@ -107,6 +119,19 @@ function DraftEditor({
     JSON.stringify(blocks) !== JSON.stringify(draft.contentBlocks ?? []) ||
     JSON.stringify(refs) !== JSON.stringify(draft.blockReferences ?? []) ||
     title !== draft.title || text !== draft.text || obligation !== draft.obligation || method !== draft.verificationMethod || source !== (draft.sourceReference ?? '')
+
+  const recoveryFailed = useRecoveryCopy<RecoveryState>(draft.id, draft.lastChange, { title, text, obligation, method, blocks, refs, source }, dirty && !recovery)
+  const restore = () => {
+    if (!recovery) return
+    const s = recovery.state
+    setTitle(s.title); setText(s.text); setObligation(s.obligation); setMethod(s.method)
+    setBlocks(s.blocks); setRefs(s.refs); setSource(s.source); setSaved(false)
+    setRecovery(undefined)
+  }
+  const discardRecovery = () => {
+    clearRecovery(draft.id)
+    setRecovery(undefined)
+  }
 
   // Unsaved draft edits live only in memory: ask the browser to warn before the tab is closed or reloaded.
   useEffect(() => {
@@ -129,7 +154,10 @@ function DraftEditor({
       else delete b.captionText
     }
     const r = await run((d, ctx) => editDraft(d, requirement.id, { title, text, obligation, verificationMethod: method, sourceReference: source, contentBlocks, blockReferences: refs }, ctx))
-    if (r) setBlocks(contentBlocks)
+    if (r) {
+      setBlocks(contentBlocks)
+      clearRecovery(draft.id)
+    }
     setSaved(Boolean(r))
   }
 
@@ -141,6 +169,16 @@ function DraftEditor({
         void save()
       }}
     >
+      {recovery && (
+        <div role="alert" className="flex flex-col gap-2 rounded border border-amber-400 bg-amber-50 p-3 text-sm text-amber-950" data-testid="draft-recovery">
+          <p className="font-semibold">{t('req.recovery.title')}</p>
+          <p>{t('req.recovery.body', { date: formatDate(recovery.savedAt), time: recovery.savedAt.slice(11, 16) })}</p>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="primary" onClick={restore}>{t('req.recovery.restore')}</Button>
+            <Button onClick={discardRecovery}>{t('req.recovery.discard')}</Button>
+          </div>
+        </div>
+      )}
       <TextField label={t('req.field.title')} value={title} onChange={(e) => (setTitle(e.target.value), setSaved(false))} required />
       <TextArea label={t('req.field.text')} hint={refs.length ? t('req.block.prose') : t('req.field.textHint')} value={text} readOnly={!!refs.length} onChange={(e) => (setText(e.target.value), setSaved(false))} onSelect={(e) => setCaret(e.currentTarget.selectionStart)} onBlur={(e) => setCaret(e.currentTarget.selectionStart)} rows={8} required />
       {refs.length > 0 && <div className="rounded border border-neutral-200 bg-neutral-50 p-2 text-sm">
@@ -179,7 +217,7 @@ function DraftEditor({
           {t('req.action.saveDraft')}
         </Button>
         <span className="text-xs text-neutral-700" aria-live="polite">
-          {dirty ? t('req.draft.unsaved') : saved ? t('req.draft.saved') : t('req.draft.lastChange', { date: formatDate(draft.lastChange) })}
+          {dirty ? (recoveryFailed ? t('req.draft.unsaved') : t('req.recovery.kept')) : saved ? t('req.draft.saved') : t('req.draft.lastChange', { date: formatDate(draft.lastChange) })}
         </span>
       </div>
     </form>

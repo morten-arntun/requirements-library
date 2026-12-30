@@ -252,4 +252,9 @@ export const requirementsEn = {
   'settings.category.actions': 'Actions for {name}',
   'settings.subject.nameRules': 'Single line of free text, e.g. "Automation". Cannot be empty.',
   'settings.subject.prefixRules': '1–10 characters: capital letters A–Z and/or digits 0–9, no spaces or other characters (e.g. SD, VENT or an NS 3451 code such as 360). Must be unique in the library. Used in the requirement code, e.g. NFK-360-0001. Can be changed later, but then only applies to new codes.',
+  'req.recovery.title': "Unsaved changes found",
+  'req.recovery.body': "This draft has changes from {date} {time} UTC that were never saved. Restore them into the editor, or discard them.",
+  'req.recovery.restore': "Restore changes",
+  'req.recovery.discard': "Discard",
+  'req.recovery.kept': "Unsaved changes (a recovery copy is kept in this browser)",
 } as const
