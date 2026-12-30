@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { EmptyState, PageHeader, cx } from '../components'
 import { useI18n } from '../i18n/I18nContext'
 import { routeHref } from '../routing'
-import { AuthorSettings, FormatSettings, LibrarySettings } from '../requirements/Settings'
+import { AuthorSettings, FormatSettings, LibrarySettings, PreviewReset } from '../requirements/Settings'
 import { SubjectAreasManager } from '../requirements/SubjectAreasManager'
 import { useLibrary } from '../storage/LibraryContext'
 
@@ -74,7 +74,10 @@ export function SettingsView() {
               />
             ) : tab === 'library' ? (
               <div className="max-w-3xl">
-                <LibrarySettings key={data.library.lastChange} data={data} />
+                <div className="flex flex-col gap-4">
+                  <LibrarySettings key={data.library.lastChange} data={data} />
+                  <PreviewReset />
+                </div>
               </div>
             ) : (
               <SubjectAreasManager data={data} />

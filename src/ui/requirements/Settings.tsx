@@ -8,6 +8,51 @@ import { useAuthor } from '../settings/author'
 import { IssueList } from './parts'
 import { SubjectAreasManager } from './SubjectAreasManager'
 import { useOps } from './useOps'
+import { DEMO_ENABLED, storageNamespace } from '../../core/environment'
+import { useRepository } from '../storage/RepositoryContext'
+import { useLibrary } from '../storage/LibraryContext'
+
+/** Preview and dev only: load the demo library or delete this namespace's data (IndexedDB and local storage), never production's. */
+export function PreviewReset() {
+  const { t } = useI18n()
+  const { repository } = useRepository()
+  const { replaceAll } = useLibrary()
+  const [author, setAuthor] = useAuthor()
+  const [open, setOpen] = useState<'reset' | 'demo' | null>(null)
+  const [busy, setBusy] = useState(false)
+  if (!DEMO_ENABLED) return null
+  const reset = async () => {
+    await repository.clear()
+    const prefix = storageNamespace() + '.'
+    for (const k of Object.keys(localStorage)) if (k.startsWith(prefix)) localStorage.removeItem(k)
+    location.reload()
+  }
+  const loadDemo = async () => {
+    setBusy(true)
+    try {
+      const { buildDemoLibrary, DEMO_AUTHOR } = await import('../../dev/demoLibrary')
+      await replaceAll(buildDemoLibrary())
+      if (!author) setAuthor(DEMO_AUTHOR)
+    } finally {
+      setBusy(false)
+      setOpen(null)
+    }
+  }
+  return (
+    <>
+      <div className="flex flex-wrap gap-2 rounded border border-amber-400 bg-amber-50 p-3" data-testid="preview-reset">
+        <Button onClick={() => setOpen('demo')} disabled={busy}>{t('demo.load')}</Button>
+        <Button variant="danger" onClick={() => setOpen('reset')}>{t('demo.reset')}</Button>
+      </div>
+      <ConfirmDialog open={open === 'demo'} title={t('demo.replaceTitle')} confirmVariant="danger" confirmLabel={t('demo.replaceConfirm')} onCancel={() => setOpen(null)} onConfirm={() => void loadDemo()}>
+        {t('demo.replaceBody')}
+      </ConfirmDialog>
+      <ConfirmDialog open={open === 'reset'} title={t('demo.resetTitle')} confirmVariant="danger" confirmLabel={t('demo.resetConfirm')} onCancel={() => setOpen(null)} onConfirm={() => void reset()}>
+        {t('demo.resetBody')}
+      </ConfirmDialog>
+    </>
+  )
+}
 import { GENERATOR, SCHEMA_VERSION } from '../../core/models'
 import { formatHistory } from '../../import-export/formatCatalogue'
 import { SUPPORTED_FORMATS } from '../../import-export/migrate'

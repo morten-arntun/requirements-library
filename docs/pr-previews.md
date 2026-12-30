@@ -23,6 +23,10 @@ Run from a clone of this repository. Each PR gets its own folder `<tmp>/reqlib-p
 
 A local build gets `VITE_PREVIEW_PR` and `VITE_PREVIEW_COMMIT` and is served from `/pr-preview/pr-<n>/`. The app then uses the namespace `reqlib-preview-<n>` and shows the [preview banner](ui.md#preview-banner). If the metadata is malformed or the path does not match, it stops before opening storage and never falls back to `reqlib`. Each PR also has its own port, which is its own browser origin, so previews cannot read each other's data or production's.
 
+## Demo library and reset
+
+In previews and the local dev server only, the first-run screen offers «Last inn demobibliotek» / “Load demo library”. It builds a made-up library (prefix `DEMO`) with the app's own operations, so it always matches the PR's data model: three subject areas, published, revised, withdrawn and draft requirements, a table, an SVG figure, a published package and a project. Settings → Library has «Tilbakestill forhåndsvisning» / “Reset preview”, which clears only this preview's IndexedDB and `reqlib-preview-<n>.` keys. Production never shows either, and warns when a `DEMO` file is imported. Code: `src/dev/demoLibrary.ts`.
+
 ## No database merges
 
 Preview data is disposable. Never merge, copy or promote a preview database, its settings or backups into production or another PR. Merging deploys application code only; production keeps its `reqlib` database and migrates it in place from its own data. Removing a local build does not clear its browser data; clear it in the browser if needed.
