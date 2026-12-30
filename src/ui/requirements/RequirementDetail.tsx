@@ -1,5 +1,6 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { RequirementContent } from './Display'
+import { clearRecovery, readRecovery, useRecoveryCopy } from './draftRecovery'
 import { VerificationField } from './VerificationField'
 import { BlockEditor, Blocks, ReferencedText } from './Blocks'
 import { codePointOffset, insertReference } from '../../modules/documents'
@@ -21,9 +22,11 @@ import {
   versionsOf,
   withdraw,
   type Obligation,
+  similarTo,
+  displayVersion,
 } from '../../modules/requirements'
-import { Badge, Button, ConfirmDialog, ObligationBadge, PageHeader, Panel, Select, StatusBadge, TextField } from '../components'
 import { slugFor } from '../slugs'
+import { Badge, Button, ConfirmDialog, ObligationBadge, PageHeader, Panel, Select, StatusBadge, TextField } from '../components'
 import { useI18n } from '../i18n/I18nContext'
 import { navigate, previousProjectHref, routeHref } from '../routing'
 import { CategoryPicker } from './CategoryPicker'
@@ -34,6 +37,16 @@ import { useAuthorGate } from './useAuthorGate'
 import { useOps } from './useOps'
 
 type DialogName = 'publish' | 'withdraw' | 'reactivate' | 'discard' | 'delete' | undefined
+
+type RecoveryState = {
+  title: string
+  text: string
+  obligation: Obligation
+  method: RequirementVersion['verificationMethod']
+  blocks: NonNullable<RequirementVersion['contentBlocks']>
+  refs: NonNullable<RequirementVersion['blockReferences']>
+  source: string
+}
 
 function Meta({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -85,6 +98,7 @@ function DraftEditor({ requirement, draft, onDirtyChange }: { requirement: Requi
   const [refs, setRefs] = useState(draft.blockReferences ?? [])
   const [source, setSource] = useState(draft.sourceReference ?? '')
   const [saved, setSaved] = useState(false)
+  const [recovery, setRecovery] = useState(() => readRecovery<RecoveryState>(draft.id, draft.lastChange))
   // Last caret position in the requirement text (UTF-16), used when inserting a table reference.
   const [caret, setCaret] = useState<number>()
 
@@ -108,6 +122,19 @@ function DraftEditor({ requirement, draft, onDirtyChange }: { requirement: Requi
     method !== draft.verificationMethod ||
     source !== (draft.sourceReference ?? '')
 
+  const recoveryFailed = useRecoveryCopy<RecoveryState>(draft.id, draft.lastChange, { title, text, obligation, method, blocks, refs, source }, dirty && !recovery)
+  const restore = () => {
+    if (!recovery) return
+    const s = recovery.state
+    setTitle(s.title); setText(s.text); setObligation(s.obligation); setMethod(s.method)
+    setBlocks(s.blocks); setRefs(s.refs); setSource(s.source); setSaved(false)
+    setRecovery(undefined)
+  }
+  const discardRecovery = () => {
+    clearRecovery(draft.id)
+    setRecovery(undefined)
+  }
+
   // Unsaved draft edits live only in memory: ask the browser to warn before the tab is closed or reloaded.
   useEffect(() => {
     onDirtyChange?.(dirty)
@@ -128,10 +155,11 @@ function DraftEditor({ requirement, draft, onDirtyChange }: { requirement: Requi
       if (b.captionText?.trim()) b.captionText = b.captionText.trim()
       else delete b.captionText
     }
-    const r = await run((d, ctx) =>
-      editDraft(d, requirement.id, { title, text, obligation, verificationMethod: method, sourceReference: source, contentBlocks, blockReferences: refs }, ctx),
-    )
-    if (r) setBlocks(contentBlocks)
+    const r = await run((d, ctx) => editDraft(d, requirement.id, { title, text, obligation, verificationMethod: method, sourceReference: source, contentBlocks, blockReferences: refs }, ctx))
+    if (r) {
+      setBlocks(contentBlocks)
+      clearRecovery(draft.id)
+    }
     setSaved(Boolean(r))
   }
 
@@ -143,6 +171,16 @@ function DraftEditor({ requirement, draft, onDirtyChange }: { requirement: Requi
         void save()
       }}
     >
+      {recovery && (
+        <div role="alert" className="flex flex-col gap-2 rounded border border-amber-400 bg-amber-50 p-3 text-sm text-amber-950" data-testid="draft-recovery">
+          <p className="font-semibold">{t('req.recovery.title')}</p>
+          <p>{t('req.recovery.body', { date: formatDate(recovery.savedAt), time: recovery.savedAt.slice(11, 16) })}</p>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="primary" onClick={restore}>{t('req.recovery.restore')}</Button>
+            <Button onClick={discardRecovery}>{t('req.recovery.discard')}</Button>
+          </div>
+        </div>
+      )}
       <TextField label={t('req.field.title')} value={title} onChange={(e) => (setTitle(e.target.value), setSaved(false))} required />
       <TextArea
         label={t('req.field.text')}
@@ -208,7 +246,7 @@ function DraftEditor({ requirement, draft, onDirtyChange }: { requirement: Requi
           {t('req.action.saveDraft')}
         </Button>
         <span className="text-xs text-neutral-700" aria-live="polite">
-          {dirty ? t('req.draft.unsaved') : saved ? t('req.draft.saved') : t('req.draft.lastChange', { date: formatDate(draft.lastChange) })}
+          {dirty ? (recoveryFailed ? t('req.draft.unsaved') : t('req.recovery.kept')) : saved ? t('req.draft.saved') : t('req.draft.lastChange', { date: formatDate(draft.lastChange) })}
         </span>
       </div>
     </form>
@@ -440,6 +478,7 @@ export function RequirementDetail({ data, requirement, pinned, project }: { data
         </div>
         <div className="flex min-w-0 flex-col gap-4">
           <ClassificationPanel key={requirement.lastChange} data={data} requirement={requirement} />
+          <SimilarPanel data={data} requirementId={requirement.id} />
           <History requirement={requirement} versions={versions} />
         </div>
       </div>
@@ -509,5 +548,33 @@ export function RequirementDetail({ data, requirement, pinned, project }: { data
       </ConfirmDialog>
       {authorDialog}
     </>
+  )
+}
+
+/** Up to five requirements with similar wording, to catch duplicates while reviewing. */
+function SimilarPanel({ data, requirementId }: { data: LibraryData; requirementId: string }) {
+  const { t, formatNumber } = useI18n()
+  const similar = useMemo(() => similarTo(data, requirementId), [data, requirementId])
+  return (
+    <Panel title={t('dup.similar')}>
+      {similar.length === 0 ? (
+        <p className="text-sm text-neutral-700">{t('dup.similarNone')}</p>
+      ) : (
+        <ul className="flex flex-col gap-1 text-sm" data-testid="similar">
+          {similar.map((s) => {
+            const r = data.requirements.find((x) => x.id === s.b)
+            const v = displayVersion(data, s.b)
+            return (
+              <li key={s.b} className="flex gap-2">
+                <span className="w-10 shrink-0 tabular-nums text-neutral-700">{formatNumber(Math.round(s.score * 100))} %</span>
+                <a className="min-w-0 break-words text-accent-700 underline underline-offset-2" href={routeHref(slugFor(data, { view: 'requirement', id: s.b }))}>
+                  {r?.code ?? t('status.draft')} – {v?.title}
+                </a>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </Panel>
   )
 }
