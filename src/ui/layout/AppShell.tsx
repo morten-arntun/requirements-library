@@ -2,6 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import type { Language } from '../../core/models'
 import { ENVIRONMENT, type Environment } from '../../core/environment'
 import { DemoBanner } from '../demo/DemoMode'
+import { LinkedFileBanner } from '../storage/LinkedFilePanel'
 import { availableLanguages, type MessageKey } from '../../i18n'
 import type { StorageStatus } from '../../storage/repository'
 import { cx, PAGE_TITLE_ID, Select } from '../components'
@@ -53,6 +54,7 @@ export function AppShell({ route, status, children }: { route: Route; status: St
 
       <PreviewBanner />
       <DemoBanner />
+      <LinkedFileBanner />
       <header className="border-b border-neutral-300 bg-white print:hidden">
         <div className="mx-auto flex max-w-[120rem] flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5 sm:gap-x-6">
           <a href={routeHref({ view: 'library' })} className="flex items-center gap-2 rounded text-neutral-900">
