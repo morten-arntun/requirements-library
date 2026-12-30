@@ -1,7 +1,7 @@
 {
   "name": "requirements-library",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
     "generate": "tsx scripts/generate.ts",
@@ -16,7 +16,10 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test:e2e": "playwright test",
-    "validate:files": "tsx scripts/validate-files.ts"
+    "validate:files": "tsx scripts/validate-files.ts",
+    "pr:try": "node scripts/local-pr.mjs try",
+    "pr:rm": "node scripts/local-pr.mjs rm",
+    "pr:rm-all": "node scripts/local-pr.mjs rm-all"
   },
   "dependencies": {
     "dexie": "^4.4.7",
