@@ -145,7 +145,7 @@ jobs:
 
       - name: Download preview artifact
         if: github.event_name == 'workflow_run' && steps.verify.outputs.skip != 'true'
-        uses: actions/download-artifact@v5
+        uses: actions/download-artifact@v8
         with:
           name: preview
           path: incoming
