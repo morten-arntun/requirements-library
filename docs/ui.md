@@ -105,3 +105,15 @@ The library search matches every word in any order, case-insensitively, in code,
 ## Show text, tables and figures
 
 Lists that show whole requirements (library list, package editor, «Gjennomgang», project entries and change review) have «Vis» / “Show” with «Vis alt»/«Skjul alt» and three checkboxes: «Kravtekst», «Tabeller», «Figurer». One setting for the whole app, stored in the browser (`reqlib.display`), never in the JSON. Hidden tables or figures leave a marker such as «1 tabell skjult» that shows them again; numbering does not change. The requirement page, comparisons of wording and printed or exported documents always show everything. Shared code: `src/ui/requirements/Display.tsx`, `src/ui/settings/display.ts`.
+
+### Demo mode
+
+Settings → «Bibliotek» has «Demomodus» / “Demo mode” in production builds, so people can try the program without their own data.
+
+- «Start demomodus» is enabled only when no library is set up in this browser. With a library connected it is disabled with the text «Ikke tilgjengelig når et bibliotek er koblet til».
+- Demo mode is a flag (`reqlib.demoMode`) that switches the build to its own storage namespace, `reqlib-demo` (IndexedDB and local storage), so demo data and a real library are never mixed. The language is copied over; the author defaults to the demo author.
+- The first time, the demo library is built with the app's own operations (`src/demo/demoLibrary.ts`): 28 requirements in three subject areas, most made up and a few short quotations from Statsbygg PA 5601/PA 5602 and Bergen kommune «Automatisering og SD-anlegg» with the source in «Kilde»; five requirement packages (one with a newer version); three fictional projects: DEMO-P-001 with a requirement in two packages, DEMO-P-002 with open library changes, DEMO-P-003 with baseline 2 and a deviation.
+- A banner «Demomodus» is shown on every screen with «Avslutt demomodus». The unexported-changes warning is not shown in demo mode.
+- «Tilbakestill demodata» loads the demo library again; «Avslutt demomodus» deletes the demo data in this browser and returns to the program without a library. Both ask first.
+- PR previews and the dev server keep «Last inn demobibliotek» and «Tilbakestill forhåndsvisning» in their own namespaces.
+

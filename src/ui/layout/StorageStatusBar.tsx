@@ -1,3 +1,4 @@
+import { ENVIRONMENT, type Environment } from '../../core/environment'
 import { formatDate } from '../../core/time'
 import type { StorageStatus } from '../../storage/repository'
 import { cx } from '../components'
@@ -39,9 +40,10 @@ export function StorageStatusBar({ status }: { status: StorageStatus | undefined
   )
 }
 
-/** Shown under the header while there are unexported changes. */
-export function UnexportedChangesWarning({ exportHref }: { exportHref: string }) {
+/** Shown under the header while there are unexported changes. Not in «Demomodus», where nothing needs keeping. */
+export function UnexportedChangesWarning({ exportHref, environment = ENVIRONMENT }: { exportHref: string; environment?: Environment }) {
   const { t } = useI18n()
+  if (environment.kind === 'demo') return null
   return (
     <div role="alert" className="border-b border-amber-300 bg-amber-50 text-amber-950">
       <div className="mx-auto flex max-w-screen-2xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2 text-sm">
