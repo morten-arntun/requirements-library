@@ -30,6 +30,10 @@ Use the numeric PR number, not the branch name or commit, for the path and stora
 - A new commit marks the PR comment stale at once. A failed build is reported and nothing is published.
 - The app reads the PR number and commit at build time. If they are malformed or the page is not served from its own `/pr-preview/pr-<n>/`, it stops before opening storage.
 
+## Demo library and reset
+
+In previews and the local dev server only, the first-run screen offers «Last inn demobibliotek» / “Load demo library”. It builds a made-up library (prefix `DEMO`) with the app's own operations, so it always matches the PR's data model: three subject areas, published, revised, withdrawn and draft requirements, a table, an SVG figure, a published package and a project. Settings → Library has «Tilbakestill forhåndsvisning» / “Reset preview”, which clears only this preview's IndexedDB and `reqlib-preview-<n>.` keys. Production never shows either, and warns when a `DEMO` file is imported. Code: `src/dev/demoLibrary.ts`.
+
 ## No database merges
 
 Each preview starts with an empty, disposable library on first use. Updating the same open PR may reuse its own test data. Never merge, copy, synchronise or promote a preview database, its records, settings or backups into production or another PR. Do not offer a transfer action or use a preview export to seed production. Test backup round trips only within the same preview.

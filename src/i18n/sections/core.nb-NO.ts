@@ -29,4 +29,12 @@ export const coreNbNO: { readonly [K in keyof typeof coreEn]: string } = {
   'validation.domain.lifecycleChanged': 'Historikken for tilbaketrekking og reaktivering kan ikke endres',
   'validation.domain.sequenceDecreased': 'Løpenummeret for et fagområde kan ikke reduseres',
   'preview.banner': "Forhåndsvisning av PR #{number} ({commit}). Bruk kun testdata.",
+  'demo.title': "Prøv med demodata",
+  'demo.intro': "Laster inn et fiktivt bibliotek med fagområder, publiserte krav og utkast, en tabell, en figur, en kravpakke og et prosjekt. Finnes bare i forhåndsvisninger og lokal utviklingsserver.",
+  'demo.load': "Last inn demobibliotek",
+  'demo.reset': "Tilbakestill forhåndsvisning",
+  'demo.resetTitle': "Tilbakestille denne forhåndsvisningen?",
+  'demo.resetBody': "Sletter alle data denne forhåndsvisningen har lagret i denne nettleseren: bibliotek, forfatter og språk. Produksjon og andre forhåndsvisninger berøres ikke.",
+  'demo.resetConfirm': "Slett data i forhåndsvisningen",
+  'demo.importWarning': "Filen kommer fra demobiblioteket (prefiks DEMO) og inneholder fiktive data. Ikke bruk den som arbeidsbibliotek.",
 }

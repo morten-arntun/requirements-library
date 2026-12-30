@@ -35,3 +35,6 @@ export function storageNamespace(e: Environment = ENVIRONMENT): string {
 }
 
 export const storageKey = (name: string, e: Environment = ENVIRONMENT) => `${storageNamespace(e)}.${name}`
+
+/** Demo data and preview reset exist only in PR previews and the local dev server, never in production. */
+export const DEMO_ENABLED: boolean = ENVIRONMENT.kind === 'preview' || Boolean((import.meta.env ?? {}).DEV)

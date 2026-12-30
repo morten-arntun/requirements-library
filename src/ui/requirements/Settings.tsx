@@ -8,6 +8,32 @@ import { useAuthor } from '../settings/author'
 import { IssueList } from './parts'
 import { SubjectAreasManager } from './SubjectAreasManager'
 import { useOps } from './useOps'
+import { DEMO_ENABLED, storageNamespace } from '../../core/environment'
+import { useRepository } from '../storage/RepositoryContext'
+
+/** Preview and dev only: delete this namespace's data (IndexedDB and local storage), never production's. */
+export function PreviewReset() {
+  const { t } = useI18n()
+  const { repository } = useRepository()
+  const [open, setOpen] = useState(false)
+  if (!DEMO_ENABLED) return null
+  const reset = async () => {
+    await repository.clear()
+    const prefix = storageNamespace() + '.'
+    for (const k of Object.keys(localStorage)) if (k.startsWith(prefix)) localStorage.removeItem(k)
+    location.reload()
+  }
+  return (
+    <>
+      <div className="rounded border border-amber-400 bg-amber-50 p-3" data-testid="preview-reset">
+        <Button variant="danger" onClick={() => setOpen(true)}>{t('demo.reset')}</Button>
+      </div>
+      <ConfirmDialog open={open} title={t('demo.resetTitle')} confirmVariant="danger" confirmLabel={t('demo.resetConfirm')} onCancel={() => setOpen(false)} onConfirm={() => void reset()}>
+        {t('demo.resetBody')}
+      </ConfirmDialog>
+    </>
+  )
+}
 import { GENERATOR, SCHEMA_VERSION } from '../../core/models'
 import { formatHistory } from '../../import-export/formatCatalogue'
 import { SUPPORTED_FORMATS } from '../../import-export/migrate'
