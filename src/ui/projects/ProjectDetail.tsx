@@ -497,6 +497,7 @@ export function ProjectDetail({ id, initialTab, initialPackage }: { id: string; 
                           })}
                     </h2>
                     <EntriesTable
+                      project={project.code}
                       rows={rows}
                       packages={packages}
                       linkRequirements

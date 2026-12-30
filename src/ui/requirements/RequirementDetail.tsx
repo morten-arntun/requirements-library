@@ -312,6 +312,22 @@ export function RequirementDetail({ data, requirement, pinned, project }: { data
   const pinnedVersion = pinned && published && pinned !== published.versionNumber ? versions.find((v) => v.versionNumber === pinned && v.status === 'published') : undefined
   const projectItem = project ? data.projects?.find((p) => p.code === project || p.id === project) : undefined
   const projectLabel = projectItem?.code ?? project
+  // «Tilbake til <prosjekt>» when opened from a project; with the pinned version it sits next to «Vis versjon n».
+  const backLink = projectItem && (
+    <a
+      href={previousProjectHref(projectItem.code) ?? routeHref(slugFor(data, { view: 'projects', id: projectItem.id }))}
+      onClick={(e) => {
+        // Same as the browser's Back when coming from the project: keeps the history short.
+        if (previousProjectHref(projectItem.code)) {
+          e.preventDefault()
+          history.back()
+        }
+      }}
+      className="inline-flex items-center px-1 py-1 text-sm font-medium text-accent-700 underline underline-offset-2"
+    >
+      ← {t('req.pinned.backToProject', { project: projectItem.code })}
+    </a>
+  )
   const area = data.categories.find((c) => c.id === requirement.primarySubjectAreaId)
 
   const open = (name: DialogName) => {
@@ -324,6 +340,7 @@ export function RequirementDetail({ data, requirement, pinned, project }: { data
 
   return (
     <>
+      {backLink && !pinnedVersion && <div className="mb-2">{backLink}</div>}
       <PageHeader
         title={
           <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -389,21 +406,7 @@ export function RequirementDetail({ data, requirement, pinned, project }: { data
                   : t('req.pinned.notice', { n: pinnedVersion.versionNumber, current: published.versionNumber })}
               </p>
               <div className="mb-3 flex flex-wrap gap-2">
-                {projectItem && (
-                  <a
-                    href={previousProjectHref(projectItem.code) ?? routeHref(slugFor(data, { view: 'projects', id: projectItem.id }))}
-                    onClick={(e) => {
-                      // Same as the browser's Back when coming from the project: keeps the history short.
-                      if (previousProjectHref(projectItem.code)) {
-                        e.preventDefault()
-                        history.back()
-                      }
-                    }}
-                    className="inline-flex items-center px-1 py-1 text-sm font-medium text-accent-700 underline underline-offset-2"
-                  >
-                    ← {t('req.pinned.backToProject', { project: projectItem.code })}
-                  </a>
-                )}
+                {backLink}
                 <a
                   href={routeHref(slugFor(data, { view: 'requirement', id: requirement.id }))}
                   className="inline-flex items-center rounded border border-neutral-300 bg-white px-2.5 py-1 text-sm font-medium text-neutral-800 hover:bg-neutral-50"
