@@ -13,7 +13,7 @@ import type {
   RequirementVersion,
   ReviewItem,
 } from '../../core/models'
-import { isWithdrawn, referencedVersionIds } from '../packages/queries'
+import { isWithdrawn, referencedVersionIds, walkNodes } from '../packages/queries'
 
 export type ChangeType = 'updated' | 'added' | 'removed' | 'withdrawn'
 export const CHANGE_TYPES: readonly ChangeType[] = ['updated', 'added', 'removed', 'withdrawn']
@@ -353,4 +353,60 @@ export function planTakeIntoUse(data: LibraryData, packageIds: readonly string[]
   let withdrawnCount = 0
   for (const id of refs.keys()) if (isWithdrawn(reqs.get(id))) withdrawnCount++
   return { packageVersions, unpublished, requirementCount: refs.size, withdrawnCount }
+}
+
+/** One package of a baseline, for «Oversikt» and «Kravmatrise». */
+export interface PackageSummary {
+  source: SourcePackage
+  /** Requirements in the baseline that come from this package, in package order. */
+  requirementIds: string[]
+  /** `requirementIds` plus requirements referenced by the package but not (yet) in the baseline, e.g. added ones. */
+  memberIds: string[]
+  /** Open changes for these requirements: undecided items of a draft, or detected changes of a published baseline. */
+  changes: number
+  deviations: number
+  /** Latest published version number of the package when newer than the one in the baseline. */
+  newerVersion?: number
+}
+
+/**
+ * Per-package summary of a baseline. `changes` are the open changes to count: the
+ * draft's undecided items, or `detectChangesFor` of a published baseline. A change
+ * counts for a package when it concerns one of its requirements or comes from a
+ * version of that package.
+ */
+export function packageSummaries(
+  data: LibraryData,
+  baseline: ProjectBaseline,
+  changes: readonly { requirementId: string; sourcePackageVersionIds?: readonly string[] }[],
+): PackageSummary[] {
+  const pkgOf = new Map(data.packageVersions.map((v) => [v.id, v.packageId]))
+  const latest = new Map(latestPackageVersionsFor(data, baseline).map((v) => [v.packageId, v.versionNumber]))
+  return baseline.packageVersionIds.map((pvId) => {
+    const source = sourcePackage(data, pvId)
+    const pv = data.packageVersions.find((v) => v.id === pvId)
+    const order = new Map<string, number>()
+    if (pv)
+      walkNodes(pv.items, (n) => {
+        if (n.kind !== 'requirement') return
+        const rid = data.requirementVersions.find((v) => v.id === n.requirementVersionId)?.requirementId
+        if (rid && !order.has(rid)) order.set(rid, order.size)
+      })
+    const entries = baseline.entries.filter((e) => e.sourcePackageVersionIds.includes(pvId))
+    const ids = entries.map((e) => e.requirementId).sort((a, b) => (order.get(a) ?? 1e9) - (order.get(b) ?? 1e9))
+    // Also the package's own references: an added requirement is in the package but not yet in the entries.
+    const idSet = new Set([...ids, ...order.keys()])
+    const changeCount = changes.filter(
+      (c) => idSet.has(c.requirementId) || (c.sourcePackageVersionIds ?? []).some((id) => pkgOf.get(id) === source.packageId),
+    ).length
+    const newest = source.packageId ? latest.get(source.packageId) : undefined
+    return {
+      source,
+      requirementIds: ids,
+      memberIds: [...idSet],
+      changes: changeCount,
+      deviations: entries.filter((e) => e.deviation).length,
+      ...(newest !== undefined && source.versionNumber !== undefined && newest > source.versionNumber ? { newerVersion: newest } : {}),
+    }
+  })
 }
