@@ -422,6 +422,7 @@ test('review queue: H puts a draft on hold, the hold survives reload and can be 
 
   await page.getByRole('link', { name: 'Review' }).click()
   const lists = page.getByTestId('review-lists')
+  await expect(page.getByTestId('review-progress')).toContainText('Draft 1 of 2')
   await page.keyboard.press('h')
   await expect(page.getByTestId('review-progress')).toContainText('Draft 1 of 1')
   await expect(page.getByTestId('review-item')).toContainText('Second draft')
