@@ -4,6 +4,7 @@ History only. The current rules are in the other files; do not load this for imp
 
 | Version | Date | Change |
 | --- | --- | --- |
+| Unreleased | 2026-12-31 | Fix: the project page no longer writes its address back after you have navigated away (could bounce you back to the project right after a change). No file format change. |
 | Unreleased | 2026-12-30 | «Demomodus» in production: started from Settings → Bibliotek when no library is connected (disabled otherwise), own storage namespace `reqlib-demo`, banner on every screen, «Tilbakestill demodata» and «Avslutt demomodus». Larger demo library: 28 requirements including short quotations from Statsbygg PA 5601/5602 and Bergen kommune with sources, five packages and three projects in different states. No file format change. |
 | Unreleased | 2026-12-30 | Word (.docx) export of package documents with the same numbering, captions and references as the preview; figures embedded as PNG with alternative text (`src/import-export/docx.ts`, `docx` dependency loaded on demand). No file format change. |
 | Unreleased | 2026-12-30 | New package as a copy of another package version: «Start fra» in «Ny pakke» and «Kopier til ny pakke» on a package. Sections and exact requirement versions are copied into a draft version 1 with no link to the source (`createPackage` `fromVersionId`). Roadmap notes section templates as a possible later feature. No file format change. |
