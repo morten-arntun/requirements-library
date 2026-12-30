@@ -4,6 +4,7 @@ History only. The current rules are in the other files; do not load this for imp
 
 | Version | Date | Change |
 | --- | --- | --- |
+| Unreleased | 2026-12-30 | Word (.docx) export of package documents with the same numbering, captions and references as the preview; figures embedded as PNG with alternative text (`src/import-export/docx.ts`, `docx` dependency loaded on demand). No file format change. |
 | Unreleased | 2026-12-30 | New package as a copy of another package version: «Start fra» in «Ny pakke» and «Kopier til ny pakke» on a package. Sections and exact requirement versions are copied into a draft version 1 with no link to the source (`createPackage` `fromVersionId`). Roadmap notes section templates as a possible later feature. No file format change. |
 | Unreleased | 2026-12-30 | Path navigation (breadcrumbs) above the title on project and requirement pages: «Prosjekter › <prosjekt> › <pakke eller fane> › <krav>», each part clickable. Requirement links from a project carry the tab or package (`?tab=`, `?package=`). Replaces «Tilbake til <prosjekt>» and the «← Oversikt» button in the package view, which now has its own heading. Requirement links in «Grunnlag og historikk» carry the project again. No file format change. |
 | Unreleased | 2026-12-30 | Per-subject ZIP export with manifest and checksums, ZIP set import with manifest checks (`src/import-export/subjectSet.ts`), and complete-set validation of a manifest in `validate:files`. GitHub API sync stays deferred (write authentication undecided). No file format change. |
