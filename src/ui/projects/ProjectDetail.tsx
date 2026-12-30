@@ -25,7 +25,7 @@ import {
   type ProjectResult,
   type ResolvedEntry,
 } from '../../modules/projects'
-import { Badge, Button, ConfirmDialog, cx, EmptyState, PageHeader, Select, StatusBadge } from '../components'
+import { Badge, Breadcrumbs, Button, ConfirmDialog, cx, EmptyState, PageHeader, Select, StatusBadge } from '../components'
 import { useI18n } from '../i18n/I18nContext'
 import { authorText, usePackageCommand } from '../packages/helpers'
 import { IssueList } from '../packages/shared'
@@ -156,6 +156,13 @@ export function ProjectDetail({ id, initialTab, initialPackage }: { id: string; 
   const [tab, setTab] = useState<Tab>((TABS as readonly string[]).includes(initialTab ?? '') ? (initialTab as Tab) : 'overview')
   // Package code open in «Oversikt».
   const [openPackage, setOpenPackage] = useState<string | undefined>(initialPackage)
+  // Following a link to this project (e.g. the path on a requirement page) sets tab and package from the address.
+  const [fromAddress, setFromAddress] = useState({ initialTab, initialPackage })
+  if (fromAddress.initialTab !== initialTab || fromAddress.initialPackage !== initialPackage) {
+    setFromAddress({ initialTab, initialPackage })
+    setTab((TABS as readonly string[]).includes(initialTab ?? '') ? (initialTab as Tab) : 'overview')
+    setOpenPackage(initialPackage)
+  }
   // Keep tab and open package in the address without new history entries, so Back from a requirement returns here.
   useEffect(() => {
     const p = data && findProject(data, id)
@@ -328,7 +335,15 @@ export function ProjectDetail({ id, initialTab, initialPackage }: { id: string; 
 
   return (
     <>
-      <div className="mb-2">{back}</div>
+      <Breadcrumbs
+        label={t('ui.breadcrumb')}
+        items={[
+          { label: t('project.nav'), href: routeHref({ view: 'projects' }) },
+          ...(tab === 'overview' && openPackage
+            ? [{ label: project.code, href: routeHref({ view: 'projects', id: project.code }) }, { label: openPackage }]
+            : [{ label: project.code }]),
+        ]}
+      />
       <PageHeader
         title={
           <>
@@ -497,6 +512,7 @@ export function ProjectDetail({ id, initialTab, initialPackage }: { id: string; 
                           })}
                     </h2>
                     <EntriesTable
+                      project={project.code}
                       rows={rows}
                       packages={packages}
                       linkRequirements

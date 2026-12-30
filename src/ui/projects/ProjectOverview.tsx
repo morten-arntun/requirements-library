@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import type { LibraryData, PackageNode, ProjectBaseline } from '../../core/models'
 import { filterEntries, packageSummaries, resolveEntries, type PackageSummary, type ResolvedEntry } from '../../modules/projects'
-import { Badge, Button, cx, ObligationBadge, StatusBadge, TextField } from '../components'
+import { Badge, cx, ObligationBadge, StatusBadge, TextField } from '../components'
 import { useI18n } from '../i18n/I18nContext'
 import { DisplayToggles, RequirementContent } from '../requirements/Display'
 import { ChangeTypeBadge, DeviationBadge, NewerVersionBadge } from './shared'
@@ -49,7 +49,7 @@ export function ProjectOverview({
   const changeOf = useMemo(() => new Map(changes.map((c) => [c.requirementId, c.type])), [changes])
   const open = openPackage ? summaries.find((s) => s.source.code === openPackage) : undefined
 
-  if (open) return <PackageView project={project} data={data} summary={open} rows={rows} changeOf={changeOf} extra={extra} onBack={() => onOpenPackage(undefined)} />
+  if (open) return <PackageView project={project} data={data} summary={open} rows={rows} changeOf={changeOf} extra={extra} />
 
   const hits = query.trim() ? filterEntries(rows, query) : []
   const deviations = rows.filter((r) => r.deviation).length
@@ -143,7 +143,6 @@ function PackageView({
   rows,
   changeOf,
   extra,
-  onBack,
 }: {
   project?: string
   data: LibraryData
@@ -151,7 +150,6 @@ function PackageView({
   rows: ResolvedEntry[]
   changeOf: Map<string, string>
   extra?: (r: ResolvedEntry) => ReactNode
-  onBack: () => void
 }) {
   const { t } = useI18n()
   const pv = data.packageVersions.find((v) => v.id === summary.source.packageVersionId)
@@ -163,7 +161,17 @@ function PackageView({
     const r = rid ? byReq.get(rid) : undefined
     if (!r || shown.has(r.entry.requirementId)) return null
     shown.add(r.entry.requirementId)
-    return <EntryCard project={project} key={r.entry.requirementId} r={r} current={summary.source.packageVersionId} change={changeOf.get(r.entry.requirementId)} extra={extra} />
+    return (
+      <EntryCard
+        project={project}
+        packageCode={summary.source.code}
+        key={r.entry.requirementId}
+        r={r}
+        current={summary.source.packageVersionId}
+        change={changeOf.get(r.entry.requirementId)}
+        extra={extra}
+      />
+    )
   }
   const items = pv?.items ?? []
   const loose = items.filter((n) => n.kind === 'requirement')
@@ -194,21 +202,18 @@ function PackageView({
 
   return (
     <div className="flex flex-col gap-3" data-testid="project-package-view">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <Button onClick={onBack}>← {t('project.tab.overview')}</Button>
-          <h2 className="text-base font-semibold text-neutral-900">
-            <span className="font-mono text-sm text-accent-700">{summary.source.code}</span> {summary.source.name} –{' '}
-            {t('pkg.versionLabel', { n: summary.source.versionNumber ?? '?' })}
-          </h2>
+      <div className="border-b border-neutral-200 pb-2">
+        <p className="font-mono text-xs font-medium text-neutral-700">{summary.source.code}</p>
+        <h2 className="flex flex-wrap items-center gap-x-2 gap-y-1 text-lg font-semibold text-neutral-900">
+          <span className="break-words">
+            {summary.source.name} – {t('pkg.versionLabel', { n: summary.source.versionNumber ?? '?' })}
+          </span>
           {summary.newerVersion !== undefined && <NewerVersionBadge n={summary.newerVersion} />}
-        </div>
-        <span className="text-xs text-neutral-700">
-          {t('project.card.requirements', {
-            count: summary.requirementIds.length,
-          })}{' '}
-          · {t('project.card.changes', { count: summary.changes })} · {t('project.card.deviations', { count: summary.deviations })}
-        </span>
+        </h2>
+        <p className="mt-0.5 text-xs text-neutral-700">
+          {t('project.card.requirements', { count: summary.requirementIds.length })} · {t('project.card.changes', { count: summary.changes })} ·{' '}
+          {t('project.card.deviations', { count: summary.deviations })}
+        </p>
       </div>
       <DisplayToggles />
       {looseCards.some(Boolean) && (
@@ -222,7 +227,15 @@ function PackageView({
         <section className="overflow-hidden rounded border border-neutral-200 bg-white">
           <h3 className="border-b border-neutral-200 px-3 py-2 text-sm font-semibold text-neutral-900">{t('project.overview.notInPackage')}</h3>
           {rest.map((r) => (
-            <EntryCard project={project} key={r.entry.requirementId} r={r} current={summary.source.packageVersionId} change={changeOf.get(r.entry.requirementId)} extra={extra} />
+            <EntryCard
+              project={project}
+              packageCode={summary.source.code}
+              key={r.entry.requirementId}
+              r={r}
+              current={summary.source.packageVersionId}
+              change={changeOf.get(r.entry.requirementId)}
+              extra={extra}
+            />
           ))}
         </section>
       )}
@@ -230,13 +243,27 @@ function PackageView({
   )
 }
 
-function EntryCard({ r, current, change, extra, project }: { project?: string; r: ResolvedEntry; current: string; change?: string; extra?: (r: ResolvedEntry) => ReactNode }) {
+function EntryCard({
+  r,
+  current,
+  change,
+  extra,
+  project,
+  packageCode,
+}: {
+  project?: string
+  packageCode?: string
+  r: ResolvedEntry
+  current: string
+  change?: string
+  extra?: (r: ResolvedEntry) => ReactNode
+}) {
   const { t } = useI18n()
   const others = r.sources.filter((s) => s.packageVersionId !== current)
   return (
     <article className="border-t border-neutral-100 px-3 py-2.5 first:border-t-0" data-testid="project-entry">
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <a href={pinnedHref(r, project)} className="font-mono text-xs font-medium text-accent-700 underline underline-offset-2">
+        <a href={pinnedHref(r, project, packageCode ? { package: packageCode } : {})} className="font-mono text-xs font-medium text-accent-700 underline underline-offset-2">
           {r.code || '–'}
         </a>
         <span className="text-sm font-semibold break-words text-neutral-900">{r.title}</span>

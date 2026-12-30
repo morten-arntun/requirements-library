@@ -321,5 +321,4 @@ export const requirementsNbNO: { readonly [K in keyof typeof requirementsEn]: st
   'req.pinned.noticeProject': 'Du ser versjon {n}, som brukes i {project}. Gjeldende versjon er {current}.',
   'req.pinned.showCurrent': 'Vis versjon {n}',
   'req.pinned.compare': 'Sammenlign {from} → {to}',
-  'req.pinned.backToProject': 'Tilbake til {project}',
 }

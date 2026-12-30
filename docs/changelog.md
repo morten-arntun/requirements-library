@@ -4,6 +4,7 @@ History only. The current rules are in the other files; do not load this for imp
 
 | Version | Date | Change |
 | --- | --- | --- |
+| Unreleased | 2026-12-30 | Path navigation (breadcrumbs) above the title on project and requirement pages: «Prosjekter › <prosjekt> › <pakke eller fane> › <krav>», each part clickable. Requirement links from a project carry the tab or package (`?tab=`, `?package=`). Replaces «Tilbake til <prosjekt>» and the «← Oversikt» button in the package view, which now has its own heading. Requirement links in «Grunnlag og historikk» carry the project again. No file format change. |
 | Unreleased | 2026-12-30 | Per-subject ZIP export with manifest and checksums, ZIP set import with manifest checks (`src/import-export/subjectSet.ts`), and complete-set validation of a manifest in `validate:files`. GitHub API sync stays deferred (write authentication undecided). No file format change. |
 | Unreleased | 2026-12-30 | Recovery copy of unsaved draft edits (`src/ui/requirements/draftRecovery.ts`), offered back on reopening the same unchanged draft. Explicit “Save draft” stays the only write. No file format change. |
 | Unreleased | 2026-12-30 | Library search matches all words and also source references and table/figure text; verification method filter; «Mulige duplikater» list and «Lignende krav» panel (`src/modules/requirements/similarity.ts`). No file format change. |

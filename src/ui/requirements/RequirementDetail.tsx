@@ -26,9 +26,9 @@ import {
   displayVersion,
 } from '../../modules/requirements'
 import { slugFor } from '../slugs'
-import { Badge, Button, ConfirmDialog, ObligationBadge, PageHeader, Panel, Select, StatusBadge, TextField } from '../components'
+import { Breadcrumbs, type Crumb, Badge, Button, ConfirmDialog, ObligationBadge, PageHeader, Panel, Select, StatusBadge, TextField } from '../components'
 import { useI18n } from '../i18n/I18nContext'
-import { navigate, previousProjectHref, routeHref } from '../routing'
+import { navigate, routeHref } from '../routing'
 import { CategoryPicker } from './CategoryPicker'
 import { ComparePanel } from './Compare'
 import { authorLabel } from './format'
@@ -126,8 +126,14 @@ function DraftEditor({ requirement, draft, onDirtyChange }: { requirement: Requi
   const restore = () => {
     if (!recovery) return
     const s = recovery.state
-    setTitle(s.title); setText(s.text); setObligation(s.obligation); setMethod(s.method)
-    setBlocks(s.blocks); setRefs(s.refs); setSource(s.source); setSaved(false)
+    setTitle(s.title)
+    setText(s.text)
+    setObligation(s.obligation)
+    setMethod(s.method)
+    setBlocks(s.blocks)
+    setRefs(s.refs)
+    setSource(s.source)
+    setSaved(false)
     setRecovery(undefined)
   }
   const discardRecovery = () => {
@@ -155,7 +161,9 @@ function DraftEditor({ requirement, draft, onDirtyChange }: { requirement: Requi
       if (b.captionText?.trim()) b.captionText = b.captionText.trim()
       else delete b.captionText
     }
-    const r = await run((d, ctx) => editDraft(d, requirement.id, { title, text, obligation, verificationMethod: method, sourceReference: source, contentBlocks, blockReferences: refs }, ctx))
+    const r = await run((d, ctx) =>
+      editDraft(d, requirement.id, { title, text, obligation, verificationMethod: method, sourceReference: source, contentBlocks, blockReferences: refs }, ctx),
+    )
     if (r) {
       setBlocks(contentBlocks)
       clearRecovery(draft.id)
@@ -176,7 +184,9 @@ function DraftEditor({ requirement, draft, onDirtyChange }: { requirement: Requi
           <p className="font-semibold">{t('req.recovery.title')}</p>
           <p>{t('req.recovery.body', { date: formatDate(recovery.savedAt), time: recovery.savedAt.slice(11, 16) })}</p>
           <div className="flex flex-wrap gap-2">
-            <Button variant="primary" onClick={restore}>{t('req.recovery.restore')}</Button>
+            <Button variant="primary" onClick={restore}>
+              {t('req.recovery.restore')}
+            </Button>
             <Button onClick={discardRecovery}>{t('req.recovery.discard')}</Button>
           </div>
         </div>
@@ -246,7 +256,13 @@ function DraftEditor({ requirement, draft, onDirtyChange }: { requirement: Requi
           {t('req.action.saveDraft')}
         </Button>
         <span className="text-xs text-neutral-700" aria-live="polite">
-          {dirty ? (recoveryFailed ? t('req.draft.unsaved') : t('req.recovery.kept')) : saved ? t('req.draft.saved') : t('req.draft.lastChange', { date: formatDate(draft.lastChange) })}
+          {dirty
+            ? recoveryFailed
+              ? t('req.draft.unsaved')
+              : t('req.recovery.kept')
+            : saved
+              ? t('req.draft.saved')
+              : t('req.draft.lastChange', { date: formatDate(draft.lastChange) })}
         </span>
       </div>
     </form>
@@ -332,7 +348,22 @@ function History({ requirement, versions }: { requirement: Requirement; versions
   )
 }
 
-export function RequirementDetail({ data, requirement, pinned, project }: { data: LibraryData; requirement: Requirement; pinned?: number; project?: string }) {
+const TAB_KEYS = ['overview', 'changes', 'matrix', 'history'] as const
+
+export function RequirementDetail({
+  data,
+  requirement,
+  pinned,
+  project,
+  from,
+}: {
+  data: LibraryData
+  requirement: Requirement
+  pinned?: number
+  project?: string
+  /** Tab or package in the project the requirement was opened from. */
+  from?: { tab?: string; package?: string }
+}) {
   const { t } = useI18n()
   const { run, issues, clearIssues, busy, author } = useOps()
   const { gate, dialog: authorDialog } = useAuthorGate(Boolean(author))
@@ -350,6 +381,17 @@ export function RequirementDetail({ data, requirement, pinned, project }: { data
   const pinnedVersion = pinned && published && pinned !== published.versionNumber ? versions.find((v) => v.versionNumber === pinned && v.status === 'published') : undefined
   const projectItem = project ? data.projects?.find((p) => p.code === project || p.id === project) : undefined
   const projectLabel = projectItem?.code ?? project
+  // Path when opened from a project: Prosjekter › <prosjekt> › <pakke or fane> › <krav>.
+  const crumbs: Crumb[] | undefined = projectItem && [
+    { label: t('project.nav'), href: routeHref({ view: 'projects' }) },
+    { label: projectItem.code, href: routeHref({ view: 'projects', id: projectItem.code }) },
+    ...(from?.package
+      ? [{ label: from.package, href: routeHref({ view: 'projects', id: projectItem.code, package: from.package }) }]
+      : from?.tab && (TAB_KEYS as readonly string[]).includes(from.tab)
+        ? [{ label: t(`project.tab.${from.tab as (typeof TAB_KEYS)[number]}`), href: routeHref({ view: 'projects', id: projectItem.code, tab: from.tab }) }]
+        : []),
+    { label: requirement.code ?? t('req.list.noCode') },
+  ]
   const area = data.categories.find((c) => c.id === requirement.primarySubjectAreaId)
 
   const open = (name: DialogName) => {
@@ -362,6 +404,7 @@ export function RequirementDetail({ data, requirement, pinned, project }: { data
 
   return (
     <>
+      {crumbs && <Breadcrumbs items={crumbs} label={t('ui.breadcrumb')} />}
       <PageHeader
         title={
           <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -427,21 +470,6 @@ export function RequirementDetail({ data, requirement, pinned, project }: { data
                   : t('req.pinned.notice', { n: pinnedVersion.versionNumber, current: published.versionNumber })}
               </p>
               <div className="mb-3 flex flex-wrap gap-2">
-                {projectItem && (
-                  <a
-                    href={previousProjectHref(projectItem.code) ?? routeHref(slugFor(data, { view: 'projects', id: projectItem.id }))}
-                    onClick={(e) => {
-                      // Same as the browser's Back when coming from the project: keeps the history short.
-                      if (previousProjectHref(projectItem.code)) {
-                        e.preventDefault()
-                        history.back()
-                      }
-                    }}
-                    className="inline-flex items-center px-1 py-1 text-sm font-medium text-accent-700 underline underline-offset-2"
-                  >
-                    ← {t('req.pinned.backToProject', { project: projectItem.code })}
-                  </a>
-                )}
                 <a
                   href={routeHref(slugFor(data, { view: 'requirement', id: requirement.id }))}
                   className="inline-flex items-center rounded border border-neutral-300 bg-white px-2.5 py-1 text-sm font-medium text-neutral-800 hover:bg-neutral-50"
