@@ -109,7 +109,7 @@ test('create project, take into use, review a library revision, publish and expo
   await page.getByTestId('project-package-card').first().click()
   await expect(page.getByTestId('project-package-view')).toBeVisible()
   await expect(page.getByTestId('project-entry').first()).toBeVisible()
-  await page.getByRole('button', { name: '← Overview' }).click()
+  await page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'P-2027-014' }).click()
   await page.getByRole('tab', { name: 'Requirement matrix' }).click()
   await page.getByLabel('Show', { exact: true }).selectOption('deviation')
   await expect(page.getByTestId('project-matrix-count')).toContainText('1 of')
