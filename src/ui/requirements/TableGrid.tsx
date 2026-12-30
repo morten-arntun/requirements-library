@@ -3,6 +3,8 @@ import type { TableBlock } from '../../core/models'
 import { blankRow, editGrid, type Axis, type GridAction } from '../../modules/requirements/table'
 import { Button, ConfirmDialog, cx } from '../components'
 import { useI18n } from '../i18n/I18nContext'
+import { isMultiCell } from '../../modules/requirements/paste'
+import { PasteDialog, readClipboard, type PasteSource } from './PasteDialog'
 
 type Pending = { axis: Axis; index: number } | 'headings' | undefined
 
@@ -13,6 +15,9 @@ type Pending = { axis: Axis; index: number } | 'headings' | undefined
 export function TableGrid({ table, onChange }: { table: TableBlock; onChange: (next: TableBlock) => void }) {
   const { t } = useI18n()
   const [pending, setPending] = useState<Pending>()
+  const [selected, setSelected] = useState({ row: 0, column: 0 })
+  const [paste, setPaste] = useState<{ initial?: PasteSource } | undefined>()
+  const [undo, setUndo] = useState<{ before: TableBlock; after: TableBlock } | undefined>()
   const width = table.rows[0].length
   const rowCount = table.rows.length
 
@@ -57,6 +62,15 @@ export function TableGrid({ table, onChange }: { table: TableBlock; onChange: (n
           placeholder={heading ? t('grid.headingPlaceholder') : undefined}
           aria-label={heading ? t('grid.headingCell', { n: c + 1 }) : t('grid.cell', { row: r + 1, column: c + 1 })}
           onChange={(e) => setCell(r, c, e.target.value)}
+          onFocus={() => setSelected({ row: Math.max(r, 0), column: c })}
+          onPaste={heading ? undefined : (e) => {
+            const source = readClipboard(e)
+            // Single values paste into the field as usual; ranges open the preview.
+            if (!isMultiCell(source)) return
+            e.preventDefault()
+            setSelected({ row: r, column: c })
+            setPaste({ initial: source })
+          }}
         />
       </td>
     )
@@ -71,6 +85,14 @@ export function TableGrid({ table, onChange }: { table: TableBlock; onChange: (n
         <Button size="sm" onClick={() => change('column', width - 1, 'add')}>
           + {t('req.block.column')}
         </Button>
+        <Button size="sm" onClick={() => setPaste({})}>
+          {t('paste.button')}
+        </Button>
+        {undo && undo.after === table && (
+          <Button size="sm" onClick={() => { onChange(undo.before); setUndo(undefined) }}>
+            {t('paste.undo')}
+          </Button>
+        )}
         <label className="ml-1 inline-flex items-center gap-2 text-sm">
           <input
             type="checkbox"
@@ -148,6 +170,20 @@ export function TableGrid({ table, onChange }: { table: TableBlock; onChange: (n
           </tbody>
         </table>
       </div>
+
+      {paste && (
+        <PasteDialog
+          table={table}
+          at={selected}
+          initial={paste.initial}
+          onClose={() => setPaste(undefined)}
+          onApply={(next) => {
+            setUndo({ before: table, after: next })
+            setPaste(undefined)
+            onChange(next)
+          }}
+        />
+      )}
 
       <ConfirmDialog
         open={!!pending}

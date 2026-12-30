@@ -16,7 +16,7 @@ Prioritise simplicity, traceability, safe file handling and room for later exten
 - No installation or administrator rights on the user's PC.
 - No login for local use; an optional GitHub connection may later require authorisation.
 - Static hosting serves only HTML/CSS/JavaScript; no requirement data is sent to the host.
-- Production follows `main`. Follow the [pull request preview policy](pr-previews.md) for pre-merge testing on GitHub Pages. Publish only trusted builds and use only synthetic test data in previews.
+- Production follows `main`. Follow the [pull request preview policy](pr-previews.md) for pre-merge testing in local builds; GitHub Pages serves only `main`. Publish only trusted builds and use only synthetic test data in previews.
 - **Merge code only, never preview databases.** Preview data is disposable. Never transfer it to production or another PR. [Database separation](pr-previews.md#no-database-merges) applies even when a release changes the schema.
 - **IndexedDB is the working store** with automatic local saving. It is not a backup.
 - **JSON is the portable data, export and archive format.** Revision history and revision comments travel with each requirement, independent of Git.
