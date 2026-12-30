@@ -61,6 +61,19 @@ The comparison view shows old and new title and text side by side with the word 
 
 When every item is decided, «Publiser baseline» (revision comment required) makes the baseline immutable. Only one draft baseline per project. A draft baseline can be discarded.
 
+### Project page
+
+The baseline selector and its actions (publish, add package, discard, export) stay above four tabs:
+
+- **Oversikt**: key figures (packages, requirements, changes to decide, deviations, packages with a newer version), «Endringer i biblioteket» with «Start endringsgjennomgang», a search across all requirements of the baseline and one card per requirement package. A card opens the package with its own sections and each requirement as pinned in the baseline, with the «Vis» checkboxes, change and deviation badges and the deviation actions of a draft.
+- **Endringer**: the change review in the «Gjennomgang» layout, one item at a time («Endring x av y»), with filters for requirement package, change type and code/text, and «Til avgjørelse» / «Avgjort». ← → or B N move; after a decision the next open item is shown. Starting a review opens this tab.
+- **Kravmatrise**: requirements × requirement packages, filtered by package or by change, deviation, several packages or table/figure.
+- **Grunnlag og historikk**: all baselines, the metadata of the selected one, the entries table and the decisions.
+
+Requirement links in a project open the version the project uses. When the library has a newer version, the requirement page shows the pinned version with a notice, «Vis versjon n», «Sammenlign n → m» and «Tilbake til <prosjekt>». The project marks such requirements and packages with «Nyere versjon n finnes», the same tag as in «Kravpakker».
+
+Code: `src/ui/projects/ProjectOverview.tsx`, `ReviewPanel.tsx`, `ProjectMatrix.tsx`; per-package figures from `packageSummaries` in `src/modules/projects/queries.ts`.
+
 ### Deviations without library changes
 
 A deviation can also be registered on any entry during a review, without a library change (e.g. the project has agreed a different trend interval with the client). It is recorded the same way: decision `deviation`, comment, deviation text.

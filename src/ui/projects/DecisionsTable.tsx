@@ -45,7 +45,9 @@ export function DecisionsTable({ data, baseline }: { data: ReadData; baseline: P
                   <span className="block break-words text-neutral-900">{(to ?? from)?.title}</span>
                   {(from || to) && (
                     <span className="block text-xs text-neutral-700">
-                      {from && to ? t('project.item.fromTo', { from: from.versionNumber, to: to.versionNumber }) : t('project.entries.versionValue', { n: (to ?? from)!.versionNumber })}
+                      {from && to
+                        ? t('project.item.fromTo', { from: from.versionNumber, to: to.versionNumber })
+                        : t('project.entries.versionValue', { n: (to ?? from)!.versionNumber })}
                     </span>
                   )}
                 </td>

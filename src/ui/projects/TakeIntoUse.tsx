@@ -70,11 +70,7 @@ export function TakeIntoUse({
                         <span className="font-mono text-xs font-medium">{p.code}</span> {p.name}
                       </>
                     }
-                    hint={
-                      pv
-                        ? t('project.take.versionUsed', { n: pv.versionNumber, date: formatDate(pv.publishedAt ?? pv.lastChange) })
-                        : t('project.take.unpublished')
-                    }
+                    hint={pv ? t('project.take.versionUsed', { n: pv.versionNumber, date: formatDate(pv.publishedAt ?? pv.lastChange) }) : t('project.take.unpublished')}
                     disabled={!pv}
                     checked={chosen.includes(p.id)}
                     onChange={(on) => setChosen((c) => (on ? [...c, p.id] : c.filter((x) => x !== p.id)))}

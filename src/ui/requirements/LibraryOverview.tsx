@@ -5,14 +5,18 @@ import {
   childCategories,
   displayVersion,
   listStatus,
+  findDuplicates,
   subjectAreas,
   versionsOf,
+  verificationMethods,
   type ListStatus,
 } from '../../modules/requirements'
 import { Badge, Button, cx, EmptyState, ObligationBadge, PageHeader, Panel, Select, StatusBadge, TextField } from '../components'
 import { useI18n } from '../i18n/I18nContext'
 import { routeHref } from '../routing'
 import { slugFor } from '../slugs'
+import { useDisplay } from '../settings/display'
+import { DisplayToggles, RequirementContent } from './Display'
 import { NewRequirementDialog } from './NewRequirementDialog'
 import { AuthorNotice } from './parts'
 import { useAuthorGate } from './useAuthorGate'
@@ -22,6 +26,7 @@ type StatusFilter = '' | ListStatus | 'hasDraft'
 
 interface Row {
   id: string
+  version?: ReturnType<typeof displayVersion>
   code?: string
   title: string
   obligation: 'shall' | 'should'
@@ -29,6 +34,7 @@ interface Row {
   hasDraft: boolean
   areaId: string
   categoryIds: string[]
+  method?: string
   haystack: string
 }
 
@@ -38,9 +44,10 @@ function buildRows(data: LibraryData): Row[] {
       const shown = displayVersion(data, r.id)
       const texts = versionsOf(data, r.id)
         .slice(-2)
-        .map((v) => `${v.title}\n${v.text}`)
+        .map((v) => [v.title, v.text, v.sourceReference ?? '', ...(v.contentBlocks ?? []).flatMap((b) => (b.type === 'table' ? [b.title ?? '', ...(b.headings ?? []), ...b.rows.flat()] : [b.title ?? '', b.altText ?? '']))].join('\n'))
       return {
         id: r.id,
+        version: shown,
         code: r.code,
         title: shown?.title ?? '',
         obligation: shown?.obligation ?? 'shall',
@@ -48,6 +55,7 @@ function buildRows(data: LibraryData): Row[] {
         hasDraft: Boolean(activeDraft(data, r.id)),
         areaId: r.primarySubjectAreaId,
         categoryIds: r.categoryIds ?? [],
+        method: shown?.verificationMethod,
         haystack: [r.code ?? '', ...texts].join('\n').toLocaleLowerCase(),
       }
     })
@@ -61,6 +69,8 @@ function buildRows(data: LibraryData): Row[] {
 }
 
 export function LibraryOverview({ data }: { data: LibraryData }) {
+  const [display] = useDisplay()
+  const anyShown = display.text || display.tables || display.figures
   const { t, formatNumber } = useI18n()
   const { author } = useOps()
   const { gate, dialog } = useAuthorGate(Boolean(author))
@@ -69,6 +79,8 @@ export function LibraryOverview({ data }: { data: LibraryData }) {
   const [categoryId, setCategoryId] = useState('')
   const [status, setStatus] = useState<StatusFilter>('')
   const [obligation, setObligation] = useState('')
+  const [method, setMethod] = useState('')
+  const [showDuplicates, setShowDuplicates] = useState(false)
   const [newOpen, setNewOpen] = useState(false)
 
   const rows = useMemo(() => buildRows(data), [data])
@@ -81,16 +93,24 @@ export function LibraryOverview({ data }: { data: LibraryData }) {
     label: areaId ? c.name : `${categoriesById.get(c.parentId!)?.name ?? ''} / ${c.name}`,
   }))
 
-  const q = query.trim().toLocaleLowerCase()
+  // Every word must match (in any order); quotes are not needed.
+  const terms = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean)
+  const q = terms.join(' ')
   const filtered = rows.filter(
     (r) =>
-      (!q || r.haystack.includes(q)) &&
+      terms.every((w) => r.haystack.includes(w)) &&
+      (!method || (method === 'unspecified' ? !r.method : r.method === method)) &&
       (!areaId || r.areaId === areaId) &&
       (!categoryId || r.categoryIds.includes(categoryId)) &&
       (!status || (status === 'hasDraft' ? r.hasDraft : r.status === status)) &&
       (!obligation || r.obligation === obligation),
   )
-  const filtering = Boolean(q || areaId || categoryId || status || obligation)
+  const filtering = Boolean(q || areaId || categoryId || status || obligation || method)
+  const duplicates = useMemo(() => (showDuplicates ? findDuplicates(data) : []), [showDuplicates, data])
+  const label = (id: string) => {
+    const r = rows.find((x) => x.id === id)
+    return r ? `${r.code ?? t('status.draft')} – ${r.title}` : id
+  }
 
   const selectArea = (id: string) => {
     setAreaId(id)
@@ -165,7 +185,7 @@ export function LibraryOverview({ data }: { data: LibraryData }) {
         </Panel>
 
         <Panel title={t('ui.library.requirements')}>
-          <div role="search" className="mb-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-[2fr_1fr_1fr_1fr_1fr]">
+          <div role="search" className="mb-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-[2fr_1fr_1fr_1fr_1fr_1fr]">
             <TextField label={t('req.list.search')} type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('req.list.searchPlaceholder')} />
             <Select
               label={t('req.field.subjectArea')}
@@ -201,7 +221,36 @@ export function LibraryOverview({ data }: { data: LibraryData }) {
                 { value: 'should', label: t('obligation.should') },
               ]}
             />
+            <Select
+              label={t('req.field.verificationMethod')}
+              value={method}
+              onChange={(e) => setMethod(e.target.value)}
+              options={[
+                { value: '', label: t('req.list.allMethods') },
+                ...verificationMethods.map((m) => ({ value: m, label: t(`verification.${m}`) })),
+                { value: 'unspecified', label: t('verification.unspecified') },
+              ]}
+            />
           </div>
+          <details className="mb-3 rounded border border-neutral-200 bg-neutral-50 p-2 text-sm" onToggle={(e) => setShowDuplicates((e.currentTarget as HTMLDetailsElement).open)} data-testid="duplicates">
+            <summary className="cursor-pointer font-medium">{t('dup.title')}</summary>
+            <p className="mt-1 text-xs text-neutral-700">{t('dup.intro')}</p>
+            {showDuplicates && (duplicates.length === 0 ? (
+              <p className="mt-2">{t('dup.none')}</p>
+            ) : (
+              <ul className="mt-2 flex flex-col divide-y divide-neutral-200">
+                {duplicates.slice(0, 200).map((d) => (
+                  <li key={d.a + d.b} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-1.5" data-testid="duplicate-pair">
+                    <span className="w-12 shrink-0 font-semibold tabular-nums">{formatNumber(Math.round(d.score * 100))} %</span>
+                    <a className="min-w-0 break-words text-accent-700 underline underline-offset-2" href={routeHref(slugFor(data, { view: 'requirement', id: d.a }))}>{label(d.a)}</a>
+                    <span aria-hidden="true">↔</span>
+                    <a className="min-w-0 break-words text-accent-700 underline underline-offset-2" href={routeHref(slugFor(data, { view: 'requirement', id: d.b }))}>{label(d.b)}</a>
+                  </li>
+                ))}
+              </ul>
+            ))}
+            {duplicates.length > 200 && <p className="mt-1 text-xs">{t('dup.more', { n: formatNumber(duplicates.length - 200) })}</p>}
+          </details>
           <p className="mb-2 text-xs text-neutral-700" aria-live="polite">
             {t('req.list.count', { shown: formatNumber(filtered.length), total: formatNumber(rows.length) })}
           </p>
@@ -210,37 +259,46 @@ export function LibraryOverview({ data }: { data: LibraryData }) {
           ) : filtered.length === 0 ? (
             <EmptyState description={filtering ? t('req.list.noMatches') : t('ui.library.requirementsEmpty')} />
           ) : (
-            <ul className="divide-y divide-neutral-200 rounded border border-neutral-200" aria-label={t('ui.library.requirements')}>
-              {filtered.map((r) => (
-                <li key={r.id}>
-                  <a
-                    href={routeHref(slugFor(data, { view: 'requirement', id: r.id }))}
-                    className="grid gap-x-3 gap-y-1 px-3 py-2 hover:bg-neutral-50 sm:grid-cols-[8.5rem_1fr_auto]"
-                  >
-                    <span className="flex items-center">
-                      {r.code ? (
-                        <span className="font-mono text-sm text-neutral-900">{r.code}</span>
-                      ) : (
-                        <Badge tone="warning">{t('req.list.noCode')}</Badge>
-                      )}
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block text-sm font-medium break-words text-accent-800">{r.title}</span>
-                      {r.categoryIds.length > 0 && (
-                        <span className="block text-xs break-words text-neutral-700">
-                          {r.categoryIds.map((id) => categoriesById.get(id)?.name).filter(Boolean).join(' · ')}
-                        </span>
-                      )}
-                    </span>
-                    <span className="flex flex-wrap items-center gap-1.5">
-                      <ObligationBadge obligation={r.obligation} />
-                      <StatusBadge status={r.status} />
-                      {r.hasDraft && r.status !== 'draft' && <Badge tone="warning">{t('req.list.revisionDraft')}</Badge>}
-                    </span>
-                  </a>
-                </li>
-              ))}
-            </ul>
+            <>
+              <div className="mb-2">
+                <DisplayToggles />
+              </div>
+              <ul className="divide-y divide-neutral-200 rounded border border-neutral-200" aria-label={t('ui.library.requirements')}>
+                {filtered.map((r) => (
+                  <li key={r.id}>
+                    <a
+                      href={routeHref(slugFor(data, { view: 'requirement', id: r.id }))}
+                      className="grid gap-x-3 gap-y-1 px-3 py-2 hover:bg-neutral-50 sm:grid-cols-[8.5rem_1fr_auto]"
+                    >
+                      <span className="flex items-center">
+                        {r.code ? <span className="font-mono text-sm text-neutral-900">{r.code}</span> : <Badge tone="warning">{t('req.list.noCode')}</Badge>}
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block text-sm font-medium break-words text-accent-800">{r.title}</span>
+                        {r.categoryIds.length > 0 && (
+                          <span className="block text-xs break-words text-neutral-700">
+                            {r.categoryIds
+                              .map((id) => categoriesById.get(id)?.name)
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </span>
+                        )}
+                      </span>
+                      <span className="flex flex-wrap items-center gap-1.5">
+                        <ObligationBadge obligation={r.obligation} />
+                        <StatusBadge status={r.status} />
+                        {r.hasDraft && r.status !== 'draft' && <Badge tone="warning">{t('req.list.revisionDraft')}</Badge>}
+                      </span>
+                    </a>
+                    {anyShown && r.version && (
+                      <div className="px-3 pb-2.5 sm:pl-[9.25rem] [content-visibility:auto]">
+                        <RequirementContent version={r.version} />
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </>
           )}
         </Panel>
       </div>
