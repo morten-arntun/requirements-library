@@ -35,5 +35,8 @@ export const coreEn = {
   'demo.resetTitle': "Reset this preview?",
   'demo.resetBody': "Deletes all data stored by this preview in this browser: library, author and language. Production and other previews are not affected.",
   'demo.resetConfirm': "Delete preview data",
+  'demo.replaceTitle': "Replace the library with the demo library?",
+  'demo.replaceBody': "Deletes the library in this preview and loads the made-up demo library instead. Export a backup first if you want to keep test data. Production and other previews are not affected.",
+  'demo.replaceConfirm': "Replace with demo library",
   'demo.importWarning': "This file comes from the demo library (prefix DEMO) and contains made-up data. Do not use it as a working library.",
 } as const

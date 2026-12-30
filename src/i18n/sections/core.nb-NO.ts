@@ -36,5 +36,8 @@ export const coreNbNO: { readonly [K in keyof typeof coreEn]: string } = {
   'demo.resetTitle': "Tilbakestille denne forhåndsvisningen?",
   'demo.resetBody': "Sletter alle data denne forhåndsvisningen har lagret i denne nettleseren: bibliotek, forfatter og språk. Produksjon og andre forhåndsvisninger berøres ikke.",
   'demo.resetConfirm': "Slett data i forhåndsvisningen",
+  'demo.replaceTitle': "Erstatte biblioteket med demobiblioteket?",
+  'demo.replaceBody': "Sletter biblioteket i denne forhåndsvisningen og laster inn det fiktive demobiblioteket i stedet. Eksporter en sikkerhetskopi først hvis du vil beholde testdata. Produksjon og andre forhåndsvisninger berøres ikke.",
+  'demo.replaceConfirm': "Erstatt med demobibliotek",
   'demo.importWarning': "Filen kommer fra demobiblioteket (prefiks DEMO) og inneholder fiktive data. Ikke bruk den som arbeidsbibliotek.",
 }
