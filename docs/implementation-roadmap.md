@@ -41,3 +41,9 @@ Copy this checklist into each implementation PR. Merge only after review and the
 ## Open steps
 
 None. Add new steps here with an acceptance check.
+
+## Possible later features
+
+Not planned. Record the reason and the trigger; move to Open steps when needed.
+
+- **Hold in the JSON model.** The review queue keeps «På vent» in browser storage only, so holds do not follow a backup to another machine. If a hold needs a reason others can read, or must survive moving a library, add an optional `hold: { reason, since }` on the draft version (schema minor bump and migration). It ends when the draft is published or deleted.

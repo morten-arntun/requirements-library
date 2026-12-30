@@ -10,6 +10,7 @@ import { StorageStatusBar, UnexportedChangesWarning } from './StorageStatusBar'
 
 const NAV_LABEL: Record<ViewName, MessageKey> = {
   library: 'nav.library',
+  review: 'review.nav',
   requirement: 'nav.requirement',
   packages: 'nav.packages',
   projects: 'project.nav',

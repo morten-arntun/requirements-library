@@ -4,21 +4,26 @@ import { useSyncExternalStore } from 'react'
  * Hash routing (#/library, #/requirement/<id>, ...). GitHub Pages has no server
  * rewrites, so the History API is not used.
  */
-export type ViewName = 'library' | 'requirement' | 'packages' | 'projects' | 'import-export' | 'settings'
+export type ViewName = 'library' | 'review' | 'requirement' | 'packages' | 'projects' | 'import-export' | 'settings'
 
 export type Route =
   | { view: 'library' }
-  | { view: 'requirement'; id?: string }
+  | { view: 'review' }
+  /** `version` and `project`: opened from a project that uses that version (#/requirement/<id>?version=1&project=<code>). */
+  | { view: 'requirement'; id?: string; version?: number; project?: string }
   | { view: 'packages'; id?: string; document?: number }
-  | { view: 'projects'; id?: string }
+  /** `tab` and `package` keep the open tab and package, so Back returns to the same view. */
+  | { view: 'projects'; id?: string; tab?: string; package?: string }
   | { view: 'import-export' }
   | { view: 'settings' }
   | { view: 'not-found'; path: string }
 
-export const NAV_VIEWS: readonly ViewName[] = ['library', 'requirement', 'packages', 'projects', 'import-export', 'settings']
+export const NAV_VIEWS: readonly ViewName[] = ['library', 'review', 'requirement', 'packages', 'projects', 'import-export', 'settings']
 
 export function parseHash(hash: string): Route {
-  const path = hash.replace(/^#/, '').replace(/^\/+|\/+$/g, '')
+  const [rawPath, query = ''] = hash.replace(/^#/, '').split('?')
+  const path = rawPath.replace(/^\/+|\/+$/g, '')
+  const params = new URLSearchParams(query)
   const [head, ...rest] = path.split('/')
   switch (head) {
     case '':
@@ -26,19 +31,25 @@ export function parseHash(hash: string): Route {
       return { view: 'library' }
     case 'requirement': {
       const id = rest.length ? decodeURIComponent(rest.join('/')) : undefined
-      return id ? { view: 'requirement', id } : { view: 'requirement' }
+      if (!id) return { view: 'requirement' }
+      const v = params.get('version')
+      const project = params.get('project') ?? undefined
+      return { view: 'requirement', id, ...(v && /^[1-9][0-9]*$/.test(v) ? { version: Number(v) } : {}), ...(project ? { project } : {}) }
     }
     case 'package': {
       // Package detail: #/package/<id>; document view: #/package/<id>/document/<version number>
-      if (rest.length === 3 && rest[1] === 'document' && /^[1-9][0-9]*$/.test(rest[2]))
-        return { view: 'packages', id: decodeURIComponent(rest[0]), document: Number(rest[2]) }
+      if (rest.length === 3 && rest[1] === 'document' && /^[1-9][0-9]*$/.test(rest[2])) return { view: 'packages', id: decodeURIComponent(rest[0]), document: Number(rest[2]) }
       return rest.length === 1 && rest[0] ? { view: 'packages', id: decodeURIComponent(rest[0]) } : { view: 'not-found', path }
     }
     case 'project': {
       // Project detail: #/project/<id> (shown in the projects view)
       const id = rest.length ? decodeURIComponent(rest.join('/')) : undefined
-      return id ? { view: 'projects', id } : { view: 'not-found', path }
+      if (!id) return { view: 'not-found', path }
+      const tab = params.get('tab') ?? undefined
+      const pkg = params.get('package') ?? undefined
+      return { view: 'projects', id, ...(tab ? { tab } : {}), ...(pkg ? { package: pkg } : {}) }
     }
+    case 'review':
     case 'packages':
     case 'projects':
     case 'import-export':
@@ -50,10 +61,19 @@ export function parseHash(hash: string): Route {
 }
 
 export function routeHref(route: Exclude<Route, { view: 'not-found' }>): string {
-  if (route.view === 'requirement' && route.id) return `#/requirement/${encodeURIComponent(route.id)}`
-  if (route.view === 'packages' && route.id)
-    return `#/package/${encodeURIComponent(route.id)}${route.document ? `/document/${route.document}` : ''}`
-  if (route.view === 'projects' && route.id) return `#/project/${encodeURIComponent(route.id)}`
+  if (route.view === 'requirement' && route.id) {
+    const q = new URLSearchParams()
+    if (route.version) q.set('version', String(route.version))
+    if (route.project) q.set('project', route.project)
+    return `#/requirement/${encodeURIComponent(route.id)}${q.size ? `?${q}` : ''}`
+  }
+  if (route.view === 'packages' && route.id) return `#/package/${encodeURIComponent(route.id)}${route.document ? `/document/${route.document}` : ''}`
+  if (route.view === 'projects' && route.id) {
+    const q = new URLSearchParams()
+    if (route.tab) q.set('tab', route.tab)
+    if (route.package) q.set('package', route.package)
+    return `#/project/${encodeURIComponent(route.id)}${q.size ? `?${q}` : ''}`
+  }
   return `#/${route.view}`
 }
 
@@ -67,6 +87,18 @@ function subscribe(cb: () => void) {
 }
 
 const getHash = () => window.location.hash
+
+// The address before the latest navigation, so a «Tilbake til» link can return to the exact view (tab, open package).
+let previous = ''
+if (typeof window !== 'undefined')
+  window.addEventListener('hashchange', (e) => {
+    previous = e.oldURL.includes('#') ? e.oldURL.slice(e.oldURL.indexOf('#')) : ''
+  })
+
+/** The previous address if it was a page of this project (#/project/<code>...), else undefined. */
+export function previousProjectHref(project: string): string | undefined {
+  return previous.startsWith(`#/project/${encodeURIComponent(project)}`) ? previous : undefined
+}
 
 export function useHashRoute(): Route {
   const hash = useSyncExternalStore(subscribe, getHash, () => '')

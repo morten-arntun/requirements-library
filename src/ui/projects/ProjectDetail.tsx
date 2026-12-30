@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { LibraryData, ProjectBaseline } from '../../core/models'
 import { formatDate } from '../../core/time'
 import type { ValidationIssue } from '../../core/validation/schemaValidator'
@@ -23,8 +23,9 @@ import {
   startReview,
   CHANGE_TYPES,
   type ProjectResult,
+  type ResolvedEntry,
 } from '../../modules/projects'
-import { Badge, Button, ConfirmDialog, EmptyState, PageHeader, Select, StatusBadge } from '../components'
+import { Badge, Button, ConfirmDialog, cx, EmptyState, PageHeader, Select, StatusBadge } from '../components'
 import { useI18n } from '../i18n/I18nContext'
 import { authorText, usePackageCommand } from '../packages/helpers'
 import { IssueList } from '../packages/shared'
@@ -36,10 +37,15 @@ import { useLibrary } from '../storage/LibraryContext'
 import { DecisionsTable } from './DecisionsTable'
 import { AddPackageDialog, ExportProjectDialog, TextCommandDialog } from './dialogs'
 import { EntriesTable } from './EntriesTable'
+import { ProjectMatrix } from './ProjectMatrix'
+import { ProjectOverview } from './ProjectOverview'
 import { ReviewPanel } from './ReviewPanel'
 import { baselineLabel } from './labels'
 import { ChangeTypeBadge, ProjectAuthorNotice } from './shared'
 import { TakeIntoUse } from './TakeIntoUse'
+
+const TABS = ['overview', 'changes', 'matrix', 'history'] as const
+type Tab = (typeof TABS)[number]
 
 type Modal =
   | { kind: 'publish' }
@@ -89,7 +95,54 @@ function BaselineMeta({ data, baseline }: { data: LibraryData; baseline: Project
   )
 }
 
-export function ProjectDetail({ id }: { id: string }) {
+/** «Grunnlag og historikk»: all baselines, newest first. */
+function BaselineHistory({ baselines, selectedId, onShow }: { baselines: ProjectBaseline[]; selectedId: string; onShow: (id: string) => void }) {
+  const { t } = useI18n()
+  return (
+    <div className="overflow-x-auto rounded border border-neutral-200 bg-white">
+      <table className="w-full text-sm">
+        <caption className="sr-only">{t('project.history.caption')}</caption>
+        <thead className="bg-neutral-50 text-left text-xs text-neutral-700">
+          <tr>
+            {(['baseline', 'status', 'date', 'packages', 'requirements', 'comment'] as const).map((k) => (
+              <th key={k} scope="col" className="px-3 py-2 font-medium">
+                {t(`project.history.${k}`)}
+              </th>
+            ))}
+            <th scope="col" className="px-3 py-2">
+              <span className="sr-only">{t('project.history.show')}</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-neutral-100">
+          {[...baselines].reverse().map((b) => (
+            <tr key={b.id} className={b.id === selectedId ? 'bg-accent-50' : undefined}>
+              <td className="px-3 py-1.5 font-medium tabular-nums">{b.versionNumber}</td>
+              <td className="px-3 py-1.5">
+                <StatusBadge status={b.status} />
+              </td>
+              <td className="px-3 py-1.5 whitespace-nowrap">{formatDate(b.publishedAt ?? b.createdAt)}</td>
+              <td className="px-3 py-1.5 tabular-nums">{b.packageVersionIds.length}</td>
+              <td className="px-3 py-1.5 tabular-nums">{b.entries.length}</td>
+              <td className="min-w-48 px-3 py-1.5 break-words whitespace-pre-line">{b.revisionComment}</td>
+              <td className="px-3 py-1.5 text-right">
+                {b.id === selectedId ? (
+                  <span className="text-xs text-neutral-700">{t('project.history.shown')}</span>
+                ) : (
+                  <Button size="sm" onClick={() => onShow(b.id)}>
+                    {t('project.history.show')}
+                  </Button>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+export function ProjectDetail({ id, initialTab, initialPackage }: { id: string; initialTab?: string; initialPackage?: string }) {
   const { t } = useI18n()
   const { data, loading } = useLibrary()
   const [author] = useAuthor()
@@ -100,6 +153,16 @@ export function ProjectDetail({ id }: { id: string }) {
   const [itemId, setItemId] = useState<string | undefined>(undefined)
   const [modal, setModal] = useState<Modal | undefined>(undefined)
   const [notice, setNotice] = useState('')
+  const [tab, setTab] = useState<Tab>((TABS as readonly string[]).includes(initialTab ?? '') ? (initialTab as Tab) : 'overview')
+  // Package code open in «Oversikt».
+  const [openPackage, setOpenPackage] = useState<string | undefined>(initialPackage)
+  // Keep tab and open package in the address without new history entries, so Back from a requirement returns here.
+  useEffect(() => {
+    const p = data && findProject(data, id)
+    if (!p) return
+    const href = routeHref({ view: 'projects', id: p.code || p.id, ...(tab !== 'overview' ? { tab } : {}), ...(tab === 'overview' && openPackage ? { package: openPackage } : {}) })
+    if (window.location.hash !== href) history.replaceState(history.state, '', href)
+  }, [data, id, tab, openPackage])
 
   const back = (
     <a href={routeHref({ view: 'projects' })} className="text-sm font-medium text-accent-700 underline underline-offset-2">
@@ -139,6 +202,128 @@ export function ProjectDetail({ id }: { id: string }) {
   }
 
   const rows = selected ? resolveEntries(data, selected) : []
+  const openChanges = isDraft ? selected.items.filter((i) => !i.decision) : selected && selected.id === current?.id ? changes : []
+  const changesBox =
+    current && !draft ? (
+      <section aria-labelledby="project-changes-heading" className="rounded border border-neutral-200 bg-white">
+        <h2 id="project-changes-heading" className="border-b border-neutral-200 px-3 py-2 text-sm font-semibold text-neutral-800">
+          {t('project.changes.title')}
+        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-3 px-3 py-2.5">
+          {changes.length ? (
+            <ul className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-neutral-900" data-testid="project-change-counts">
+              {CHANGE_TYPES.map((type) => (
+                <li key={type} className="flex items-center gap-1.5">
+                  <ChangeTypeBadge type={type} />
+                  <span className="font-medium tabular-nums">{counts[type]}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-neutral-800">{t('project.changes.none', { n: current.versionNumber })}</p>
+          )}
+          <div className="flex flex-wrap gap-2">
+            {changes.length > 0 ? (
+              <Button
+                variant="primary"
+                onClick={gate(async () => {
+                  if (!author) return
+                  const r = startReview(data, project.id, author)
+                  if (!(await runShown(r)).length && r.ok) {
+                    setSelectedId(r.baselineId)
+                    setItemId(undefined)
+                    setTab('changes')
+                  }
+                })}
+              >
+                {t('project.action.startReview')}
+              </Button>
+            ) : (
+              <Button
+                onClick={gate(async () => {
+                  if (!author) return
+                  const r = startReview(data, project.id, author, undefined, {
+                    allowEmpty: true,
+                  })
+                  if (!(await runShown(r)).length && r.ok) {
+                    setSelectedId(r.baselineId)
+                    setTab('changes')
+                  }
+                })}
+              >
+                {t('project.action.startEmptyReview')}
+              </Button>
+            )}
+          </div>
+        </div>
+        {changes.length > 0 && <p className="border-t border-neutral-100 px-3 py-2 text-xs text-neutral-700">{t('project.changes.hint', { n: current.versionNumber + 1 })}</p>}
+      </section>
+    ) : undefined
+  const extra =
+    selected && isDraft
+      ? (r: ResolvedEntry) => {
+          const it = itemFor(selected, r.entry.requirementId)
+          const code = r.code
+          if (it && it.type !== 'deviationOnly')
+            return (
+              <button
+                type="button"
+                className="text-xs font-medium text-accent-700 underline underline-offset-2 hover:text-accent-800"
+                onClick={() => {
+                  setItemId(it.id)
+                  setTab('changes')
+                }}
+              >
+                {t('project.entries.showChange')}
+              </button>
+            )
+          if (it?.type === 'deviationOnly')
+            return (
+              <Button
+                size="sm"
+                onClick={() =>
+                  setModal({
+                    kind: 'removeDeviation',
+                    requirementId: r.entry.requirementId,
+                    code,
+                  })
+                }
+              >
+                {t(it.decision === 'accept' ? 'project.action.undoLift' : 'project.action.removeDeviation')}
+              </Button>
+            )
+          return (
+            <>
+              <Button
+                size="sm"
+                onClick={gate(() =>
+                  setModal({
+                    kind: 'addDeviation',
+                    requirementId: r.entry.requirementId,
+                    code,
+                  }),
+                )}
+              >
+                {t('project.action.addDeviation')}
+              </Button>
+              {r.deviation && (
+                <Button
+                  size="sm"
+                  onClick={gate(() =>
+                    setModal({
+                      kind: 'liftDeviation',
+                      requirementId: r.entry.requirementId,
+                      code,
+                    }),
+                  )}
+                >
+                  {t('project.action.liftDeviation')}
+                </Button>
+              )}
+            </>
+          )
+        }
+      : undefined
   const packages = selected ? selected.packageVersionIds.map((pv) => sourcePackage(data, pv)) : []
 
   return (
@@ -177,56 +362,6 @@ export function ProjectDetail({ id }: { id: string }) {
           />
         )}
 
-        {current && !draft && (
-          <section aria-labelledby="project-changes-heading" className="rounded border border-neutral-200 bg-white">
-            <h2 id="project-changes-heading" className="border-b border-neutral-200 px-3 py-2 text-sm font-semibold text-neutral-800">
-              {t('project.changes.title')}
-            </h2>
-            <div className="flex flex-wrap items-center justify-between gap-3 px-3 py-2.5">
-              {changes.length ? (
-                <ul className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-neutral-900" data-testid="project-change-counts">
-                  {CHANGE_TYPES.map((type) => (
-                    <li key={type} className="flex items-center gap-1.5">
-                      <ChangeTypeBadge type={type} />
-                      <span className="font-medium tabular-nums">{counts[type]}</span>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="text-sm text-neutral-800">{t('project.changes.none', { n: current.versionNumber })}</p>
-              )}
-              <div className="flex flex-wrap gap-2">
-                {changes.length > 0 ? (
-                  <Button
-                    variant="primary"
-                    onClick={gate(async () => {
-                      if (!author) return
-                      const r = startReview(data, project.id, author)
-                      if (!(await runShown(r)).length && r.ok) {
-                        setSelectedId(r.baselineId)
-                        setItemId(undefined)
-                      }
-                    })}
-                  >
-                    {t('project.action.startReview')}
-                  </Button>
-                ) : (
-                  <Button
-                    onClick={gate(async () => {
-                      if (!author) return
-                      const r = startReview(data, project.id, author, undefined, { allowEmpty: true })
-                      if (!(await runShown(r)).length && r.ok) setSelectedId(r.baselineId)
-                    })}
-                  >
-                    {t('project.action.startEmptyReview')}
-                  </Button>
-                )}
-              </div>
-            </div>
-            {changes.length > 0 && <p className="border-t border-neutral-100 px-3 py-2 text-xs text-neutral-700">{t('project.changes.hint', { n: current.versionNumber + 1 })}</p>}
-          </section>
-        )}
-
         {selected && (
           <section aria-labelledby="project-baseline-heading" className="rounded border border-neutral-200 bg-white">
             <h2 id="project-baseline-heading" className="sr-only">
@@ -255,7 +390,13 @@ export function ProjectDetail({ id }: { id: string }) {
                     <Button
                       variant="primary"
                       disabled={!progress || progress.decided < progress.total}
-                      title={progress && progress.decided < progress.total ? t('project.publish.blocked', { count: progress.total - progress.decided }) : undefined}
+                      title={
+                        progress && progress.decided < progress.total
+                          ? t('project.publish.blocked', {
+                              count: progress.total - progress.decided,
+                            })
+                          : undefined
+                      }
                       onClick={gate(() => setModal({ kind: 'publish' }))}
                     >
                       {t('project.action.publish')}
@@ -273,13 +414,20 @@ export function ProjectDetail({ id }: { id: string }) {
                 )}
               </div>
             </div>
-            <BaselineMeta data={data} baseline={selected} />
             <p className="border-t border-neutral-200 px-3 py-2 text-sm text-neutral-700">
-              {isDraft ? t('project.baseline.draftNotice', { n: previous?.versionNumber ?? 1 }) : t('project.baseline.publishedNotice')}
+              {isDraft
+                ? t('project.baseline.draftNotice', {
+                    n: previous?.versionNumber ?? 1,
+                  })
+                : t('project.baseline.publishedNotice')}
             </p>
             {!isDraft && draft && (
               <p className="flex flex-wrap items-center gap-2 border-t border-neutral-200 px-3 py-2 text-sm text-neutral-800">
-                {t('project.baseline.draftOpen', { n: draft.versionNumber, decided: progress?.decided ?? 0, total: progress?.total ?? 0 })}
+                {t('project.baseline.draftOpen', {
+                  n: draft.versionNumber,
+                  decided: progress?.decided ?? 0,
+                  total: progress?.total ?? 0,
+                })}
                 <Button size="sm" onClick={() => setSelectedId(draft.id)}>
                   {t('project.action.openDraft')}
                 </Button>
@@ -288,71 +436,90 @@ export function ProjectDetail({ id }: { id: string }) {
           </section>
         )}
 
-        {selected && isDraft && (
-          <ReviewPanel data={data} draft={selected} previous={previous} author={author} run={run} selectedId={itemId} onSelect={setItemId} />
-        )}
-
         {selected && (
-          <section aria-labelledby="project-entries-heading" className="flex flex-col gap-2">
-            <h2 id="project-entries-heading" className="text-sm font-semibold text-neutral-800">
-              {isDraft ? t('project.entries.titleDraft', { n: selected.versionNumber }) : t('project.entries.title', { n: selected.versionNumber })}
-            </h2>
-            <EntriesTable
-              rows={rows}
-              packages={packages}
-              linkRequirements
-              caption={t('project.entries.title', { n: selected.versionNumber })}
-              extra={
-                isDraft
-                  ? (r) => {
-                      const it = itemFor(selected, r.entry.requirementId)
-                      const code = r.code
-                      if (it && it.type !== 'deviationOnly')
-                        return (
-                          <button
-                            type="button"
-                            className="text-xs font-medium text-accent-700 underline underline-offset-2 hover:text-accent-800"
-                            onClick={() => {
-                              setItemId(it.id)
-                              document.getElementById('project-review-heading')?.scrollIntoView({ block: 'start' })
-                            }}
-                          >
-                            {t('project.entries.showChange')}
-                          </button>
-                        )
-                      if (it?.type === 'deviationOnly')
-                        return (
-                          <Button size="sm" onClick={() => setModal({ kind: 'removeDeviation', requirementId: r.entry.requirementId, code })}>
-                            {t(it.decision === 'accept' ? 'project.action.undoLift' : 'project.action.removeDeviation')}
-                          </Button>
-                        )
-                      return (
-                        <>
-                          <Button size="sm" onClick={gate(() => setModal({ kind: 'addDeviation', requirementId: r.entry.requirementId, code }))}>
-                            {t('project.action.addDeviation')}
-                          </Button>
-                          {r.deviation && (
-                            <Button size="sm" onClick={gate(() => setModal({ kind: 'liftDeviation', requirementId: r.entry.requirementId, code }))}>
-                              {t('project.action.liftDeviation')}
-                            </Button>
-                          )}
-                        </>
-                      )
-                    }
-                  : undefined
-              }
-            />
-          </section>
+          <>
+            <div role="tablist" aria-label={t('project.tabs')} className="flex flex-wrap gap-1 border-b border-neutral-200">
+              {TABS.map((k) => (
+                <button
+                  key={k}
+                  type="button"
+                  role="tab"
+                  id={`project-tab-${k}`}
+                  aria-selected={tab === k}
+                  aria-controls="project-tabpanel"
+                  onClick={() => setTab(k)}
+                  className={cx(
+                    '-mb-px flex items-center gap-1.5 border-b-2 px-3 py-2 text-sm font-medium',
+                    tab === k ? 'border-accent-700 text-accent-800' : 'border-transparent text-neutral-700 hover:text-neutral-900',
+                  )}
+                >
+                  {t(`project.tab.${k}`)}
+                  {k === 'changes' && openChanges.length > 0 && <Badge tone="warning">{openChanges.length}</Badge>}
+                </button>
+              ))}
+            </div>
+            <div role="tabpanel" id="project-tabpanel" aria-labelledby={`project-tab-${tab}`} className="flex flex-col gap-4">
+              {tab === 'overview' && (
+                <ProjectOverview
+                  openPackage={openPackage}
+                  onOpenPackage={setOpenPackage}
+                  project={project.code}
+                  key={selected.id}
+                  data={data}
+                  baseline={selected}
+                  changes={openChanges}
+                  changesBox={changesBox}
+                  onOpenChanges={() => setTab('changes')}
+                  extra={extra}
+                />
+              )}
+              {tab === 'changes' &&
+                (isDraft ? (
+                  <ReviewPanel data={data} draft={selected} previous={previous} author={author} run={run} selectedId={itemId} onSelect={setItemId} />
+                ) : (
+                  (changesBox ?? <p className="text-sm text-neutral-700">{t('project.baseline.publishedNotice')}</p>)
+                ))}
+              {tab === 'matrix' && <ProjectMatrix project={project.code} data={data} baseline={selected} changes={openChanges} />}
+              {tab === 'history' && (
+                <>
+                  <BaselineHistory baselines={baselines} selectedId={selected.id} onShow={(id) => setSelectedId(id)} />
+                  <section className="rounded border border-neutral-200 bg-white">
+                    <BaselineMeta data={data} baseline={selected} />
+                  </section>
+                  <section aria-labelledby="project-entries-heading" className="flex flex-col gap-2">
+                    <h2 id="project-entries-heading" className="text-sm font-semibold text-neutral-800">
+                      {isDraft
+                        ? t('project.entries.titleDraft', {
+                            n: selected.versionNumber,
+                          })
+                        : t('project.entries.title', {
+                            n: selected.versionNumber,
+                          })}
+                    </h2>
+                    <EntriesTable
+                      rows={rows}
+                      packages={packages}
+                      linkRequirements
+                      caption={t('project.entries.title', {
+                        n: selected.versionNumber,
+                      })}
+                      extra={extra}
+                    />
+                  </section>
+                  {!isDraft && selected.items.length > 0 && (
+                    <section aria-labelledby="project-decisions-heading" className="flex flex-col gap-2">
+                      <h2 id="project-decisions-heading" className="text-sm font-semibold text-neutral-800">
+                        {t('project.decisions.title')}
+                      </h2>
+                      <DecisionsTable data={data} baseline={selected} />
+                    </section>
+                  )}
+                </>
+              )}
+            </div>
+          </>
         )}
-
-        {selected && !isDraft && selected.items.length > 0 && (
-          <section aria-labelledby="project-decisions-heading" className="flex flex-col gap-2">
-            <h2 id="project-decisions-heading" className="text-sm font-semibold text-neutral-800">
-              {t('project.decisions.title')}
-            </h2>
-            <DecisionsTable data={data} baseline={selected} />
-          </section>
-        )}
+        {!selected && changesBox}
       </div>
 
       {authorDialog}
@@ -362,7 +529,12 @@ export function ProjectDetail({ id }: { id: string }) {
             open={modal?.kind === 'publish'}
             title={t('project.publish.title', { n: selected.versionNumber })}
             intro={t('project.publish.intro')}
-            fields={[{ label: t('project.field.revisionComment'), hint: t('project.publish.commentHint') }]}
+            fields={[
+              {
+                label: t('project.field.revisionComment'),
+                hint: t('project.publish.commentHint'),
+              },
+            ]}
             submitLabel={t('project.action.publish')}
             run={run}
             build={([c]) => publishBaseline(data, selected.id, c, author)}
@@ -375,11 +547,20 @@ export function ProjectDetail({ id }: { id: string }) {
           <TextCommandDialog
             key={modal?.kind === 'addDeviation' ? modal.requirementId : 'add'}
             open={modal?.kind === 'addDeviation'}
-            title={t('project.deviation.title', { code: modal?.kind === 'addDeviation' ? modal.code : '' })}
+            title={t('project.deviation.title', {
+              code: modal?.kind === 'addDeviation' ? modal.code : '',
+            })}
             intro={t('project.deviation.intro')}
             fields={[
-              { label: t('project.field.deviationText'), hint: t('project.field.deviationTextHint') },
-              { label: t('project.field.comment'), hint: t('project.field.commentHint'), rows: 2 },
+              {
+                label: t('project.field.deviationText'),
+                hint: t('project.field.deviationTextHint'),
+              },
+              {
+                label: t('project.field.comment'),
+                hint: t('project.field.commentHint'),
+                rows: 2,
+              },
             ]}
             submitLabel={t('project.action.addDeviation')}
             run={run}
@@ -389,9 +570,17 @@ export function ProjectDetail({ id }: { id: string }) {
           <TextCommandDialog
             key={modal?.kind === 'liftDeviation' ? modal.requirementId : 'lift'}
             open={modal?.kind === 'liftDeviation'}
-            title={t('project.lift.title', { code: modal?.kind === 'liftDeviation' ? modal.code : '' })}
+            title={t('project.lift.title', {
+              code: modal?.kind === 'liftDeviation' ? modal.code : '',
+            })}
             intro={t('project.lift.intro')}
-            fields={[{ label: t('project.field.comment'), hint: t('project.field.commentHint'), rows: 2 }]}
+            fields={[
+              {
+                label: t('project.field.comment'),
+                hint: t('project.field.commentHint'),
+                rows: 2,
+              },
+            ]}
             submitLabel={t('project.action.liftDeviation')}
             run={run}
             build={([comment]) => (modal?.kind === 'liftDeviation' ? liftDeviation(data, selected.id, modal.requirementId, comment, author) : undefined)}
@@ -411,7 +600,9 @@ export function ProjectDetail({ id }: { id: string }) {
           />
           <ConfirmDialog
             open={modal?.kind === 'removeDeviation'}
-            title={t('project.removeDeviation.title', { code: modal?.kind === 'removeDeviation' ? modal.code : '' })}
+            title={t('project.removeDeviation.title', {
+              code: modal?.kind === 'removeDeviation' ? modal.code : '',
+            })}
             confirmLabel={t('project.action.removeDeviation')}
             confirmVariant="danger"
             onCancel={close}
@@ -437,7 +628,10 @@ export function ProjectDetail({ id }: { id: string }) {
               }
             }}
           >
-            {t('project.discard.text', { n: selected.versionNumber, from: previous?.versionNumber ?? 1 })}
+            {t('project.discard.text', {
+              n: selected.versionNumber,
+              from: previous?.versionNumber ?? 1,
+            })}
           </ConfirmDialog>
         </>
       )}
@@ -458,4 +652,3 @@ export function ProjectDetail({ id }: { id: string }) {
     </>
   )
 }
-

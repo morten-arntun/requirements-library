@@ -172,18 +172,23 @@ describe('projects view', () => {
     // The package view links the project code.
     await goTo(`#/package/${id('018')}`)
     await user.selectOptions(await screen.findByLabelText('Package version'), id('01a'))
-    expect((await screen.findByRole('link', { name: /P-2027-014/ })).getAttribute('href')).toBe(`#/project/${project().code}`)
+    await user.click(await screen.findByRole('button', { name: 'Used in projects (1)' }))
+    expect((await within(dialog()).findByRole('link', { name: /P-2027-014/ })).getAttribute('href')).toBe(`#/project/${project().code}`)
 
+    await user.click(within(dialog()).getAllByRole('button', { name: /Close/ })[0])
     await goTo(`#/project/${project().id}`)
     const counts = await screen.findByTestId('project-change-counts')
-    expect(counts.textContent).toMatch(/Updated2/)
+    expect(counts.textContent).toMatch(/New version2/)
     await user.click(screen.getByRole('button', { name: 'Start change review' }))
     expect(await screen.findByTestId('project-review-progress')).toHaveProperty('textContent', '0 of 2 decided')
     expect((screen.getByRole('button', { name: 'Publish baseline' }) as HTMLButtonElement).disabled).toBe(true)
 
-    const items = () => within(screen.getByRole('list', { name: 'Review items' })).getAllByRole('button')
+    // Starting the review opens «Changes», one item at a time; the filter finds GEN.
+    expect(screen.getByRole('tab', { name: /Changes/ }).getAttribute('aria-selected')).toBe('true')
+    expect(screen.getByTestId('project-queue-position').textContent).toBe('Change 1 of 2')
+    await user.type(screen.getByLabelText('Code or text contains'), 'revised')
+    expect(screen.getByTestId('project-queue-position').textContent).toBe('Change 1 of 1')
     // GEN: word diff of old vs new, both revision comments; accept.
-    await user.click(items().find((b) => b.textContent?.includes('Documentation language (revised)'))!)
     expect(screen.getAllByText('Clarified after review').length).toBeGreaterThan(0)
     expect([...document.querySelectorAll('ins')].some((e) => /revised/i.test(e.textContent ?? ''))).toBe(true)
     await user.click(screen.getByRole('button', { name: 'Accept' }))
@@ -192,8 +197,9 @@ describe('projects view', () => {
     await user.type(screen.getByLabelText('Comment'), 'Take the new wording')
     await user.click(screen.getByRole('button', { name: 'Save decision' }))
     await waitFor(() => expect(screen.getByTestId('project-review-progress').textContent).toBe('1 of 2 decided'))
+    await user.clear(screen.getByLabelText('Code or text contains'))
 
-    // The other updated item (auto-selected as next open): deviation without text is refused, then reject.
+    // The other updated item (the only open one): deviation without text is refused, then reject.
     await user.click(screen.getByRole('button', { name: 'Deviation' }))
     await user.type(screen.getByLabelText('Comment'), 'Keep the old one')
     await user.click(screen.getByRole('button', { name: 'Save decision' }))
@@ -202,7 +208,12 @@ describe('projects view', () => {
     await user.click(screen.getByRole('button', { name: 'Save decision' }))
     await waitFor(() => expect(screen.getByTestId('project-review-progress').textContent).toBe('2 of 2 decided'))
 
+    expect(screen.getByText(/All changes are decided/)).toBeTruthy()
+    // The overview shows one card per package.
+    await user.click(screen.getByRole('tab', { name: 'Overview' }))
+    expect(screen.getAllByTestId('project-package-card').length).toBeGreaterThan(0)
     // «Legg til avvik» on an unchanged entry.
+    await user.click(screen.getByRole('tab', { name: 'Baselines and history' }))
     const entries = screen.getByRole('table', { name: 'Requirements in baseline 2' })
     const otsRow = within(entries)
       .getAllByRole('row')
@@ -212,7 +223,9 @@ describe('projects view', () => {
     await user.type(within(dialog()).getByLabelText('Deviation text'), 'Client accepts English manuals')
     await user.type(within(dialog()).getByLabelText('Comment'), 'Meeting 2026-12-20')
     await user.click(within(dialog()).getByRole('button', { name: 'Add deviation' }))
+    await user.click(screen.getByRole('tab', { name: /Changes/ }))
     await waitFor(() => expect(screen.getByTestId('project-review-progress').textContent).toBe('3 of 3 decided'))
+    await user.click(screen.getByRole('tab', { name: 'Baselines and history' }))
 
     // Publish.
     await user.click(screen.getByRole('button', { name: 'Publish baseline' }))
