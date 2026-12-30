@@ -25,8 +25,8 @@ Milestone M3 (technical tables) stays incomplete until step 7 is done. M1, M2, M
 
 This work is independent of the feature sequence and does not change the JSON format. The [preview policy](pr-previews.md) describes the intended workflow, not a deployed feature.
 
-- [ ] Add per-PR storage and the localised preview banner before publishing any preview.
-- [ ] Automate trusted builds, publication, PR comments, updates and cleanup without replacing production or other previews.
+- [x] Add per-PR storage and the localised preview banner before publishing any preview.
+- [x] Automate trusted builds, publication, PR comments, updates and cleanup without replacing production or other previews.
 - [ ] Pass the [preview acceptance checks](acceptance.md#pull-request-previews) and record the tested PRs and commits before enabling routine use.
 
 ## Checks for every delivery

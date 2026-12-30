@@ -1,3 +1,4 @@
+import { storageNamespace } from '../../core/environment'
 import Dexie, { type EntityTable, type Transaction } from 'dexie'
 import type {
   Category,
@@ -12,7 +13,7 @@ import type {
 } from '../../core/models'
 import { migratePackageVersion } from '../../import-export/migrate'
 
-export const DEFAULT_DB_NAME = 'reqlib'
+export const DEFAULT_DB_NAME = storageNamespace()
 
 /** Single row in the meta table holding the storage status. */
 export interface MetaRow {

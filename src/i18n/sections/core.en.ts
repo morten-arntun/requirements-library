@@ -27,4 +27,5 @@ export const coreEn = {
   'validation.domain.codeChanged': 'Requirement code {code} cannot be changed',
   'validation.domain.lifecycleChanged': 'Withdraw/reactivate history cannot be changed',
   'validation.domain.sequenceDecreased': 'The sequence number of a subject area cannot decrease',
+  'preview.banner': "Preview of PR #{number} ({commit}). Use test data only.",
 } as const

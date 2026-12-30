@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import type { Language } from '../../core/models'
+import { ENVIRONMENT, type Environment } from '../../core/environment'
 import { availableLanguages, type MessageKey } from '../../i18n'
 import type { StorageStatus } from '../../storage/repository'
 import { cx, PAGE_TITLE_ID, Select } from '../components'
@@ -48,6 +49,7 @@ export function AppShell({ route, status, children }: { route: Route; status: St
         {t('action.skipToContent')}
       </a>
 
+      <PreviewBanner />
       <header className="border-b border-neutral-300 bg-white print:hidden">
         <div className="mx-auto flex max-w-screen-2xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5 sm:gap-x-6">
           <a href={routeHref({ view: 'library' })} className="flex items-center gap-2 rounded text-neutral-900">
@@ -100,6 +102,17 @@ export function AppShell({ route, status, children }: { route: Route; status: St
           {children}
         </main>
       </div>
+    </div>
+  )
+}
+
+/** Shown on every screen of a PR preview build, never in production (docs/ui.md "Preview banner"). */
+export function PreviewBanner({ environment = ENVIRONMENT }: { environment?: Environment }) {
+  const { t } = useI18n()
+  if (environment.kind !== 'preview') return null
+  return (
+    <div role="note" data-testid="preview-banner" className="border-b-2 border-amber-600 bg-amber-100 px-4 py-1.5 text-center text-sm font-semibold text-amber-950">
+      {t('preview.banner', { number: environment.preview.pr, commit: environment.preview.commit })}
     </div>
   )
 }

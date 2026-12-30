@@ -1,12 +1,10 @@
 # Pull request previews
 
-**Status: planned, not deployed.** This is the delivery policy for the application, not a new JSON format or an instruction to publish requirement data. Until the [acceptance checks](acceptance.md#pull-request-previews) pass, use the [local development server](../README.md#development) to test a feature branch.
+**Status: implemented, in trial.** Workflows: `.github/workflows/preview-build.yml` (unprivileged build) and `.github/workflows/pages.yml` (approval, publication, cleanup). App side: `src/core/environment.ts` and the banner in `AppShell.tsx`. Routine use starts when the [acceptance checks](acceptance.md#pull-request-previews) pass on real PRs. This is the delivery policy for the application, not a new JSON format or an instruction to publish requirement data.
 
 ## How to review a change
 
-Once previews are enabled:
-
-1. Wait for CI to pass. Find the preview link in the PR comment and check that its commit matches the latest PR head.
+1. Wait for CI and **Preview build** to pass. In the repository's Actions tab, open the **Deploy to GitHub Pages** run for the PR and approve the `pr-preview` deployment. That approval is the trust decision for this exact commit; a new commit needs a new approval. Find the preview link in the PR comment and check that its commit matches the latest PR head.
 2. Open the link in a dedicated test browser profile that has never opened production. Check the banner for the PR number and short commit ID. If either is wrong or the banner is missing, stop.
 3. Create a test library or import a synthetic backup from [tests/fixtures/valid](../tests/fixtures/valid). Never import a working library, real project files or personal author details.
 4. Exercise the change, reload, then export and reopen a test backup. Record the tested commit and results on the PR. Retest after new commits.
@@ -23,6 +21,14 @@ Keep one application repository. Branch from `main`, open a PR and merge the rev
 | Preview for PR 7 (example only) | `/requirements-library/pr-preview/pr-7/` | `reqlib-preview-7` | `reqlib-preview-7.` |
 
 Use the numeric PR number, not the branch name or commit, for the path and storage namespace. Keep production keys `reqlib.author` and `reqlib.language` unchanged. Scope all preview settings, working data, migrations and reset operations to that PR. Never copy production data into previews. If preview metadata is missing, invalid or inconsistent with the path, stop before opening storage. Never fall back to production.
+
+## How it is built
+
+- `preview-build.yml` runs on `pull_request` with a read-only token and no secrets, for same-repository PRs only. It type-checks, runs the unit tests and builds with `VITE_PREVIEW_PR` and `VITE_PREVIEW_COMMIT`, then uploads the static files with `preview.json`.
+- `pages.yml` runs in the trusted context of `main`. After approval it checks that the PR is open, targets `main`, comes from this repository and that its head is the built commit. A run for an older commit is skipped. It never executes files from the artifact.
+- Approved previews are stored on the `gh-pages` branch (storage only; Pages is served from the workflow). Every publication builds production from `main`, adds the stored previews under `pr-preview/` and deploys the whole site, so neither side can erase the other. Closed PRs are removed on every run.
+- A new commit marks the PR comment stale at once. A failed build is reported and nothing is published.
+- The app reads the PR number and commit at build time. If they are malformed or the page is not served from its own `/pr-preview/pr-<n>/`, it stops before opening storage.
 
 ## No database merges
 

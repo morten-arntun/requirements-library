@@ -1,0 +1,46 @@
+name: Preview build
+
+# Unprivileged: builds PR code with a read-only token and no secrets.
+# Publishing happens in pages.yml after a maintainer approves the exact run.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: preview-build-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    # Same-repository PRs only; forks are never previewed.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - name: Build for /pr-preview/pr-<n>/
+        run: npm run build
+        env:
+          VITE_PREVIEW_PR: ${{ github.event.pull_request.number }}
+          VITE_PREVIEW_COMMIT: ${{ github.event.pull_request.head.sha }}
+      - name: Record preview metadata
+        run: |
+          printf '{"pr":%s,"commit":"%s"}\n' "${{ github.event.pull_request.number }}" "${{ github.event.pull_request.head.sha }}" > dist/preview.json
+      - uses: actions/upload-artifact@v5
+        with:
+          name: preview
+          path: dist
+          retention-days: 7
