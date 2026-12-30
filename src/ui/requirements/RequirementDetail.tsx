@@ -42,7 +42,7 @@ function Meta({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
-function VersionView({ version }: { version: RequirementVersion }) {
+export function VersionView({ version }: { version: RequirementVersion }) {
   const { t } = useI18n()
   return (
     <div className="flex flex-col gap-3">

@@ -77,6 +77,14 @@ The import preview distinguishes five states. A registered current format is `co
 - Use an informational notice for routine upgrades. Require explicit acknowledgement of any review warning before enabling “Import and upgrade”. Block unsafe or unsupported imports with an actionable error; acknowledgement cannot override a failure. Keep cancellation available before commit.
 - After success, show the resulting format and offer “Export complete backup”. In Settings, show the application version, current and supported file formats and full schema change history from the same offline catalogue. Localise all entries, controls and messages in every supported language, including English and Norwegian Bokmål.
 
+### Review drafts
+
+«Gjennomgang» / “Review” (`#/review`) lists every active draft of a requirement that is not withdrawn, ordered by subject area, then creation (import) order. Filters: subject area, “Never published” or “New revisions”, and a case-insensitive search in source reference, title and text. One draft is shown at a time with the same read-only view as a published version.
+
+- **Publish** (P) opens the normal publication dialog; a comment is still required. The first item suggests the standard first-publication comment; after that, the last comment used is suggested again.
+- **Edit** (E) opens the requirement. **Skip** (N or →) moves the draft to the end of the queue for this session. **Previous** (B or ←). **Delete draft** only for requirements that were never published, after confirmation.
+- Shortcuts are ignored while typing in a field or when a dialog is open. Nothing about the queue is stored; it is derived from the library each time.
+
 ### Localisation
 
 - **English (`en`) is the source language pack** and defines every key. **Norwegian Bokmål (`nb-NO`)** is the first additional pack.
