@@ -238,7 +238,14 @@ export interface AddableRequirement {
  * and not already referenced (in any version). Optional case-insensitive search on
  * code, title and text. Sorted by code.
  */
-export function addableRequirements(data: LibraryData, pv: PackageVersion | undefined, query = ''): AddableRequirement[] {
+export interface AddableFilter {
+  /** Primary subject area. */
+  areaId?: string
+  /** Category (or subject area) the requirement is classified with, primary or additional. */
+  categoryId?: string
+}
+
+export function addableRequirements(data: LibraryData, pv: PackageVersion | undefined, query = '', filter: AddableFilter = {}): AddableRequirement[] {
   const used = new Set<string>()
   if (pv)
     for (const id of referencedVersionIds(pv)) {
@@ -249,6 +256,8 @@ export function addableRequirements(data: LibraryData, pv: PackageVersion | unde
   const out: AddableRequirement[] = []
   for (const requirement of data.requirements) {
     if (used.has(requirement.id) || isWithdrawn(requirement)) continue
+    if (filter.areaId && requirement.primarySubjectAreaId !== filter.areaId) continue
+    if (filter.categoryId && requirement.primarySubjectAreaId !== filter.categoryId && !requirement.categoryIds?.includes(filter.categoryId)) continue
     const version = currentPublishedVersion(data, requirement.id)
     if (!version) continue
     if (q && ![requirement.code ?? '', version.title, version.text].some((s) => s.toLocaleLowerCase().includes(q))) continue
