@@ -73,14 +73,7 @@ export function CreateProjectDialog({ open, onClose }: { open: boolean; onClose:
           onChange={(e) => setCode(e.target.value.toUpperCase())}
           error={fieldError('/code')}
         />
-        <TextField
-          label={t('project.field.name')}
-          hint={t('project.field.nameHint')}
-          value={name}
-          required
-          onChange={(e) => setName(e.target.value)}
-          error={fieldError('/name')}
-        />
+        <TextField label={t('project.field.name')} hint={t('project.field.nameHint')} value={name} required onChange={(e) => setName(e.target.value)} error={fieldError('/name')} />
         <TextArea label={t('project.field.description')} value={description} onChange={(e) => setDescription(e.target.value)} />
         {otherIssues.length > 0 && (
           <ul role="alert" className="text-sm text-red-700">

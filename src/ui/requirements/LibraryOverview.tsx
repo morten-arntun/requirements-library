@@ -15,6 +15,8 @@ import { Badge, Button, cx, EmptyState, ObligationBadge, PageHeader, Panel, Sele
 import { useI18n } from '../i18n/I18nContext'
 import { routeHref } from '../routing'
 import { slugFor } from '../slugs'
+import { useDisplay } from '../settings/display'
+import { DisplayToggles, RequirementContent } from './Display'
 import { NewRequirementDialog } from './NewRequirementDialog'
 import { AuthorNotice } from './parts'
 import { useAuthorGate } from './useAuthorGate'
@@ -24,6 +26,7 @@ type StatusFilter = '' | ListStatus | 'hasDraft'
 
 interface Row {
   id: string
+  version?: ReturnType<typeof displayVersion>
   code?: string
   title: string
   obligation: 'shall' | 'should'
@@ -44,6 +47,7 @@ function buildRows(data: LibraryData): Row[] {
         .map((v) => [v.title, v.text, v.sourceReference ?? '', ...(v.contentBlocks ?? []).flatMap((b) => (b.type === 'table' ? [b.title ?? '', ...(b.headings ?? []), ...b.rows.flat()] : [b.title ?? '', b.altText ?? '']))].join('\n'))
       return {
         id: r.id,
+        version: shown,
         code: r.code,
         title: shown?.title ?? '',
         obligation: shown?.obligation ?? 'shall',
@@ -65,6 +69,8 @@ function buildRows(data: LibraryData): Row[] {
 }
 
 export function LibraryOverview({ data }: { data: LibraryData }) {
+  const [display] = useDisplay()
+  const anyShown = display.text || display.tables || display.figures
   const { t, formatNumber } = useI18n()
   const { author } = useOps()
   const { gate, dialog } = useAuthorGate(Boolean(author))
@@ -253,37 +259,46 @@ export function LibraryOverview({ data }: { data: LibraryData }) {
           ) : filtered.length === 0 ? (
             <EmptyState description={filtering ? t('req.list.noMatches') : t('ui.library.requirementsEmpty')} />
           ) : (
-            <ul className="divide-y divide-neutral-200 rounded border border-neutral-200" aria-label={t('ui.library.requirements')}>
-              {filtered.map((r) => (
-                <li key={r.id}>
-                  <a
-                    href={routeHref(slugFor(data, { view: 'requirement', id: r.id }))}
-                    className="grid gap-x-3 gap-y-1 px-3 py-2 hover:bg-neutral-50 sm:grid-cols-[8.5rem_1fr_auto]"
-                  >
-                    <span className="flex items-center">
-                      {r.code ? (
-                        <span className="font-mono text-sm text-neutral-900">{r.code}</span>
-                      ) : (
-                        <Badge tone="warning">{t('req.list.noCode')}</Badge>
-                      )}
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block text-sm font-medium break-words text-accent-800">{r.title}</span>
-                      {r.categoryIds.length > 0 && (
-                        <span className="block text-xs break-words text-neutral-700">
-                          {r.categoryIds.map((id) => categoriesById.get(id)?.name).filter(Boolean).join(' · ')}
-                        </span>
-                      )}
-                    </span>
-                    <span className="flex flex-wrap items-center gap-1.5">
-                      <ObligationBadge obligation={r.obligation} />
-                      <StatusBadge status={r.status} />
-                      {r.hasDraft && r.status !== 'draft' && <Badge tone="warning">{t('req.list.revisionDraft')}</Badge>}
-                    </span>
-                  </a>
-                </li>
-              ))}
-            </ul>
+            <>
+              <div className="mb-2">
+                <DisplayToggles />
+              </div>
+              <ul className="divide-y divide-neutral-200 rounded border border-neutral-200" aria-label={t('ui.library.requirements')}>
+                {filtered.map((r) => (
+                  <li key={r.id}>
+                    <a
+                      href={routeHref(slugFor(data, { view: 'requirement', id: r.id }))}
+                      className="grid gap-x-3 gap-y-1 px-3 py-2 hover:bg-neutral-50 sm:grid-cols-[8.5rem_1fr_auto]"
+                    >
+                      <span className="flex items-center">
+                        {r.code ? <span className="font-mono text-sm text-neutral-900">{r.code}</span> : <Badge tone="warning">{t('req.list.noCode')}</Badge>}
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block text-sm font-medium break-words text-accent-800">{r.title}</span>
+                        {r.categoryIds.length > 0 && (
+                          <span className="block text-xs break-words text-neutral-700">
+                            {r.categoryIds
+                              .map((id) => categoriesById.get(id)?.name)
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </span>
+                        )}
+                      </span>
+                      <span className="flex flex-wrap items-center gap-1.5">
+                        <ObligationBadge obligation={r.obligation} />
+                        <StatusBadge status={r.status} />
+                        {r.hasDraft && r.status !== 'draft' && <Badge tone="warning">{t('req.list.revisionDraft')}</Badge>}
+                      </span>
+                    </a>
+                    {anyShown && r.version && (
+                      <div className="px-3 pb-2.5 sm:pl-[9.25rem] [content-visibility:auto]">
+                        <RequirementContent version={r.version} />
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </>
           )}
         </Panel>
       </div>
