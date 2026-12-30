@@ -4,6 +4,10 @@ import { Button } from '../components'
 import { useI18n } from '../i18n/I18nContext'
 import { StorageStatusDetails } from './StorageStatusDetails'
 import { useExport } from './useExport'
+import { useLibrary } from '../storage/LibraryContext'
+import { downloadBlob } from './download'
+import { exportFileName } from '../../import-export/exportJson'
+import { nowUtc } from '../../core/time'
 
 function Checkbox({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
   const id = useId()
@@ -107,6 +111,42 @@ export function SharingExportSection() {
         <Button onClick={run} disabled={!canExport}>
           {t('io.export.sharingButton')}
         </Button>
+      </div>
+      <Message msg={msg} />
+    </section>
+  )
+}
+
+/** Per-subject set as ZIP for a Git data repository. */
+export function SubjectSetExportSection() {
+  const { t } = useI18n()
+  const { data } = useLibrary()
+  const [msg, setMsg] = useState<Msg>()
+  const [busy, setBusy] = useState(false)
+  const run = async () => {
+    if (!data) return
+    setBusy(true)
+    setMsg(undefined)
+    try {
+      const [{ exportSubjectSet }, { zipSync, strToU8 }] = await Promise.all([import('../../import-export/subjectSet'), import('fflate')])
+      const files = await exportSubjectSet(data)
+      // Fixed timestamps keep the ZIP byte-identical for identical data.
+      const zip = zipSync(Object.fromEntries(files.map((f) => [f.path, [strToU8(f.text), { mtime: new Date('2026-01-01T00:00:00Z') }]])))
+      const name = exportFileName(data, 'backup', nowUtc()).replace(/backup/, 'subjects').replace(/\.json$/, '.zip')
+      downloadBlob(name, new Blob([zip as BlobPart], { type: 'application/zip' }))
+      setMsg({ tone: 'ok', text: t('io.export.setDone', { file: name, n: files.length }) })
+    } catch (e) {
+      setMsg({ tone: 'error', text: e instanceof FigureExportError ? t('svg.export.blocked', { items: e.items.join(', ') }) : t('io.export.failed', { message: e instanceof Error ? e.message : String(e) }) })
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <section aria-labelledby="io-set-title" className="flex flex-col gap-3">
+      <h3 id="io-set-title" className="text-sm font-semibold text-neutral-900">{t('io.export.setTitle')}</h3>
+      <p className="text-sm text-neutral-700">{t('io.export.setHelp')}</p>
+      <div>
+        <Button onClick={() => void run()} disabled={!data || busy} data-testid="io-export-set">{t('io.export.setButton')}</Button>
       </div>
       <Message msg={msg} />
     </section>

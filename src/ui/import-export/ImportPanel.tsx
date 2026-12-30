@@ -33,11 +33,12 @@ export function ImportPanel() {
   const [quarantine, setQuarantine] = useState(false)
   const [acknowledged, setAcknowledged] = useState(false)
   const plan = async (file: File, restoreQuarantine = quarantine) => {
-    const [{ planImportFile }, { ajvValidator }] = await Promise.all([
+    const [{ planImportFile, planImportZip }, { ajvValidator }] = await Promise.all([
       import('../../import-export/importJson'),
       import('../../core/validation/ajvValidator'),
     ])
-    return planImportFile(file, { validator: ajvValidator, existing: data, config, restoreQuarantine })
+    const opts = { validator: ajvValidator, existing: data, config, restoreQuarantine }
+    return /\.zip$/i.test(file.name) || file.type === 'application/zip' ? planImportZip(file, opts) : planImportFile(file, opts)
   }
 
   const onFile = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -109,11 +110,12 @@ export function ImportPanel() {
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-neutral-700">{t('io.import.help', { maxMB: formatNumber(config.maxImportFileSizeMB) })}</p>
+      <p className="text-xs text-neutral-700">{t('io.import.zipHint')}</p>
       <div className="flex flex-wrap items-center gap-2">
         <input
           id={inputId}
           type="file"
-          accept=".json,application/json"
+          accept=".json,application/json,.zip,application/zip"
           className="peer sr-only"
           onChange={onFile}
           disabled={busy}
