@@ -38,3 +38,14 @@ test('«Show» hides text and tables in a package, leaves a marker to show them 
   await page.getByTestId('display-toggles').first().getByRole('button', { name: 'Show all' }).click()
   await expect(tree.locator('table')).toHaveCount(tables)
 })
+
+test('the library list has «Show» too and shows text and tables under each requirement', async ({ page }) => {
+  await page.goto('./#/')
+  const list = page.getByRole('list', { name: 'Requirements' })
+  await expect(list.locator('table').first()).toBeVisible()
+  const toggles = page.getByTestId('display-toggles').first()
+  await toggles.getByRole('button', { name: 'Hide all' }).click()
+  await expect(list.locator('table')).toHaveCount(0)
+  await toggles.getByRole('button', { name: 'Show all' }).click()
+  await expect(list.locator('table').first()).toBeVisible()
+})
