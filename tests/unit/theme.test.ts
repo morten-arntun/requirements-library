@@ -1,5 +1,6 @@
+// @vitest-environment jsdom
 import { describe, expect, it, beforeEach } from 'vitest'
-import { getThemePreference, resolveTheme, setThemePreference, THEME_KEY } from './theme'
+import { getThemePreference, resolveTheme, setThemePreference, THEME_KEY } from '../../src/ui/settings/theme'
 
 describe('theme preference', () => {
   beforeEach(() => localStorage.clear())
