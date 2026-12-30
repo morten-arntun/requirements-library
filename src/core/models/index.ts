@@ -1,3 +1,4 @@
+import pkg from '../../../package.json' with { type: 'json' }
 export type * from './generated'
 import type {
   Category,
@@ -60,7 +61,8 @@ export interface ProjectDocument extends Omit<LibraryData, 'relations'> {
 
 /** Current file format version. Older versions are migrated explicitly on import (src/import-export/migrate.ts). */
 export const SCHEMA_VERSION = '1.4' as const
-export const GENERATOR = { name: 'requirements-library', version: '0.1.0' } as const
+// Single source: package.json. Bump it with `npm version <x.y.z> --no-git-tag-version`.
+export const GENERATOR = { name: 'requirements-library', version: pkg.version } as const
 
 /** Collections of LibraryData (everything except the library root object), in a fixed order. */
 export const LIBRARY_COLLECTIONS = [
