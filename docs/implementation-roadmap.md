@@ -47,3 +47,4 @@ None. Add new steps here with an acceptance check.
 Not planned. Record the reason and the trigger; move to Open steps when needed.
 
 - **Hold in the JSON model.** The review queue keeps «På vent» in browser storage only, so holds do not follow a backup to another machine. If a hold needs a reason others can read, or must survive moving a library, add an optional `hold: { reason, since }` on the draft version (schema minor bump and migration). It ends when the draft is published or deleted.
+- **Section templates («Pakkemaler»).** Ready-made section skeletons (headings only, up to three levels) to start a package from. Store them in the library JSON as an optional list (name and section tree), edited in Settings and unversioned; sections are copied when a package is created. Until then, copy an existing package («Kopier til ny pakke»). Build when copying packages is not enough.
