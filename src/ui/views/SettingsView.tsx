@@ -56,15 +56,15 @@ export function SettingsView() {
           </div>
           <div role="tabpanel" id={`settings-panel-${tab}`} aria-labelledby={`settings-tab-${tab}`} className="min-w-0">
             {tab === 'author' ? (
-              <div className="max-w-3xl">
+              <div className="max-w-5xl">
                 <AuthorSettings />
               </div>
             ) : tab === 'formats' ? (
-              <div className="max-w-3xl">
+              <div className="max-w-5xl">
                 <FormatSettings />
               </div>
             ) : !data ? (
-              <div className="flex max-w-3xl flex-col gap-4">
+              <div className="flex max-w-5xl flex-col gap-4">
                 <EmptyState
                   title={t('ui.settings.emptyTitle')}
                   description={t('settings.noLibrary')}
@@ -77,7 +77,7 @@ export function SettingsView() {
                 {tab === 'library' && <DemoModePanel />}
               </div>
             ) : tab === 'library' ? (
-              <div className="max-w-3xl">
+              <div className="max-w-5xl">
                 <div className="flex flex-col gap-4">
                   <LibrarySettings key={data.library.lastChange} data={data} />
                   <PreviewReset />

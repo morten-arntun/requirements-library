@@ -46,7 +46,7 @@ export function UnexportedChangesWarning({ exportHref, environment = ENVIRONMENT
   if (environment.kind === 'demo') return null
   return (
     <div role="alert" className="border-b border-amber-300 bg-amber-50 text-amber-950">
-      <div className="mx-auto flex max-w-screen-2xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2 text-sm">
+      <div className="mx-auto flex max-w-[120rem] flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2 text-sm">
         <p className="min-w-0 flex-1 basis-64">{t('ui.storage.unexportedWarning')}</p>
         <a
           href={exportHref}
