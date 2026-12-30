@@ -23,7 +23,7 @@ export function FirstRun() {
   const loadDemo = async () => {
     setDemoBusy(true)
     try {
-      const { buildDemoLibrary, DEMO_AUTHOR } = await import('../../dev/demoLibrary')
+      const { buildDemoLibrary, DEMO_AUTHOR } = await import('../../demo/demoLibrary')
       await replaceAll(buildDemoLibrary())
       if (!author) setAuthor(DEMO_AUTHOR)
     } finally {
