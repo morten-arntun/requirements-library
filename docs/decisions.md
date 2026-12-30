@@ -15,7 +15,7 @@
 | Localisation | Typed language packs (`en`, `nb-NO`) with a small in-house lookup function or `i18next`; no runtime string fetching from the network |
 | Tests | Vitest + Playwright |
 | Hosting | GitHub Pages (static HTTPS) |
-| Pre-merge testing | [One application repository, feature branches and trusted PR previews](pr-previews.md). Separate storage names prevent accidental overlap, not same-origin access. |
+| Pre-merge testing | [One application repository, feature branches and local PR builds](pr-previews.md). Production on GitHub Pages is never used for previews. Each local build has its own port and storage name. |
 | Offline | Optional service worker, after testing against browser and IT policy |
 | GitHub | Optional adapter using Octokit.js / GitHub REST API, after the MVP core |
 
