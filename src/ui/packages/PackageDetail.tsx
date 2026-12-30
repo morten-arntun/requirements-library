@@ -26,6 +26,7 @@ import { useAuthor } from '../settings/author'
 import { useLibrary } from '../storage/LibraryContext'
 import { CompareVersions } from './CompareVersions'
 import { PublishDialog, RequirementPicker, TitleDialog } from './dialogs'
+import { DisplayToggles } from '../requirements/Display'
 import { PackageTree, type TreeActions } from './PackageTree'
 import { authorText, plural, useCommandWithIssues, usePackageCommand } from './helpers'
 import { AuthorNotice, IssueList } from './shared'
@@ -245,6 +246,7 @@ export function PackageDetail({ id }: { id: string }) {
                 </p>
               )}
 
+              <DisplayToggles />
               <div aria-label={t('pkg.tree.label')} role="group" className="flex flex-col gap-2">
                 <PackageTree data={data} pv={pv} editable={editable} actions={actions} />
               </div>

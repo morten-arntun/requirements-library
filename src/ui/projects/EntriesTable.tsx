@@ -1,4 +1,4 @@
-import { Blocks } from '../requirements/Blocks'
+import { DisplayToggles, RequirementContent } from '../requirements/Display'
 import { useMemo, useState, type ReactNode } from 'react'
 import { filterEntries, type ResolvedEntry, type SourcePackage } from '../../modules/projects'
 import { Button, ObligationBadge, Select, StatusBadge, TextField } from '../components'
@@ -76,6 +76,7 @@ export function EntriesTable({ rows, packages, linkRequirements, extra, caption 
           ]}
         />
       </div>
+      <DisplayToggles />
       <p className="text-xs text-neutral-700" aria-live="polite">
         {query ? t('project.entries.countFiltered', { shown: filtered.length, total: rows.length }) : t('project.entries.count', { count: rows.length })}
       </p>
@@ -124,7 +125,7 @@ export function EntriesTable({ rows, packages, linkRequirements, extra, caption 
                       </span>
                       <span className="block break-words text-neutral-900">{r.title}</span>
                       {r.verificationMethod && <span className="block text-xs text-neutral-700">{t('req.field.verificationMethod')}: {t(`verification.${r.verificationMethod}`)}</span>}
-                      {r.version && <Blocks version={r.version} />}
+                      {r.version && <span className="mt-1 block"><RequirementContent version={r.version} /></span>}
                       {r.deviation && (
                         <span className="mt-0.5 block border-l-2 border-amber-400 pl-2 text-xs break-words whitespace-pre-line text-neutral-800">
                           {r.deviation.text}

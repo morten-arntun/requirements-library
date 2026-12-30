@@ -4,6 +4,7 @@ History only. The current rules are in the other files; do not load this for imp
 
 | Version | Date | Change |
 | --- | --- | --- |
+| Unreleased | 2026-12-30 | Shared requirement content (`RequirementContent`) and «Vis» checkboxes for text, tables and figures with «Vis alt»/«Skjul alt», in the package editor, «Gjennomgang» and projects. One browser setting; hidden blocks leave a marker. The package editor now also shows the requirement text. No file format change. |
 | Unreleased | 2026-12-30 | «Gjennomgang» review queue (`#/review`, `src/modules/requirements/review.ts`): one draft at a time with publish, edit, hold, previous/next and delete; «På vent» list kept in this browser, filters by subject area, kind and source/text, keyboard shortcuts, last comment suggested again. No file format change. |
 | Unreleased | 2026-12-30 | Demo library for previews and the dev server (`src/dev/demoLibrary.ts`), «Last inn demobibliotek» and «Tilbakestill forhåndsvisning» scoped to the preview namespace, and an import warning in production for `DEMO` files. No file format change. |
 | Unreleased | 2026-12-30 | PR previews moved from GitHub Pages to local builds (`npm run pr:try`, `pr:rm`, `pr:rm-all`). Pages serves only `main` again. No file format change. |
