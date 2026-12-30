@@ -7,6 +7,18 @@ import { VersionView } from '../requirements/RequirementDetail'
 import { useOps } from '../requirements/useOps'
 import { routeHref } from '../routing'
 import { useLibrary } from '../storage/LibraryContext'
+import { storageKey } from '../../core/environment'
+
+/** Draft IDs put on hold. Local to this browser; a new draft of the same requirement is not on hold. */
+const HELD_KEY = storageKey('review.held')
+function loadHeld(): Set<string> {
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem(HELD_KEY) ?? '[]')
+    return new Set(Array.isArray(v) ? v.filter((s): s is string => typeof s === 'string') : [])
+  } catch {
+    return new Set()
+  }
+}
 
 /**
  * «Gjennomgang»: step through drafts one at a time. Publishing still needs a comment
@@ -19,22 +31,36 @@ export function ReviewView() {
   const [areaId, setAreaId] = useState('')
   const [kind, setKind] = useState<ReviewKind>('all')
   const [query, setQuery] = useState('')
-  const [skipped, setSkipped] = useState<Set<string>>(new Set())
+  const [held, setHeldState] = useState<Set<string>>(loadHeld)
+  const [showHeld, setShowHeld] = useState(false)
   const [index, setIndex] = useState(0)
   const [dialog, setDialog] = useState<'publish' | 'delete'>()
   const [lastComment, setLastComment] = useState<string>()
   const [done, setDone] = useState(0)
 
   const all = useMemo(() => (data ? reviewQueue(data, { areaId: areaId || undefined, kind, query }) : []), [data, areaId, kind, query])
-  const queue = useMemo(() => [...all.filter(i => !skipped.has(i.requirement.id)), ...all.filter(i => skipped.has(i.requirement.id))], [all, skipped])
+  const heldCount = all.filter(i => held.has(i.draft.id)).length
+  const queue = useMemo(() => all.filter(i => held.has(i.draft.id) === showHeld), [all, held, showHeld])
   const pos = Math.min(index, Math.max(queue.length - 1, 0))
   const item = queue[pos]
 
-  const skip = () => {
-    if (!item) return
-    setSkipped(s => new Set(s).add(item.requirement.id))
-    // Skipped items move to the end; the next item takes this position.
+  const setHeld = (next: Set<string>) => {
+    // Drop IDs whose draft no longer exists (published or deleted).
+    const live = new Set(data ? reviewQueue(data).map(i => i.draft.id) : [])
+    const kept = new Set([...next].filter(id => live.has(id)))
+    localStorage.setItem(HELD_KEY, JSON.stringify([...kept]))
+    setHeldState(kept)
   }
+  const toggleHold = () => {
+    if (!item) return
+    const next = new Set(held)
+    if (next.has(item.draft.id)) next.delete(item.draft.id)
+    else next.add(item.draft.id)
+    setHeld(next)
+    // The next item takes this position.
+  }
+  const next = () => setIndex(Math.min(pos + 1, queue.length - 1))
+  const previous = () => setIndex(Math.max(pos - 1, 0))
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement
@@ -42,15 +68,16 @@ export function ReviewView() {
       if (!item) return
       const k = e.key.toLowerCase()
       if (k === 'p') { e.preventDefault(); setDialog('publish') }
-      else if (k === 'n' || e.key === 'ArrowRight') { e.preventDefault(); skip() }
-      else if (k === 'b' || e.key === 'ArrowLeft') { e.preventDefault(); setIndex(Math.max(pos - 1, 0)) }
+      else if (k === 'n' || e.key === 'ArrowRight') { e.preventDefault(); next() }
+      else if (k === 'b' || e.key === 'ArrowLeft') { e.preventDefault(); previous() }
+      else if (k === 'h') { e.preventDefault(); toggleHold() }
       else if (k === 'e') { e.preventDefault(); window.location.hash = routeHref({ view: 'requirement', id: item.requirement.id }) }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   })
 
-  const resetFilters = () => { setSkipped(new Set()); setIndex(0) }
+  const resetFilters = () => setIndex(0)
 
   if (loading) return <p className="text-sm text-neutral-700">{t('ui.loading')}</p>
   if (!data) return <EmptyState title={t('review.title')} description={t('settings.noLibrary')} />
@@ -67,14 +94,20 @@ export function ReviewView() {
         <TextField label={t('review.filter.query')} hint={t('review.filter.queryHint')} value={query} onChange={e => { setQuery(e.target.value); resetFilters() }} />
       </div>
 
+      <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label={t('review.list')} data-testid="review-lists">
+        <Button aria-pressed={!showHeld} variant={showHeld ? undefined : 'primary'} onClick={() => { setShowHeld(false); setIndex(0) }}>{t('review.list.open', { n: all.length - heldCount })}</Button>
+        <Button aria-pressed={showHeld} variant={showHeld ? 'primary' : undefined} onClick={() => { setShowHeld(true); setIndex(0) }}>{t('review.list.held', { n: heldCount })}</Button>
+      </div>
+
       {!item ? (
-        <EmptyState title={t('review.empty')} description={done ? t('review.doneCount', { n: done }) : t('review.emptyHint')} />
+        showHeld ? <EmptyState title={t('review.heldEmpty')} description={t('review.heldEmptyHint')} />
+        : <EmptyState title={t('review.empty')} description={done ? t('review.doneCount', { n: done }) : heldCount ? t('review.heldRemaining', { n: heldCount }) : t('review.emptyHint')} />
       ) : (
         <Panel title={
           <span className="flex flex-wrap items-center gap-2" data-testid="review-progress">
             {t('review.progress', { n: pos + 1, total: queue.length })}
             <span className="text-xs font-normal text-neutral-700">{item.isNew ? t('review.kind.newOne') : t('review.kind.revisionOne', { code: item.requirement.code ?? '' })}</span>
-            {skipped.has(item.requirement.id) && <span className="text-xs font-normal text-amber-800">{t('review.skipped')}</span>}
+            {held.has(item.draft.id) && <span className="text-xs font-normal text-amber-800">{t('review.onHold')}</span>}
           </span>
         }>
           <div className="flex flex-col gap-4" data-testid="review-item">
@@ -85,8 +118,9 @@ export function ReviewView() {
               <a className="inline-flex h-9 items-center rounded border border-neutral-300 bg-white px-3.5 text-sm font-medium hover:bg-neutral-50" href={routeHref({ view: 'requirement', id: item.requirement.id })}>
                 {t('review.edit')} <kbd className="ml-1 text-xs opacity-75">E</kbd>
               </a>
-              <Button onClick={skip} disabled={busy || queue.length < 2}>{t('review.skip')} <kbd className="ml-1 text-xs opacity-75">N</kbd></Button>
-              <Button onClick={() => setIndex(Math.max(pos - 1, 0))} disabled={busy || pos === 0}>{t('review.previous')} <kbd className="ml-1 text-xs opacity-75">B</kbd></Button>
+              <Button onClick={toggleHold} disabled={busy}>{showHeld ? t('review.release') : t('review.hold')} <kbd className="ml-1 text-xs opacity-75">H</kbd></Button>
+              <Button onClick={previous} disabled={busy || pos === 0}>{t('review.previous')} <kbd className="ml-1 text-xs opacity-75">←</kbd></Button>
+              <Button onClick={next} disabled={busy || pos >= queue.length - 1}>{t('review.next')} <kbd className="ml-1 text-xs opacity-75">→</kbd></Button>
               {item.isNew && <Button variant="danger" onClick={() => setDialog('delete')} disabled={busy}>{t('review.delete')}</Button>}
             </div>
             <p className="text-xs text-neutral-700">{t('review.keys')}</p>

@@ -22,6 +22,7 @@ export function reviewQueue(data: LibraryData, filter: ReviewFilter = {}): Revie
   const order = new Map(subjectAreas(data).map((a, i) => [a.id, i]))
   const q = filter.query?.trim().toLocaleLowerCase('nb')
   const items: ReviewItem[] = []
+  const position = new Map(data.requirements.map((r, i) => [r.id, i]))
   for (const requirement of data.requirements) {
     if (lifecycleStatus(requirement) === 'withdrawn') continue
     const draft = activeDraft(data, requirement.id)
@@ -33,11 +34,11 @@ export function reviewQueue(data: LibraryData, filter: ReviewFilter = {}): Revie
     if (q && ![draft.sourceReference, draft.title, draft.text].some(s => s?.toLocaleLowerCase('nb').includes(q))) continue
     items.push({ requirement, draft, isNew })
   }
-  // Subject area order, then creation order (import order), then ID for stability.
+  // Subject area order, then creation time, then library order (import order; timestamps can tie).
   return items.sort((a, b) =>
     (order.get(a.requirement.primarySubjectAreaId) ?? 1e9) - (order.get(b.requirement.primarySubjectAreaId) ?? 1e9) ||
     a.requirement.createdAt.localeCompare(b.requirement.createdAt) ||
-    a.requirement.id.localeCompare(b.requirement.id))
+    (position.get(a.requirement.id) ?? 0) - (position.get(b.requirement.id) ?? 0))
 }
 
 /** Count of all reviewable drafts, for the navigation badge. */
