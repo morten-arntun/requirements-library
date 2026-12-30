@@ -70,6 +70,8 @@ The baseline selector and its actions (publish, add package, discard, export) st
 - **Kravmatrise**: requirements × requirement packages, filtered by package or by change, deviation, several packages or table/figure.
 - **Grunnlag og historikk**: all baselines, the metadata of the selected one, the entries table and the decisions.
 
+Requirement links in a project open the version the project uses. When the library has a newer version, the requirement page shows the pinned version with a notice, «Vis versjon n», «Sammenlign n → m» and «Tilbake til <prosjekt>». The project marks such requirements and packages with «Nyere versjon n finnes», the same tag as in «Kravpakker».
+
 Code: `src/ui/projects/ProjectOverview.tsx`, `ReviewPanel.tsx`, `ProjectMatrix.tsx`; per-package figures from `packageSummaries` in `src/modules/projects/queries.ts`.
 
 ### Deviations without library changes

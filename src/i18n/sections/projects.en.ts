@@ -83,7 +83,7 @@ export const projectsEn = {
   'project.changes.none': 'No changes in the library since baseline {n}.',
   'project.changes.hint': 'A change review creates draft baseline {n} with one item per change.',
 
-  'project.type.updated': 'Updated',
+  'project.type.updated': 'New version',
   'project.type.added': 'Added',
   'project.type.removed': 'Removed',
   'project.type.withdrawn': 'Withdrawn',
@@ -240,9 +240,7 @@ export const projectsEn = {
   'project.overview.alsoIn': 'Also in: {codes}',
   'project.card.requirements': 'Requirements: {count}',
   'project.card.changes': 'Changes: {count}',
-  'project.card.upToDate': 'Up to date',
   'project.card.deviations': 'Deviations: {count}',
-  'project.card.newer': 'Version {n} available',
   'project.queue.package': 'Requirement package',
   'project.queue.allPackages': 'All requirement packages',
   'project.queue.type': 'Change type',

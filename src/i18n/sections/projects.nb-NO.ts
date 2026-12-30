@@ -85,7 +85,7 @@ export const projectsNbNO: { readonly [K in keyof typeof projectsEn]: string } =
   'project.changes.none': 'Ingen endringer i biblioteket siden grunnlag {n}.',
   'project.changes.hint': 'En endringsgjennomgang oppretter utkast til grunnlag {n} med ett punkt per endring.',
 
-  'project.type.updated': 'Oppdatert',
+  'project.type.updated': 'Ny versjon',
   'project.type.added': 'Lagt til',
   'project.type.removed': 'Fjernet',
   'project.type.withdrawn': 'Trukket tilbake',
@@ -242,9 +242,7 @@ export const projectsNbNO: { readonly [K in keyof typeof projectsEn]: string } =
   'project.overview.alsoIn': 'Også i: {codes}',
   'project.card.requirements': 'Krav: {count}',
   'project.card.changes': 'Endringer: {count}',
-  'project.card.upToDate': 'Oppdatert',
   'project.card.deviations': 'Avvik: {count}',
-  'project.card.newer': 'Versjon {n} finnes',
   'project.queue.package': 'Kravpakke',
   'project.queue.allPackages': 'Alle kravpakker',
   'project.queue.type': 'Endringstype',

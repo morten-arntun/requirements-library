@@ -114,6 +114,15 @@ test('create project, take into use, review a library revision, publish and expo
   await page.getByLabel('Show', { exact: true }).selectOption('deviation')
   await expect(page.getByTestId('project-matrix-count')).toContainText('1 of')
 
+  // DEMO-OTS-0001 was rejected, so the project keeps version 1: tag, and the link opens version 1 with a way back
+  await page.getByLabel('Show', { exact: true }).selectOption('all')
+  const ots1 = page.getByRole('row').filter({ hasText: 'DEMO-OTS-0001' })
+  await expect(ots1.getByText(/Newer version [0-9]+ available/)).toBeVisible()
+  await ots1.getByRole('link', { name: 'DEMO-OTS-0001' }).click()
+  await expect(page.getByTestId('pinned-notice')).toContainText('version 1, which is used in')
+  await page.getByRole('link', { name: /Back to / }).click()
+  await expect(page.getByRole('tab', { name: 'Overview' })).toBeVisible()
+
   // Export the project file
   await page.getByRole('button', { name: 'Export project file' }).click()
   const exportDialog = page.getByRole('dialog', { name: /Export project file/ })

@@ -285,6 +285,8 @@ export interface ResolvedEntry {
   withdrawn: boolean
   sources: SourcePackage[]
   deviation?: ProjectDeviation
+  /** Number of a newer published version in the library, if the baseline pins an older one. */
+  newerVersion?: number
 }
 
 type ReadData = Pick<LibraryData, 'requirements' | 'requirementVersions' | 'packages' | 'packageVersions'>
@@ -293,9 +295,12 @@ type ReadData = Pick<LibraryData, 'requirements' | 'requirementVersions' | 'pack
 export function resolveEntries(data: ReadData, baseline: ProjectBaseline): ResolvedEntry[] {
   const reqs = new Map(data.requirements.map((r) => [r.id, r]))
   const versions = new Map(data.requirementVersions.map((v) => [v.id, v]))
+  const latest = new Map<string, number>()
+  for (const v of data.requirementVersions) if (v.status === 'published' && v.versionNumber > (latest.get(v.requirementId) ?? 0)) latest.set(v.requirementId, v.versionNumber)
   return baseline.entries
     .map((entry) => {
       const requirement = reqs.get(entry.requirementId)
+      const newest = latest.get(entry.requirementId)
       const version = versions.get(entry.requirementVersionId)
       return {
         entry,
@@ -309,6 +314,7 @@ export function resolveEntries(data: ReadData, baseline: ProjectBaseline): Resol
         withdrawn: isWithdrawn(requirement),
         sources: entry.sourcePackageVersionIds.map((id) => sourcePackage(data, id)),
         deviation: entry.deviation,
+        newerVersion: version && newest && newest > version.versionNumber ? newest : undefined,
       }
     })
     .sort((a, b) => (a.code < b.code ? -1 : a.code > b.code ? 1 : 0))

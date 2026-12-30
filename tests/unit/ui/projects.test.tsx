@@ -176,7 +176,7 @@ describe('projects view', () => {
 
     await goTo(`#/project/${project().id}`)
     const counts = await screen.findByTestId('project-change-counts')
-    expect(counts.textContent).toMatch(/Updated2/)
+    expect(counts.textContent).toMatch(/New version2/)
     await user.click(screen.getByRole('button', { name: 'Start change review' }))
     expect(await screen.findByTestId('project-review-progress')).toHaveProperty('textContent', '0 of 2 decided')
     expect((screen.getByRole('button', { name: 'Publish baseline' }) as HTMLButtonElement).disabled).toBe(true)

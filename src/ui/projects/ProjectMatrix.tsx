@@ -3,13 +3,23 @@ import type { LibraryData, ProjectBaseline } from '../../core/models'
 import { packageSummaries, resolveEntries } from '../../modules/projects'
 import { ObligationBadge, Select, StatusBadge } from '../components'
 import { useI18n } from '../i18n/I18nContext'
-import { routeHref } from '../routing'
-import { ChangeTypeBadge, DeviationBadge } from './shared'
+import { ChangeTypeBadge, DeviationBadge, NewerVersionBadge } from './shared'
+import { pinnedHref } from './labels'
 
 type Show = 'all' | 'changed' | 'deviation' | 'multi' | 'media'
 
 /** «Kravmatrise»: requirements × requirement packages of a baseline, with filters. */
-export function ProjectMatrix({ data, baseline, changes }: { data: LibraryData; baseline: ProjectBaseline; changes: readonly { requirementId: string; type: string }[] }) {
+export function ProjectMatrix({
+  data,
+  baseline,
+  changes,
+  project,
+}: {
+  project?: string
+  data: LibraryData
+  baseline: ProjectBaseline
+  changes: readonly { requirementId: string; type: string }[]
+}) {
   const { t } = useI18n()
   const [pkg, setPkg] = useState('')
   const [show, setShow] = useState<Show>('all')
@@ -86,13 +96,7 @@ export function ProjectMatrix({ data, baseline, changes }: { data: LibraryData; 
               return (
                 <tr key={r.entry.requirementId}>
                   <td className="px-3 py-1.5 whitespace-nowrap">
-                    <a
-                      href={routeHref({
-                        view: 'requirement',
-                        id: r.code || r.entry.requirementId,
-                      })}
-                      className="font-mono text-xs font-medium text-accent-700 underline underline-offset-2"
-                    >
+                    <a href={pinnedHref(r, project)} className="font-mono text-xs font-medium text-accent-700 underline underline-offset-2">
                       {r.code || '–'}
                     </a>
                   </td>
@@ -120,6 +124,7 @@ export function ProjectMatrix({ data, baseline, changes }: { data: LibraryData; 
                       {r.withdrawn && <StatusBadge status="withdrawn" />}
                       {change && <ChangeTypeBadge type={change as 'updated'} />}
                       {r.deviation && <DeviationBadge />}
+                      {r.newerVersion && <NewerVersionBadge n={r.newerVersion} />}
                     </span>
                   </td>
                 </tr>

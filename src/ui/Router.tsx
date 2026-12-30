@@ -6,7 +6,7 @@ export function RouteView({ route }: { route: Route }) {
     case 'library':
       return <LibraryView />
     case 'requirement':
-      return <RequirementView id={route.id} />
+      return <RequirementView id={route.id} version={route.version} project={route.project} />
     case 'review':
       return <ReviewView />
     case 'packages':

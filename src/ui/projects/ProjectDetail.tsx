@@ -452,6 +452,7 @@ export function ProjectDetail({ id }: { id: string }) {
             <div role="tabpanel" id="project-tabpanel" aria-labelledby={`project-tab-${tab}`} className="flex flex-col gap-4">
               {tab === 'overview' && (
                 <ProjectOverview
+                  project={project.code}
                   key={selected.id}
                   data={data}
                   baseline={selected}
@@ -467,7 +468,7 @@ export function ProjectDetail({ id }: { id: string }) {
                 ) : (
                   (changesBox ?? <p className="text-sm text-neutral-700">{t('project.baseline.publishedNotice')}</p>)
                 ))}
-              {tab === 'matrix' && <ProjectMatrix data={data} baseline={selected} changes={openChanges} />}
+              {tab === 'matrix' && <ProjectMatrix project={project.code} data={data} baseline={selected} changes={openChanges} />}
               {tab === 'history' && (
                 <>
                   <BaselineHistory baselines={baselines} selectedId={selected.id} onShow={(id) => setSelectedId(id)} />

@@ -301,4 +301,10 @@ export const requirementsEn = {
   'paste.empty': "The clipboard contains no cells.",
   'paste.multipleRanges': "The clipboard contains several ranges. Copy one rectangular range.",
   'paste.inconsistentWidth': "The rows have different numbers of cells. Copy one rectangular range.",
+  'req.pinned.title': 'Version {n} – used in the project',
+  'req.pinned.notice': 'You are viewing version {n}. The current version is {current}.',
+  'req.pinned.noticeProject': 'You are viewing version {n}, which is used in {project}. The current version is {current}.',
+  'req.pinned.showCurrent': 'Show version {n}',
+  'req.pinned.compare': 'Compare {from} → {to}',
+  'req.pinned.backToProject': 'Back to {project}',
 } as const

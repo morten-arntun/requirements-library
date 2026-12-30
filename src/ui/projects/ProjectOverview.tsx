@@ -4,8 +4,8 @@ import { filterEntries, packageSummaries, resolveEntries, type PackageSummary, t
 import { Badge, Button, cx, ObligationBadge, StatusBadge, TextField } from '../components'
 import { useI18n } from '../i18n/I18nContext'
 import { DisplayToggles, RequirementContent } from '../requirements/Display'
-import { routeHref } from '../routing'
-import { ChangeTypeBadge, DeviationBadge } from './shared'
+import { ChangeTypeBadge, DeviationBadge, NewerVersionBadge } from './shared'
+import { pinnedHref } from './labels'
 
 type Change = {
   requirementId: string
@@ -24,8 +24,10 @@ export function ProjectOverview({
   changesBox,
   onOpenChanges,
   extra,
+  project,
 }: {
   data: LibraryData
+  project?: string
   baseline: ProjectBaseline
   /** Open changes: undecided items of a draft, or detected changes of a published baseline. */
   changes: readonly Change[]
@@ -43,7 +45,7 @@ export function ProjectOverview({
   const changeOf = useMemo(() => new Map(changes.map((c) => [c.requirementId, c.type])), [changes])
   const open = summaries.find((s) => s.source.packageVersionId === openPv)
 
-  if (open) return <PackageView data={data} summary={open} rows={rows} changeOf={changeOf} extra={extra} onBack={() => setOpenPv(undefined)} />
+  if (open) return <PackageView project={project} data={data} summary={open} rows={rows} changeOf={changeOf} extra={extra} onBack={() => setOpenPv(undefined)} />
 
   const hits = query.trim() ? filterEntries(rows, query) : []
   const deviations = rows.filter((r) => r.deviation).length
@@ -82,13 +84,7 @@ export function ProjectOverview({
           <ul className="divide-y divide-neutral-100">
             {hits.slice(0, 50).map((r) => (
               <li key={r.entry.requirementId} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-3 py-1.5 text-sm">
-                <a
-                  href={routeHref({
-                    view: 'requirement',
-                    id: r.code || r.entry.requirementId,
-                  })}
-                  className="font-mono text-xs font-medium text-accent-700 underline underline-offset-2"
-                >
+                <a href={pinnedHref(r, project)} className="font-mono text-xs font-medium text-accent-700 underline underline-offset-2">
                   {r.code || '–'}
                 </a>
                 <span className="min-w-0 flex-1 break-words">{r.title}</span>
@@ -124,9 +120,9 @@ export function ProjectOverview({
                 })}
               </span>
               <span className="flex flex-wrap gap-1.5">
-                {s.changes ? <Badge tone="warning">{t('project.card.changes', { count: s.changes })}</Badge> : <Badge tone="success">{t('project.card.upToDate')}</Badge>}
+                {s.changes > 0 && <Badge tone="warning">{t('project.card.changes', { count: s.changes })}</Badge>}
                 {s.deviations > 0 && <Badge tone="accent">{t('project.card.deviations', { count: s.deviations })}</Badge>}
-                {s.newerVersion !== undefined && <Badge tone="warning">{t('project.card.newer', { n: s.newerVersion })}</Badge>}
+                {s.newerVersion !== undefined && <NewerVersionBadge n={s.newerVersion} />}
               </span>
             </button>
           </li>
@@ -137,6 +133,7 @@ export function ProjectOverview({
 }
 
 function PackageView({
+  project,
   data,
   summary,
   rows,
@@ -144,6 +141,7 @@ function PackageView({
   extra,
   onBack,
 }: {
+  project?: string
   data: LibraryData
   summary: PackageSummary
   rows: ResolvedEntry[]
@@ -161,7 +159,7 @@ function PackageView({
     const r = rid ? byReq.get(rid) : undefined
     if (!r || shown.has(r.entry.requirementId)) return null
     shown.add(r.entry.requirementId)
-    return <EntryCard key={r.entry.requirementId} r={r} current={summary.source.packageVersionId} change={changeOf.get(r.entry.requirementId)} extra={extra} />
+    return <EntryCard project={project} key={r.entry.requirementId} r={r} current={summary.source.packageVersionId} change={changeOf.get(r.entry.requirementId)} extra={extra} />
   }
   const items = pv?.items ?? []
   const loose = items.filter((n) => n.kind === 'requirement')
@@ -199,7 +197,7 @@ function PackageView({
             <span className="font-mono text-sm text-accent-700">{summary.source.code}</span> {summary.source.name} –{' '}
             {t('pkg.versionLabel', { n: summary.source.versionNumber ?? '?' })}
           </h2>
-          {summary.newerVersion !== undefined && <Badge tone="warning">{t('project.card.newer', { n: summary.newerVersion })}</Badge>}
+          {summary.newerVersion !== undefined && <NewerVersionBadge n={summary.newerVersion} />}
         </div>
         <span className="text-xs text-neutral-700">
           {t('project.card.requirements', {
@@ -220,7 +218,7 @@ function PackageView({
         <section className="overflow-hidden rounded border border-neutral-200 bg-white">
           <h3 className="border-b border-neutral-200 px-3 py-2 text-sm font-semibold text-neutral-900">{t('project.overview.notInPackage')}</h3>
           {rest.map((r) => (
-            <EntryCard key={r.entry.requirementId} r={r} current={summary.source.packageVersionId} change={changeOf.get(r.entry.requirementId)} extra={extra} />
+            <EntryCard project={project} key={r.entry.requirementId} r={r} current={summary.source.packageVersionId} change={changeOf.get(r.entry.requirementId)} extra={extra} />
           ))}
         </section>
       )}
@@ -228,19 +226,13 @@ function PackageView({
   )
 }
 
-function EntryCard({ r, current, change, extra }: { r: ResolvedEntry; current: string; change?: string; extra?: (r: ResolvedEntry) => ReactNode }) {
+function EntryCard({ r, current, change, extra, project }: { project?: string; r: ResolvedEntry; current: string; change?: string; extra?: (r: ResolvedEntry) => ReactNode }) {
   const { t } = useI18n()
   const others = r.sources.filter((s) => s.packageVersionId !== current)
   return (
     <article className="border-t border-neutral-100 px-3 py-2.5 first:border-t-0" data-testid="project-entry">
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <a
-          href={routeHref({
-            view: 'requirement',
-            id: r.code || r.entry.requirementId,
-          })}
-          className="font-mono text-xs font-medium text-accent-700 underline underline-offset-2"
-        >
+        <a href={pinnedHref(r, project)} className="font-mono text-xs font-medium text-accent-700 underline underline-offset-2">
           {r.code || '–'}
         </a>
         <span className="text-sm font-semibold break-words text-neutral-900">{r.title}</span>
@@ -249,6 +241,7 @@ function EntryCard({ r, current, change, extra }: { r: ResolvedEntry; current: s
         {r.withdrawn && <StatusBadge status="withdrawn" />}
         {change && change !== 'deviationOnly' && <ChangeTypeBadge type={change as 'updated'} />}
         {r.deviation && <DeviationBadge />}
+        {r.newerVersion && <NewerVersionBadge n={r.newerVersion} />}
       </p>
       {r.version && (
         <div className="mt-1">
