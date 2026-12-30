@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { RequirementContent } from './Display'
 import { VerificationField } from './VerificationField'
 import { BlockEditor, Blocks, ReferencedText } from './Blocks'
@@ -21,9 +21,11 @@ import {
   versionsOf,
   withdraw,
   type Obligation,
+  similarTo,
+  displayVersion,
 } from '../../modules/requirements'
-import { Badge, Button, ConfirmDialog, ObligationBadge, PageHeader, Panel, Select, StatusBadge, TextField } from '../components'
 import { slugFor } from '../slugs'
+import { Badge, Button, ConfirmDialog, ObligationBadge, PageHeader, Panel, Select, StatusBadge, TextField } from '../components'
 import { useI18n } from '../i18n/I18nContext'
 import { navigate, previousProjectHref, routeHref } from '../routing'
 import { CategoryPicker } from './CategoryPicker'
@@ -437,6 +439,7 @@ export function RequirementDetail({ data, requirement, pinned, project }: { data
         </div>
         <div className="flex min-w-0 flex-col gap-4">
           <ClassificationPanel key={requirement.lastChange} data={data} requirement={requirement} />
+          <SimilarPanel data={data} requirementId={requirement.id} />
           <History requirement={requirement} versions={versions} />
         </div>
       </div>
@@ -506,5 +509,33 @@ export function RequirementDetail({ data, requirement, pinned, project }: { data
       </ConfirmDialog>
       {authorDialog}
     </>
+  )
+}
+
+/** Up to five requirements with similar wording, to catch duplicates while reviewing. */
+function SimilarPanel({ data, requirementId }: { data: LibraryData; requirementId: string }) {
+  const { t, formatNumber } = useI18n()
+  const similar = useMemo(() => similarTo(data, requirementId), [data, requirementId])
+  return (
+    <Panel title={t('dup.similar')}>
+      {similar.length === 0 ? (
+        <p className="text-sm text-neutral-700">{t('dup.similarNone')}</p>
+      ) : (
+        <ul className="flex flex-col gap-1 text-sm" data-testid="similar">
+          {similar.map((s) => {
+            const r = data.requirements.find((x) => x.id === s.b)
+            const v = displayVersion(data, s.b)
+            return (
+              <li key={s.b} className="flex gap-2">
+                <span className="w-10 shrink-0 tabular-nums text-neutral-700">{formatNumber(Math.round(s.score * 100))} %</span>
+                <a className="min-w-0 break-words text-accent-700 underline underline-offset-2" href={routeHref(slugFor(data, { view: 'requirement', id: s.b }))}>
+                  {r?.code ?? t('status.draft')} – {v?.title}
+                </a>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </Panel>
   )
 }

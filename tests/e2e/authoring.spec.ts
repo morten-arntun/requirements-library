@@ -377,6 +377,31 @@ test('imported text is shown as plain text, never as HTML', async ({ page, baseU
   expect(problems).toEqual([])
 })
 
+test('search matches all words and source, filters by method and lists likely duplicates', async ({ page }) => {
+  await createDraft(page)
+  await page.goto('./#/library')
+  await page.getByRole('button', { name: 'New requirement' }).first().click()
+  const d = page.getByRole('dialog', { name: 'New requirement' })
+  await d.getByLabel('Title').fill('Unique BACnet instance')
+  await d.getByLabel('Requirement text').fill('Every BACnet device shall have a unique device instance number in the plant.')
+  await d.getByRole('button', { name: 'Create draft' }).click()
+  await expect(page).toHaveURL(/#\/requirement\//)
+  await expect(page.getByTestId('similar')).toContainText('BACnet device instance numbers')
+
+  await page.goto('./#/library')
+  const search = page.getByRole('searchbox', { name: 'Search' })
+  await search.fill('instance unique')
+  await expect(page.getByText('2 of 2', { exact: false })).toBeVisible()
+  await search.fill('instance plant')
+  await expect(page.getByText('1 of 2', { exact: false })).toBeVisible()
+  await search.fill('')
+  await page.getByLabel('Verification method').selectOption('inspection')
+  await expect(page.getByText('1 of 2', { exact: false })).toBeVisible()
+  await page.getByLabel('Verification method').selectOption('')
+  await page.getByTestId('duplicates').locator('summary').click()
+  await expect(page.getByTestId('duplicate-pair')).toHaveCount(1)
+})
+
 test('review queue publishes drafts one by one with the keyboard', async ({ page }) => {
   await createDraft(page)
   // Second draft

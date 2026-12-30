@@ -77,6 +77,11 @@ The import preview distinguishes five states. A registered current format is `co
 - Use an informational notice for routine upgrades. Require explicit acknowledgement of any review warning before enabling “Import and upgrade”. Block unsafe or unsupported imports with an actionable error; acknowledgement cannot override a failure. Keep cancellation available before commit.
 - After success, show the resulting format and offer “Export complete backup”. In Settings, show the application version, current and supported file formats and full schema change history from the same offline catalogue. Localise all entries, controls and messages in every supported language, including English and Norwegian Bokmål.
 
+### Search and duplicates
+
+The library search matches every word in any order, case-insensitively, in code, title, text, source reference, table names, headings and cells, and figure names and alternative text of the two latest versions. Filters: subject area, category, status, obligation and verification method (including “unspecified”).
+
+«Mulige duplikater» / “Possible duplicates” in the library lists pairs of non-withdrawn requirements with similar wording (title, text and table cells of the version shown in the list), most similar first, up to 200. Similarity ignores case, punctuation and common Norwegian and English function words, and averages word-set and word-pair overlap; pairs at 60 % or more are shown. Each requirement page has «Lignende krav» / “Similar requirements” with up to five matches at 45 % or more. Nothing is merged or changed automatically. Code: `src/modules/requirements/similarity.ts`.
 ### Review drafts
 
 «Gjennomgang» / “Review” (`#/review`) lists every active draft of a requirement that is not withdrawn, ordered by subject area, then creation (import) order. Filters: subject area, “Never published” or “New revisions”, and a case-insensitive search in source reference, title and text. One draft is shown at a time with the same read-only view as a published version.
