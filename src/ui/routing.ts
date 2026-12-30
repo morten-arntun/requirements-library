@@ -4,10 +4,11 @@ import { useSyncExternalStore } from 'react'
  * Hash routing (#/library, #/requirement/<id>, ...). GitHub Pages has no server
  * rewrites, so the History API is not used.
  */
-export type ViewName = 'library' | 'requirement' | 'packages' | 'projects' | 'import-export' | 'settings'
+export type ViewName = 'library' | 'review' | 'requirement' | 'packages' | 'projects' | 'import-export' | 'settings'
 
 export type Route =
   | { view: 'library' }
+  | { view: 'review' }
   | { view: 'requirement'; id?: string }
   | { view: 'packages'; id?: string; document?: number }
   | { view: 'projects'; id?: string }
@@ -15,7 +16,7 @@ export type Route =
   | { view: 'settings' }
   | { view: 'not-found'; path: string }
 
-export const NAV_VIEWS: readonly ViewName[] = ['library', 'requirement', 'packages', 'projects', 'import-export', 'settings']
+export const NAV_VIEWS: readonly ViewName[] = ['library', 'review', 'requirement', 'packages', 'projects', 'import-export', 'settings']
 
 export function parseHash(hash: string): Route {
   const path = hash.replace(/^#/, '').replace(/^\/+|\/+$/g, '')
@@ -39,6 +40,7 @@ export function parseHash(hash: string): Route {
       const id = rest.length ? decodeURIComponent(rest.join('/')) : undefined
       return id ? { view: 'projects', id } : { view: 'not-found', path }
     }
+    case 'review':
     case 'packages':
     case 'projects':
     case 'import-export':
