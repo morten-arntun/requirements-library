@@ -2,11 +2,11 @@ import { useState } from 'react'
 import { EmptyState, PageHeader, cx } from '../components'
 import { useI18n } from '../i18n/I18nContext'
 import { routeHref } from '../routing'
-import { AuthorSettings, LibrarySettings } from '../requirements/Settings'
+import { AuthorSettings, FormatSettings, LibrarySettings } from '../requirements/Settings'
 import { SubjectAreasManager } from '../requirements/SubjectAreasManager'
 import { useLibrary } from '../storage/LibraryContext'
 
-type Tab = 'areas' | 'library' | 'author'
+type Tab = 'areas' | 'library' | 'author' | 'formats'
 
 export function SettingsView() {
   const { t } = useI18n()
@@ -16,6 +16,7 @@ export function SettingsView() {
     { id: 'areas', label: t('settings.tab.areas') },
     { id: 'library', label: t('settings.tab.library') },
     { id: 'author', label: t('settings.tab.author') },
+    { id: 'formats', label: t('format.settings.title') },
   ]
 
   return (
@@ -56,6 +57,10 @@ export function SettingsView() {
             {tab === 'author' ? (
               <div className="max-w-3xl">
                 <AuthorSettings />
+              </div>
+            ) : tab === 'formats' ? (
+              <div className="max-w-3xl">
+                <FormatSettings />
               </div>
             ) : !data ? (
               <EmptyState

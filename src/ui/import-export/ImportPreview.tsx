@@ -4,6 +4,8 @@ import { COLLECTION_KEYS } from '../../import-export/canonical'
 import type { CollectionSummary, ImportPlan } from '../../import-export/importJson'
 import { Badge } from '../components'
 import { useI18n } from '../i18n/I18nContext'
+import { upgradeEntries, upgradePath } from '../../import-export/formatCatalogue'
+import { FormatNotes } from './FormatNotes'
 import { IssueList } from './IssueList'
 import { isConflict } from './issues'
 
@@ -43,22 +45,13 @@ export function ImportPreview({ fileName, plan, children }: { fileName: string; 
           className="rounded border border-blue-300 bg-blue-50 px-3 py-2 text-sm text-blue-950">
           <p className="font-semibold">{t('import.format.upgrade_available')}</p>
           <p className="mt-1">{t('import.format.upgradeHelp', { ...format })}</p>
-          <details open className="mt-2">
-            <summary className="cursor-pointer font-medium">1.4: {t('svg.upgrade.title')}</summary>
-            <p>{t('svg.upgrade.impact')}</p>
-          </details>
-          {format.source !== '1.3' && <details className="mt-1">
-            <summary className="cursor-pointer font-medium">1.3: {t('req.block.heading')}</summary>
-            <p>{t('req.block.impact')}</p>
-          </details>}
-          {format.source !== '1.2' && format.source !== '1.3' && <details className="mt-1">
-            <summary className="cursor-pointer font-medium">1.2: {t('req.field.verificationMethod')}</summary>
-            <p>{t('import.format.impact')}</p>
-          </details>}
-          {format.source === '1.0' && <details className="mt-1">
-            <summary className="cursor-pointer font-medium">1.1: {t('import.format.locked')}</summary>
-            <p>{t('import.format.projects')}</p>
-          </details>}
+          {(() => {
+            const path = upgradePath(format.source)
+            const count = path.length - 1
+            return <p className="mt-1" data-testid="upgrade-path">{t(count === 1 ? 'format.pathOne' : 'format.path', { path: path.join(' → '), count })}</p>
+          })()}
+          <p className="mt-1">{t('format.newBackups', { ...format })}</p>
+          <FormatNotes entries={upgradeEntries(format.source)} />
           <p className="mt-1">{t('io.import.okNotice')}</p>
         </div>
       ) : plan.ok ? (

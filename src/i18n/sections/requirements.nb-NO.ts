@@ -28,7 +28,6 @@ export const requirementsNbNO: { readonly [K in keyof typeof requirementsEn]: st
   'req.block.unlink': 'Fjern henvisning',
   'req.block.prose': 'Fjern tabellhenvisningene før du endrer teksten, slik at plasseringen ikke forskyves.',
   'req.block.heading': 'Innholdsblokker',
-  'req.block.impact': 'Tabeller er valgfrie. Eksisterende revisjoner beholder teksten og får ingen blokker.',
   'req.block.name': 'Tabellnavn',
   'req.block.table': 'Tabell',
   'req.block.add': 'Legg til tabell',

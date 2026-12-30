@@ -2,8 +2,6 @@ import type { svgEn } from './svg.en'
 
 export const svgNbNO: { readonly [K in keyof typeof svgEn]: string } = {
   'svg.name': 'Figurnavn',
-  'svg.upgrade.title': 'Statiske SVG-figurer',
-  'svg.upgrade.impact': 'Figurer kontrolleres mot den statiske SVG-policyen ved hver import og bruk. Eksisterende innhold endres ikke.',
   'svg.blocked.title': 'Figuren vises ikke',
   'svg.blocked.help': 'Tegningen oppfyller ikke dagens statiske SVG-policy og vises aldri. Erstatt den med en godkjent tegning i en ny revisjon.',
   'svg.reason.malformed': 'Tegningen er ikke gyldig XML.',

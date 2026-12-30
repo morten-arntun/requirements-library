@@ -85,6 +85,54 @@ describe('format notice', () => {
   })
 })
 
+describe('upgrade notice', () => {
+  it('shows the path, newest notes expanded and older collapsed, with expand/collapse all', async () => {
+    const { user } = await setup()
+    const preview = within(await upload(user, fileFrom('file.json', readRaw('legacy-1.0/backup-minimal.json'))))
+    expect(preview.getByTestId('upgrade-path').textContent).toBe('Upgrade path: 1.0 → 1.1 → 1.2 → 1.3 → 1.4 (4 transitions)')
+    const notes = preview.getByTestId('format-notes')
+    const details = [...notes.querySelectorAll('details')] as HTMLDetailsElement[]
+    expect(details.map(d => d.dataset.version)).toEqual(['1.4', '1.3', '1.2', '1.1'])
+    expect(details.map(d => d.open)).toEqual([true, false, false, false])
+    await user.click(within(notes).getByRole('button', { name: 'Expand all' }))
+    expect(details.every(d => d.open)).toBe(true)
+    await user.click(within(notes).getByRole('button', { name: 'Collapse all' }))
+    expect(details.some(d => d.open)).toBe(false)
+    expect(preview.getByRole('button', { name: 'Import and upgrade…' })).toBeTruthy()
+  })
+  it('shows the resulting format and offers a complete backup after the upgrade', async () => {
+    const { user } = await setup()
+    await upload(user, fileFrom('file.json', readRaw('legacy-1.0/backup-minimal.json')))
+    await user.click(screen.getByRole('button', { name: 'Import and upgrade…' }))
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /import/i }))
+    const done = await screen.findByTestId('upgrade-done')
+    expect(done.textContent).toContain('The library now uses file format 1.4.')
+    await user.click(within(done).getByRole('button', { name: 'Export complete backup' }))
+    await Promise.all(pending)
+    expect(downloads).toHaveLength(1)
+    expect(JSON.parse(downloads[0].text).schemaVersion).toBe('1.4')
+  })
+  it('shows no upgrade notice for the current format', async () => {
+    const { user } = await setup()
+    const preview = within(await upload(user, fileFrom('file.json', readRaw('valid/backup-minimal.json'))))
+    expect(preview.queryByTestId('upgrade-path')).toBeNull()
+    expect(preview.queryByTestId('format-notes')).toBeNull()
+  })
+})
+
+describe('format settings', () => {
+  it('shows app version, current and supported formats and the full history', async () => {
+    window.location.hash = '#/settings'
+    render(<App repository={new MemoryRepository({})} initialLanguage="en" />)
+    await userEvent.setup().click(await screen.findByRole('tab', { name: 'File formats' }))
+    const box = await screen.findByTestId('format-settings')
+    expect(box.textContent).toContain('1.4')
+    expect(box.textContent).toContain('1.0, 1.1, 1.2, 1.3, 1.4')
+    const history = screen.getByTestId('format-history')
+    expect([...history.querySelectorAll('details')].map(d => (d as HTMLElement).dataset.version)).toEqual(['1.4', '1.3', '1.2', '1.1'])
+  })
+})
+
 describe('export complete backup', () => {
   it('downloads exactly the exportBackup output and updates the storage status', async () => {
     const data = libraryFrom()

@@ -1,8 +1,6 @@
 /** Static SVG policy, figures and restore quarantine. */
 export const svgEn = {
   'svg.name': 'Figure name',
-  'svg.upgrade.title': 'Static SVG figures',
-  'svg.upgrade.impact': 'Figures are checked against the static SVG policy on every import and use. Existing content is unchanged.',
   'svg.blocked.title': 'Figure not shown',
   'svg.blocked.help': 'This drawing does not pass the current static SVG policy and is never displayed. Replace it with an approved drawing in a new revision.',
   'svg.reason.malformed': 'The drawing is not well-formed XML.',

@@ -27,7 +27,6 @@ export const requirementsEn = {
   'req.block.unlink': 'Remove reference',
   'req.block.prose': 'Remove table references before changing the text so their positions do not shift.',
   'req.block.heading': 'Content blocks',
-  'req.block.impact': 'Tables are optional. Existing revisions retain their text without new blocks.',
   'req.block.name': 'Table name',
   'req.block.table': 'Table',
   'req.block.add': 'Add table',
