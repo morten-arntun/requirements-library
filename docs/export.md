@@ -45,6 +45,10 @@ packages/
   bms-installation.json
 ```
 
+**Implemented** as «Eksporter per fagområde (ZIP)» in Import/Export (`src/import-export/subjectSet.ts`). Layout: `manifest.json`, `requirements/<prefix>-<area>.json` (fileType `subject`) and `packages/<code>.json` (fileType `package`). A subject file holds its area, the area's subcategories, any other category its requirements use (with that category's parent), the requirements with all versions, and relations whose source is in the file. Projects and baselines are not part of a set. File names are lowercase ASCII (æ→ae, ø→o, å→a). The ZIP uses fixed timestamps, so identical data gives identical files.
+
+Importing a ZIP checks the manifest first: every listed file must exist and match its `sha256` checksum, no unlisted JSON may be present, every file must have the listed file type and the manifest's `libraryId`, and an object repeated in several files (a shared category) must be identical. The files are then combined and planned exactly like a JSON import, including schema, migration, domain and conflict checks.
+
 Per-subject export must preserve UUIDs, revisions and revision comments. It must also include a manifest file with format version and file listing, so that importing a full set can be validated. A single subject file must **not** be treated as a complete backup.
 
 ### GitHub Integration: Optional Extension

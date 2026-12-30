@@ -78,6 +78,26 @@ function split(issues: ValidationIssue[]) {
 }
 
 /** Step 1 for browser files: check the size before reading the content. */
+/**
+ * A ZIP from the per-subject export: checked against its manifest (files, checksums,
+ * library), combined, then planned exactly like a JSON import.
+ */
+export async function planImportZip(file: Blob, opts: PlanImportOptions): Promise<ImportPlan> {
+  const tooLarge = checkFileSize(file.size, opts.config ?? defaultConfig)
+  if (tooLarge.length) return { ok: false, summary: newSummary(), changes: [], issues: tooLarge, warnings: [] }
+  const fail = (issues: ImportPlan['issues']): ImportPlan => ({ ok: false, summary: newSummary(), changes: [], issues, warnings: [] })
+  try {
+    const [{ unzipSync, strFromU8 }, { combineSubjectSet }] = await Promise.all([import('fflate'), import('./subjectSet')])
+    const entries = unzipSync(new Uint8Array(await file.arrayBuffer()))
+    const files = new Map(Object.entries(entries).filter(([p]) => p.endsWith('.json')).map(([p, b]) => [p, strFromU8(b)]))
+    const r = await combineSubjectSet(files)
+    if (!r.ok) return fail(r.issues.map(i => error('/' + i.path, i.code, { path: i.path })))
+    return planImport(new TextEncoder().encode(JSON.stringify(r.document)), opts)
+  } catch (e) {
+    return fail([error('/', 'import.readFailed', { message: e instanceof Error ? e.message : String(e) })])
+  }
+}
+
 export async function planImportFile(file: Blob, opts: PlanImportOptions): Promise<ImportPlan> {
   const tooLarge = checkFileSize(file.size, opts.config ?? defaultConfig)
   if (tooLarge.length) return { ok: false, summary: newSummary(), changes: [], issues: tooLarge, warnings: [] }
