@@ -15,7 +15,7 @@ describe('demo library (dev and preview only)', () => {
     render(<App repository={repo} initialLanguage="en" />)
     await user.click(await screen.findByRole('button', { name: 'Load demo library' }))
     await waitFor(async () => expect((await repo.load())?.library.prefix).toBe('DEMO'))
-    expect((await repo.load())?.requirements.length).toBe(9)
+    expect((await repo.load())?.requirements.length).toBe(28)
     expect(JSON.parse(localStorage.getItem('reqlib.author')!).name).toBe('Demo Testesen')
   })
   it('offers a reset in Settings that clears this namespace only', async () => {

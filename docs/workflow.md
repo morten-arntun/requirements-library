@@ -82,3 +82,7 @@ Apply [SVG validation](svg.md#json-and-history) to every included revision befor
 Imported text must never be interpreted as unsanitised HTML or JavaScript. Also limit file size and number of objects to prevent the browser from freezing. Test with corrupt, partial and conflicting files.
 
 **Recovery:** Before replacing an existing library, the user is offered to export a complete backup. A failed import must never delete the working copy.
+
+## Unsaved draft edits
+
+“Save draft” remains the only action that changes a stored draft. While the editor has unsaved changes, the app keeps a recovery copy in local storage (`<namespace>.draftRecovery.<versionId>`, about half a second after the last edit). When the same draft is opened again and its stored version is unchanged, the editor offers «Gjenopprett endringer» / “Restore changes” or «Forkast» / “Discard”. Saving or discarding removes the copy; a copy for an older stored draft is dropped silently. The copy is not a backup and is not exported. Closing or reloading the tab still asks for confirmation.

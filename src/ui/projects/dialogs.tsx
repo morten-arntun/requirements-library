@@ -219,7 +219,15 @@ export function ExportProjectDialog({
                 downloadTextFile(name, text)
                 onExported(name)
               } catch (e) {
-                setError(e instanceof ProjectExportError ? t(e.code) : e instanceof FigureExportError ? t('svg.export.blocked', { items: e.items.join(', ') }) : e instanceof Error ? e.message : String(e))
+                setError(
+                  e instanceof ProjectExportError
+                    ? t(e.code)
+                    : e instanceof FigureExportError
+                      ? t('svg.export.blocked', { items: e.items.join(', ') })
+                      : e instanceof Error
+                        ? e.message
+                        : String(e),
+                )
               } finally {
                 setBusy(false)
               }

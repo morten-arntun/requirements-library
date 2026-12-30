@@ -57,12 +57,15 @@ export function ReferencedText({ version, numbers, className }: {
   </p>
 }
 
-export function Blocks({ version, compare, numbers }: {
+export function Blocks({ version, compare, numbers, show }: {
   version: RequirementVersion; compare?: { other: RequirementVersion; side: 'before' | 'after' }; numbers?: BlockNumbers
+  /** Hide tables or figures (numbering stays as if all were shown). Default: show all. */
+  show?: { tables: boolean; figures: boolean }
 }) {
   const map = numbers ?? localNumbers(version)
   return <>
     {(version.contentBlocks ?? []).map((block, i) => {
+      if (show && !(block.type === 'illustration' ? show.figures : show.tables)) return null
       const number = map.get(block.id)?.number ?? i + 1
       const other = compare?.other.contentBlocks?.find(candidate => candidate.id === block.id)
       if (block.type === 'illustration') return <FigureView key={block.id} block={block} caption={<Caption block={block} number={number} />}

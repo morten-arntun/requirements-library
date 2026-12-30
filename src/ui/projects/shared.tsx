@@ -6,7 +6,7 @@ import { useI18n } from '../i18n/I18nContext'
 import { routeHref } from '../routing'
 
 const typeTone: Record<ReviewItem['type'], BadgeTone> = {
-  updated: 'accent',
+  updated: 'warning',
   added: 'success',
   removed: 'neutral',
   withdrawn: 'danger',
@@ -90,4 +90,10 @@ export function Checkbox({
       )}
     </div>
   )
+}
+
+/** Same tag as in «Kravpakker»: «Nyere versjon n finnes». */
+export function NewerVersionBadge({ n }: { n: number }) {
+  const { t } = useI18n()
+  return <Badge tone="warning">⚠ {t('pkg.outdated.badge', { n })}</Badge>
 }

@@ -20,9 +20,10 @@ const heading = (depth: number) => `h${Math.min(depth + 1, 6)}` as Heading
  * Tables are numbered across the selected requirements; references follow the numbers.
  */
 export function PackageDocument({ id, versionNumber }: { id: string; versionNumber: number }) {
-  const { t } = useI18n()
+  const { t, language } = useI18n()
   const { data, loading } = useLibrary()
   const [excluded, setExcluded] = useState<ReadonlySet<string>>(new Set())
+  const [word, setWord] = useState<{ busy?: boolean; file?: string; error?: string }>({})
 
   if (loading) return <p className="text-sm text-neutral-700">{t('ui.loading')}</p>
   const pkg = data && findPackage(data, id)
@@ -117,6 +118,27 @@ export function PackageDocument({ id, versionNumber }: { id: string; versionNumb
     nodes.flatMap((n) => (n.kind === 'section' ? versionsIn(n.children) : n.version ? [n.version] : []))
   const blocked = blockedFigures(data, versionsIn(doc))
 
+  const exportWord = async () => {
+    setWord({ busy: true })
+    try {
+      const { packageDocx, rasteriseSvg } = await import('../../import-export/docx')
+      const figures = new Map<string, Awaited<ReturnType<typeof rasteriseSvg>>>()
+      for (const v of versionsIn(doc)) for (const b of v.contentBlocks ?? []) if (b.type === 'illustration' && !figures.has(b.id)) figures.set(b.id, await rasteriseSvg(b.content))
+      const status = pv.status === 'published' && pv.publishedAt ? `${t('status.published')} ${formatDate(pv.publishedAt)}` : t('doc.draftNotice')
+      const blob = await packageDocx({ pkg, pv, doc, t: t as never, figures, status, language })
+      const file = `${pkg.code}-v${pv.versionNumber}.docx`
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = file
+      a.click()
+      setTimeout(() => URL.revokeObjectURL(url), 1000)
+      setWord({ file })
+    } catch (err) {
+      setWord({ error: t('doc.wordFailed', { message: err instanceof Error ? err.message : String(err) }) })
+    }
+  }
+
   return (
     <>
       <div className="mb-2 print:hidden">{back}</div>
@@ -125,8 +147,13 @@ export function PackageDocument({ id, versionNumber }: { id: string; versionNumb
           <Button variant="primary" disabled={blocked.length > 0} onClick={() => window.print()}>
             {t('doc.print')}
           </Button>
+          <Button disabled={blocked.length > 0 || word.busy} onClick={() => void exportWord()} data-testid="doc-word">
+            {word.busy ? t('doc.wordBusy') : t('doc.word')}
+          </Button>
           <span className="text-sm text-neutral-700">{t('doc.selected', { n: selected, total: allKeys.length })}</span>
         </div>
+        {word.file && <p role="status" className="text-sm text-green-800">{t('doc.wordDone', { file: word.file })}</p>}
+        {word.error && <p role="alert" className="text-sm font-medium text-red-700">{word.error}</p>}
         {blocked.length > 0 && (
           <p role="alert" className="rounded border border-amber-400 bg-amber-50 p-2 text-sm text-amber-950">
             {t('svg.document.blocked')} {t('svg.export.blocked', { items: blocked.join(', ') })}
