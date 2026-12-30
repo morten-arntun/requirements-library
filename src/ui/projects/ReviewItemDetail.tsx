@@ -1,4 +1,4 @@
-import { Blocks } from '../requirements/Blocks'
+import { DisplayToggles, RequirementContent } from '../requirements/Display'
 import { useState } from 'react'
 import type { Author, LibraryData, ProjectBaseline, Requirement, RequirementVersion, ReviewItem } from '../../core/models'
 import type { ValidationIssue } from '../../core/validation/schemaValidator'
@@ -34,8 +34,7 @@ function VersionBox({ v, label }: { v: RequirementVersion; label: string }) {
         {v.verificationMethod && <span>{t('req.field.verificationMethod')}: {t(`verification.${v.verificationMethod}`)}</span>}
       </p>
       <p className="text-sm font-semibold break-words text-neutral-900">{v.title}</p>
-      <PlainText text={v.text} className="mt-1 text-sm" />
-      <Blocks version={v} />
+      <div className="mt-1 text-sm"><RequirementContent version={v} alwaysText /></div>
     </div>
   )
 }
@@ -73,6 +72,7 @@ export function ItemComparison({ data, item, baseline }: { data: ReadData; item:
           {pkgFromItem.length ? pkgFromItem.map((s) => `${s.code} ${t('pkg.versionShort', { n: s.versionNumber ?? '?' })}`).join(', ') : '–'}
         </dd>
       </dl>
+      <DisplayToggles />
 
       {item.type === 'updated' && from && to && (
         <>

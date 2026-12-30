@@ -96,3 +96,7 @@ The import preview distinguishes five states. A registered current format is `co
 - Requirement content, revision comments, category names and prefixes are user data and are never translated.
 - Numbers use the language's conventions; dates always use `YYYY-MM-DD`.
 - Adding a new language must require only a new pack file and a selector entry, without code changes elsewhere.
+
+## Show text, tables and figures
+
+Lists that show whole requirements (library list, package editor, «Gjennomgang», project entries and change review) have «Vis» / “Show” with «Vis alt»/«Skjul alt» and three checkboxes: «Kravtekst», «Tabeller», «Figurer». One setting for the whole app, stored in the browser (`reqlib.display`), never in the JSON. Hidden tables or figures leave a marker such as «1 tabell skjult» that shows them again; numbering does not change. The requirement page, comparisons of wording and printed or exported documents always show everything. Shared code: `src/ui/requirements/Display.tsx`, `src/ui/settings/display.ts`.

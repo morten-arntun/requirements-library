@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { RequirementContent } from './Display'
 import { VerificationField } from './VerificationField'
 import { BlockEditor, Blocks, ReferencedText } from './Blocks'
 import { codePointOffset, insertReference } from '../../modules/documents'
@@ -42,12 +43,14 @@ function Meta({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
-export function VersionView({ version }: { version: RequirementVersion }) {
+/** One requirement version. `display` follows the shared «Vis» setting (lists, «Gjennomgang»); the requirement page shows everything. */
+export function VersionView({ version, display }: { version: RequirementVersion; display?: boolean }) {
   const { t } = useI18n()
   return (
     <div className="flex flex-col gap-3">
       <h3 className="text-base font-semibold break-words text-neutral-900">{version.title}</h3>
-      <ReferencedText version={version} className="text-sm leading-relaxed text-neutral-900" />
+      {!display && <ReferencedText version={version} className="text-sm leading-relaxed text-neutral-900" />}
+      {display && <RequirementContent version={version} />}
       <dl className="grid gap-3 rounded-lg border border-neutral-200 bg-neutral-50 p-3 sm:grid-cols-2">
         <Meta label={t('req.field.obligation')}>
           <ObligationBadge obligation={version.obligation} />
@@ -65,7 +68,7 @@ export function VersionView({ version }: { version: RequirementVersion }) {
           </Meta>
         )}
       </dl>
-      <Blocks version={version} />
+      {!display && <Blocks version={version} />}
     </div>
   )
 }
