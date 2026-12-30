@@ -113,7 +113,18 @@ export async function createFileValidator() {
     return [...issues, ...validateDomain(data as never, config).map(toFileIssue)]
   }
 
-  return { schema, file }
+  /** Per-subject set from a manifest path: files next to it, checksums, then full domain checks on the combination. */
+  const set = async (manifestFile: string): Promise<FileIssue[]> => {
+    const { combineSubjectSet } = await load<typeof import('../src/import-export/subjectSet')>('src/import-export/subjectSet.ts')
+    const dir = dirname(manifestFile)
+    const files = new Map<string, string>()
+    for (const f of readdirSync(dir, { recursive: true, encoding: 'utf8' })) if (f.endsWith('.json')) files.set(f.split('\\').join('/'), readFileSync(join(dir, f), 'utf8'))
+    const r = await combineSubjectSet(files)
+    if (!r.ok) return r.issues.map((i) => ({ path: '/' + i.path, code: i.code, params: { path: i.path }, severity: 'error' as const, message: translate('en', i.code, { path: i.path }) }))
+    return file(r.document)
+  }
+
+  return { schema, file, set }
 }
 
 /** Ajv reports `missingProperty`; the message templates use `{property}`. */
@@ -174,6 +185,17 @@ async function main() {
       const label = i.severity === 'error' ? '' : 'warning '
       console.log(`      ${label}${i.path}  ${i.code}: ${i.message}`)
       if (gha) console.log(`::${i.severity} file=${shown},title=${i.code}::${i.path} ${i.message}`)
+    }
+    // A manifest also checks its whole set: listed files, checksums, and domain rules on the combined library.
+    if (fileType === 'manifest' && !errors.length) {
+      const setIssues = await validator.set(file)
+      const setErrors = setIssues.filter((i) => i.severity === 'error')
+      if (setErrors.length) failed++
+      console.log(`${setErrors.length ? 'FAIL' : 'ok  '}  ${shown} (complete set)`)
+      for (const i of setIssues) {
+        console.log(`      ${i.severity === 'error' ? '' : 'warning '}${i.path}  ${i.code}: ${i.message}`)
+        if (gha) console.log(`::${i.severity} file=${shown},title=${i.code}::${i.path} ${i.message}`)
+      }
     }
   }
 
