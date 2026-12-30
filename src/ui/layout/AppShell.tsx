@@ -54,7 +54,7 @@ export function AppShell({ route, status, children }: { route: Route; status: St
       <PreviewBanner />
       <DemoBanner />
       <header className="border-b border-neutral-300 bg-white print:hidden">
-        <div className="mx-auto flex max-w-screen-2xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5 sm:gap-x-6">
+        <div className="mx-auto flex max-w-[120rem] flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5 sm:gap-x-6">
           <a href={routeHref({ view: 'library' })} className="flex items-center gap-2 rounded text-neutral-900">
             <span aria-hidden="true" className="inline-block size-3 rounded-sm bg-accent-700" />
             <span className="text-base font-semibold">{t('app.title')}</span>
@@ -76,7 +76,7 @@ export function AppShell({ route, status, children }: { route: Route; status: St
 
       {status?.changedSinceExport && <div className="print:hidden"><UnexportedChangesWarning exportHref={routeHref({ view: 'import-export' })} /></div>}
 
-      <div className="mx-auto flex w-full max-w-screen-2xl flex-1 flex-col md:flex-row">
+      <div className="mx-auto flex w-full max-w-[120rem] flex-1 flex-col md:flex-row">
         <nav aria-label={t('nav.main')} className="print:hidden border-b border-neutral-300 bg-white md:w-52 md:shrink-0 md:border-r md:border-b-0 md:bg-transparent">
           <ul className="flex flex-wrap gap-1 px-2 py-1.5 md:flex-col md:flex-nowrap md:px-2 md:py-3">
             {NAV_VIEWS.filter((view) => !HIDDEN_FROM_NAV.has(view)).map((view) => {
