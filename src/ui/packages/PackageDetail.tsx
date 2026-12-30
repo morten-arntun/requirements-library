@@ -26,6 +26,7 @@ import { useAuthor } from '../settings/author'
 import { useLibrary } from '../storage/LibraryContext'
 import { CompareVersions } from './CompareVersions'
 import { PublishDialog, RequirementPicker, TitleDialog } from './dialogs'
+import { CreatePackageDialog } from './CreatePackageDialog'
 import { PackageTree, type TreeActions } from './PackageTree'
 import { authorText, plural, useCommandWithIssues, usePackageCommand } from './helpers'
 import { AuthorNotice, IssueList } from './shared'
@@ -49,6 +50,7 @@ export function PackageDetail({ id }: { id: string }) {
   const [modal, setModal] = useState<Modal | undefined>(undefined)
   const [notice, setNotice] = useState('')
   const [comparing, setComparing] = useState(false)
+  const [copying, setCopying] = useState(false)
 
   const back = (
     <a href={routeHref({ view: 'packages' })} className="text-sm font-medium text-accent-700 underline underline-offset-2">
@@ -167,6 +169,9 @@ export function PackageDetail({ id }: { id: string }) {
                 >
                   {t('doc.open')}
                 </a>
+                <Button disabled={!author} onClick={() => setCopying(true)}>
+                  {t('pkg.action.copy')}
+                </Button>
                 {versions.length > 1 && (
                   <Button aria-pressed={comparing} onClick={() => setComparing((c) => !c)}>
                     {t('pkg.action.compare')}
@@ -355,6 +360,7 @@ export function PackageDetail({ id }: { id: string }) {
           >
             {modal?.kind === 'updateAll' && plural(t, 'pkg.updateAll', modal.count)}
           </ConfirmDialog>
+          <CreatePackageDialog open={copying} fromVersionId={pv.id} onClose={() => setCopying(false)} />
         </>
       )}
     </>

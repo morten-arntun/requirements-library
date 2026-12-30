@@ -22,6 +22,10 @@ export const packagesNbNO: { readonly [K in keyof typeof packagesEn]: string } =
   'pkg.field.codeHint': 'Store bokstaver, tall, bindestrek og understrek, f.eks. ANBUD_2027-01. Kan ikke endres senere.',
   'pkg.field.name': 'Navn',
   'pkg.field.description': 'Beskrivelse (valgfritt)',
+  'pkg.create.from': 'Start fra',
+  'pkg.create.fromEmpty': 'Tom pakke',
+  'pkg.create.fromHint': 'Seksjoner og eksakte kravversjoner kopieres inn i versjon 1 som utkast. Den nye pakken har ingen kobling til kilden; senere endringer i den ene påvirker ikke den andre.',
+  'pkg.action.copy': 'Kopier til ny pakke',
   'pkg.create.submit': 'Opprett kravpakke',
 
   'pkg.author.missing': 'Legg inn navn eller rolle under Innstillinger før du oppretter, publiserer eller reviderer pakkeversjoner.',
