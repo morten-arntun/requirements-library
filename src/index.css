@@ -16,6 +16,11 @@
 @layer base {
   html {
     color-scheme: light;
+  }
+  html[data-theme='dark'] {
+    color-scheme: dark;
+  }
+  html {
     -webkit-text-size-adjust: 100%;
   }
   body {
@@ -28,6 +33,85 @@
   /* Programmatic focus targets (view heading, main) are not interactive; no ring. */
   [tabindex="-1"]:focus {
     outline: none;
+  }
+}
+
+/* Dark theme (Settings › Utseende; default follows the OS). The palette is swapped in one place:
+   light tints become dark tints and dark text becomes light, so components need no dark: classes.
+   Screen only: printing and Save as PDF always use the light palette. */
+@media screen {
+  html[data-theme='dark'] {
+    --color-white: #1e2125;
+    --color-black: #ffffff;
+    --color-neutral-50: #262a2f;
+    --color-neutral-100: #14161a;
+    --color-neutral-200: #30353b;
+    --color-neutral-300: #424850;
+    --color-neutral-400: #5e656f;
+    --color-neutral-500: #8b929c;
+    --color-neutral-600: #a4aab3;
+    --color-neutral-700: #bcc1c8;
+    --color-neutral-800: #d4d8dd;
+    --color-neutral-900: #e7e9ec;
+    --color-neutral-950: #f4f5f6;
+
+    --color-accent-50: #172638;
+    --color-accent-100: #1d3150;
+    --color-accent-200: #2a4a70;
+    --color-accent-600: #6ea3d8;
+    --color-accent-700: #8fbbe6;
+    --color-accent-800: #aecdef;
+    --color-accent-900: #cbdff6;
+
+    --color-amber-50: #2b2211;
+    --color-amber-100: #3a2d13;
+    --color-amber-200: #574319;
+    --color-amber-300: #7a5c1e;
+    --color-amber-400: #a77b22;
+    --color-amber-500: #d29b2c;
+    --color-amber-600: #e2ae4c;
+    --color-amber-700: #ecc272;
+    --color-amber-800: #f3d496;
+    --color-amber-900: #f8e4b8;
+    --color-amber-950: #fcf2dc;
+
+    --color-red-50: #2e1618;
+    --color-red-100: #3e1b1e;
+    --color-red-200: #5e2529;
+    --color-red-300: #803036;
+    --color-red-400: #b04a50;
+    --color-red-500: #d96a6e;
+    --color-red-600: #ec8084;
+    --color-red-700: #f39d9f;
+    --color-red-800: #f7b9ba;
+    --color-red-900: #fad2d2;
+    --color-red-950: #fde8e8;
+
+    --color-green-50: #142619;
+    --color-green-100: #18321f;
+    --color-green-200: #214a2c;
+    --color-green-300: #2d6a3c;
+    --color-green-400: #3f8f52;
+    --color-green-500: #57b06b;
+    --color-green-600: #72c484;
+    --color-green-700: #92d4a0;
+    --color-green-800: #b2e2bc;
+    --color-green-900: #d0eed6;
+    --color-green-950: #e8f7eb;
+
+    --color-blue-50: #15233a;
+    --color-blue-100: #1a2d4d;
+    --color-blue-200: #24406b;
+    --color-blue-300: #2f5891;
+    --color-blue-600: #7aa8ec;
+    --color-blue-700: #98bdf1;
+    --color-blue-800: #b6d0f5;
+    --color-blue-900: #d2e2f9;
+  }
+  /* Figures are drawings made for a white page: keep them on white. */
+  html[data-theme='dark'] img[src^='data:image/svg'] {
+    background: #ffffff;
+    border-radius: 2px;
   }
 }
 

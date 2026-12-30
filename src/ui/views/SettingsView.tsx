@@ -2,12 +2,13 @@ import { useState } from 'react'
 import { EmptyState, PageHeader, cx } from '../components'
 import { useI18n } from '../i18n/I18nContext'
 import { routeHref } from '../routing'
+import { ThemeSettings } from '../settings/ThemeSettings'
 import { DemoModePanel } from '../demo/DemoMode'
 import { AuthorSettings, FormatSettings, LibrarySettings, PreviewReset } from '../requirements/Settings'
 import { SubjectAreasManager } from '../requirements/SubjectAreasManager'
 import { useLibrary } from '../storage/LibraryContext'
 
-type Tab = 'areas' | 'library' | 'author' | 'formats'
+type Tab = 'areas' | 'library' | 'author' | 'appearance' | 'formats'
 
 export function SettingsView() {
   const { t } = useI18n()
@@ -17,6 +18,7 @@ export function SettingsView() {
     { id: 'areas', label: t('settings.tab.areas') },
     { id: 'library', label: t('settings.tab.library') },
     { id: 'author', label: t('settings.tab.author') },
+    { id: 'appearance', label: t('theme.title') },
     { id: 'formats', label: t('format.settings.title') },
   ]
 
@@ -58,6 +60,10 @@ export function SettingsView() {
             {tab === 'author' ? (
               <div className="max-w-3xl">
                 <AuthorSettings />
+              </div>
+            ) : tab === 'appearance' ? (
+              <div className="max-w-3xl">
+                <ThemeSettings />
               </div>
             ) : tab === 'formats' ? (
               <div className="max-w-3xl">
