@@ -39,29 +39,37 @@ async function setup(page: Page) {
   await expect(d).toHaveCount(0)
   await page.goto(projectUrl)
 }
+const crumbs = (page: Page) => page.getByRole('navigation', { name: 'Breadcrumb' })
 const tab = (page: Page, name: string) => expect(page.getByRole('tab', { name })).toHaveAttribute('aria-selected', 'true')
 
-test('from the matrix: «Back to» and Back return to the matrix', async ({ page }) => {
+test('from the matrix: the path shows the tab, and both the path and Back return to it', async ({ page }) => {
   await setup(page)
   await page.getByRole('tab', { name: 'Requirement matrix' }).click()
   await page.getByRole('link', { name: 'DEMO-OTS-0002' }).click()
   await expect(page.getByTestId('pinned-notice')).toBeVisible()
-  await page.getByRole('link', { name: /Back to P-1/ }).click()
+  await expect(crumbs(page)).toHaveText(/Projects›P-1›Requirement matrix›DEMO-OTS-0002/)
+  await crumbs(page).getByRole('link', { name: 'Requirement matrix' }).click()
   await tab(page, 'Requirement matrix')
   await page.getByRole('link', { name: 'DEMO-OTS-0002' }).click()
   await page.goBack()
   await tab(page, 'Requirement matrix')
 })
-test('from a package in Overview, also after Compare and reload', async ({ page }) => {
+test('from a package in Overview: path with the package, also after Compare and reload', async ({ page }) => {
   await setup(page)
   await page.getByTestId('project-package-card').first().click()
   const view = page.getByTestId('project-package-view')
+  await expect(crumbs(page)).toHaveText(/Projects›P-1›DEMO-TENDER-1/)
   await view.getByRole('link', { name: 'DEMO-OTS-0002' }).click()
+  await expect(crumbs(page)).toHaveText(/Projects›P-1›DEMO-TENDER-1›DEMO-OTS-0002/)
   await page.getByRole('button', { name: /^Compare 1 → / }).click()
-  await page.getByRole('link', { name: /Back to P-1/ }).click()
+  await crumbs(page).getByRole('link', { name: 'DEMO-TENDER-1' }).click()
   await expect(view).toBeVisible()
+  // The project in the path goes to the overview
+  await crumbs(page).getByRole('link', { name: 'P-1' }).click()
+  await expect(view).toHaveCount(0)
+  await expect(page.getByTestId('project-package-card').first()).toBeVisible()
+  await page.getByTestId('project-package-card').first().click()
   await view.getByRole('link', { name: 'DEMO-OTS-0002' }).click()
-  await page.getByRole('button', { name: /^Compare 1 → / }).click()
   await page.goBack()
   await expect(view).toBeVisible()
   await page.reload()
@@ -71,31 +79,32 @@ test('from the history tab table', async ({ page }) => {
   await setup(page)
   await page.getByRole('tab', { name: 'Baselines and history' }).click()
   await page.getByRole('link', { name: 'DEMO-OTS-0002' }).click()
-  await page.getByRole('link', { name: /Back to P-1/ }).click()
+  await crumbs(page).getByRole('link', { name: 'Baselines and history' }).click()
   await tab(page, 'Baselines and history')
 })
-test('«Back to» also when the project uses the latest version', async ({ page }) => {
+test('the path is also shown when the project uses the latest version', async ({ page }) => {
   await setup(page)
-  await page.getByRole('tab', { name: 'Requirement matrix' }).click()
-  await tab(page, 'Requirement matrix')
   await page.evaluate(() => {
-    location.hash = '#/requirement/DEMO-OTS-0002?project=P-1'
+    location.hash = '#/requirement/DEMO-OTS-0002?project=P-1&tab=matrix'
   })
   await expect(page.getByRole('heading', { level: 1 })).toContainText('DEMO-OTS-0002')
   await expect(page.getByTestId('pinned-notice')).toHaveCount(0)
-  await page.getByRole('link', { name: /Back to P-1/ }).click()
+  await crumbs(page).getByRole('link', { name: 'Requirement matrix' }).click()
   await tab(page, 'Requirement matrix')
 })
 test('from a search hit in Overview', async ({ page }) => {
   await setup(page)
   await page.getByLabel('Search all requirements in the project').fill('DEMO-OTS-0002')
   await page.getByRole('link', { name: 'DEMO-OTS-0002' }).first().click()
+  await expect(crumbs(page)).toHaveText(/Projects›P-1›DEMO-OTS-0002/)
   await page.goBack()
   await tab(page, 'Overview')
 })
-test('opened directly: «Back to» opens the project', async ({ page }) => {
+test('opened directly: the path opens the project and the project list', async ({ page }) => {
   await setup(page)
   await page.goto('./#/requirement/DEMO-OTS-0002?version=1&project=P-1')
-  await page.getByRole('link', { name: /Back to P-1/ }).click()
+  await crumbs(page).getByRole('link', { name: 'P-1' }).click()
   await tab(page, 'Overview')
+  await crumbs(page).getByRole('link', { name: 'Projects' }).click()
+  await expect(page).toHaveURL(/#\/projects$/)
 })

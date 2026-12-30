@@ -122,8 +122,8 @@ test('create project, take into use, review a library revision, publish and expo
   await expect(page.getByTestId('pinned-notice')).toContainText('version 1, which is used in')
   await page.getByRole('button', { name: /^Compare 1 → / }).click()
   await expect(page.getByRole('button', { name: /^Compare 1 → / })).toHaveAttribute('aria-pressed', 'true')
-  // «Back to» and the browser's Back return to the same tab
-  await page.getByRole('link', { name: /Back to / }).click()
+  // The path and the browser's Back return to the same tab
+  await page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Requirement matrix' }).click()
   await expect(page.getByRole('tab', { name: 'Requirement matrix' })).toHaveAttribute('aria-selected', 'true')
   await page.goForward()
   await expect(page.getByTestId('pinned-notice')).toBeVisible()

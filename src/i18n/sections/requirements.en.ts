@@ -318,5 +318,4 @@ export const requirementsEn = {
   'req.pinned.noticeProject': 'You are viewing version {n}, which is used in {project}. The current version is {current}.',
   'req.pinned.showCurrent': 'Show version {n}',
   'req.pinned.compare': 'Compare {from} → {to}',
-  'req.pinned.backToProject': 'Back to {project}',
 } as const

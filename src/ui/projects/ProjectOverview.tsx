@@ -163,7 +163,17 @@ function PackageView({
     const r = rid ? byReq.get(rid) : undefined
     if (!r || shown.has(r.entry.requirementId)) return null
     shown.add(r.entry.requirementId)
-    return <EntryCard project={project} key={r.entry.requirementId} r={r} current={summary.source.packageVersionId} change={changeOf.get(r.entry.requirementId)} extra={extra} />
+    return (
+      <EntryCard
+        project={project}
+        packageCode={summary.source.code}
+        key={r.entry.requirementId}
+        r={r}
+        current={summary.source.packageVersionId}
+        change={changeOf.get(r.entry.requirementId)}
+        extra={extra}
+      />
+    )
   }
   const items = pv?.items ?? []
   const loose = items.filter((n) => n.kind === 'requirement')
@@ -222,7 +232,15 @@ function PackageView({
         <section className="overflow-hidden rounded border border-neutral-200 bg-white">
           <h3 className="border-b border-neutral-200 px-3 py-2 text-sm font-semibold text-neutral-900">{t('project.overview.notInPackage')}</h3>
           {rest.map((r) => (
-            <EntryCard project={project} key={r.entry.requirementId} r={r} current={summary.source.packageVersionId} change={changeOf.get(r.entry.requirementId)} extra={extra} />
+            <EntryCard
+              project={project}
+              packageCode={summary.source.code}
+              key={r.entry.requirementId}
+              r={r}
+              current={summary.source.packageVersionId}
+              change={changeOf.get(r.entry.requirementId)}
+              extra={extra}
+            />
           ))}
         </section>
       )}
@@ -230,13 +248,27 @@ function PackageView({
   )
 }
 
-function EntryCard({ r, current, change, extra, project }: { project?: string; r: ResolvedEntry; current: string; change?: string; extra?: (r: ResolvedEntry) => ReactNode }) {
+function EntryCard({
+  r,
+  current,
+  change,
+  extra,
+  project,
+  packageCode,
+}: {
+  project?: string
+  packageCode?: string
+  r: ResolvedEntry
+  current: string
+  change?: string
+  extra?: (r: ResolvedEntry) => ReactNode
+}) {
   const { t } = useI18n()
   const others = r.sources.filter((s) => s.packageVersionId !== current)
   return (
     <article className="border-t border-neutral-100 px-3 py-2.5 first:border-t-0" data-testid="project-entry">
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <a href={pinnedHref(r, project)} className="font-mono text-xs font-medium text-accent-700 underline underline-offset-2">
+        <a href={pinnedHref(r, project, packageCode ? { package: packageCode } : {})} className="font-mono text-xs font-medium text-accent-700 underline underline-offset-2">
           {r.code || '–'}
         </a>
         <span className="text-sm font-semibold break-words text-neutral-900">{r.title}</span>
