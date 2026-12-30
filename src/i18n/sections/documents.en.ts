@@ -16,4 +16,9 @@ export const documentsEn = {
   'doc.references': 'References in the requirement text',
   'doc.insertReference': 'Insert reference in text',
   'doc.textPreview': 'The requirement text will read:',
+  'doc.word': "Download Word (.docx)",
+  'doc.wordBusy': "Creating Word file…",
+  'doc.wordDone': "Downloaded {file}.",
+  'doc.wordFailed': "The Word file could not be created: {message}",
+  'doc.figureUnavailable': "Figure could not be converted",
 } as const

@@ -1,5 +1,9 @@
 # Export and GitHub
 
+### Word export
+
+The package document view offers «Last ned Word (.docx)» / “Download Word (.docx)” next to print. The file has the same selection, order, numbering, captions and references as the preview: package code, name, version and status, then sections as headings, each requirement as a heading (`code – title`) with obligation, verification method and version, the prose with resolved references, its tables (heading row repeated on every page, rows not split) and figures, and the source reference. Approved SVG figures are converted to PNG in the browser (2× resolution) with their alternative text; nothing leaves the browser. Blocked figures block the Word export as they block print. Built with the `docx` library, loaded only when used. Code: `src/import-export/docx.ts`.
+
 ### Generated captions
 
 For each occurrence, render wording first, then the mixed block list in its stored order, then any included source references. Before rendering prose, assign numbers across the final selection. Expand each [reference](data-model.md#block-references) to the localised type and number of the target in that occurrence. If a package repeats a requirement, each occurrence must point to its own blocks. Preview and print must agree; never silently omit an unresolved target.
