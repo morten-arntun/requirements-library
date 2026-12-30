@@ -23,7 +23,7 @@ These automated checks are mandatory for every schema release. Use synthetic fix
 | Same format, different app build | No migration or upgrade notice. Normal validation and conflict detection still apply. |
 | Invalid input or chain | Reject missing, malformed, unknown and newer versions, invalid source data, missing steps, invalid intermediate output and lossy mappings. A newer version prompts an app update. No partial writes. |
 | Import safety | Review warnings require acknowledgement; errors cannot be bypassed. Simulate cancellation, a failing second step, a conflict and a transaction failure. Verify unchanged original and working data in every case. |
-| History and round trip | Confirm a legacy import, export a current backup and reimport without false conflicts. Verify all [preservation invariants](data-model.md#permanent-compatibility-contract), including exact published versions and baselines despite newer library revisions. Real edits to published content still conflict. |
+| History and round trip | Confirm a legacy import, export a current backup and reimport without false conflicts. Verify all [preservation invariants](file-formats.md#permanent-compatibility-contract), including exact published versions and baselines despite newer library revisions. Real edits to published content still conflict. |
 | Offline UI | In both language packs check preview, impact, controls, success and backup action. Settings shows the complete history and supported versions without network access. |
 | Other storage paths | Test upgrade and rollback of affected IndexedDB stores. Opening a read-only project file never imports it, changes the library or rewrites its stored hash. |
 

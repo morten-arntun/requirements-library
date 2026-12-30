@@ -42,7 +42,7 @@ CI (`.github/workflows/ci.yml`) runs all checks on every push and pull request. 
 
 ## Specification
 
-The master specification is in [docs/](docs/README.md): goals and principles (`spec.md`), data model and JSON Schemas (`data-model.md`, `schemas/`), workflow, export, UI, technical decisions and acceptance criteria.
+The master specification is in [docs/](docs/README.md): goals and principles (`spec.md`), data model (`data-model.md`), file formats and migration (`file-formats.md`, `schemas/`), workflow, export, UI, technical decisions and acceptance criteria. Agents start with [AGENTS.md](AGENTS.md).
 
 ## Configuration
 
