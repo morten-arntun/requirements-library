@@ -120,7 +120,32 @@ test('create project, take into use, review a library revision, publish and expo
   await expect(ots1.getByText(/Newer version [0-9]+ available/)).toBeVisible()
   await ots1.getByRole('link', { name: 'DEMO-OTS-0001' }).click()
   await expect(page.getByTestId('pinned-notice')).toContainText('version 1, which is used in')
+  await page.getByRole('button', { name: /^Compare 1 → / }).click()
+  await expect(page.getByRole('button', { name: /^Compare 1 → / })).toHaveAttribute('aria-pressed', 'true')
+  // «Back to» and the browser's Back return to the same tab
   await page.getByRole('link', { name: /Back to / }).click()
+  await expect(page.getByRole('tab', { name: 'Requirement matrix' })).toHaveAttribute('aria-selected', 'true')
+  await page.goForward()
+  await expect(page.getByTestId('pinned-notice')).toBeVisible()
+  await page.goBack()
+  await expect(page.getByRole('tab', { name: 'Requirement matrix' })).toHaveAttribute('aria-selected', 'true')
+  // From a package in «Oversikt» Back returns to that package
+  await page.getByRole('tab', { name: 'Overview' }).click()
+  await page.getByTestId('project-package-card').first().click()
+  await page.getByTestId('project-package-view').getByRole('link', { name: 'DEMO-OTS-0001' }).click()
+  await expect(page.getByTestId('pinned-notice')).toBeVisible()
+  await page.goBack()
+  await expect(page.getByTestId('project-package-view')).toBeVisible()
+  // The package page lists projects in a dialog
+  await page.goto('./#/packages')
+  await page.getByRole('link', { name: /DEMO-TENDER-1/ }).first().click()
+  const versionSelect = page.getByLabel('Package version')
+  const v1 = await versionSelect.locator('option', { hasText: 'Version 1 ' }).getAttribute('value')
+  await versionSelect.selectOption(v1!)
+  await page.getByRole('button', { name: /^Used in projects \(/ }).click()
+  await expect(page.getByTestId('package-usage-list')).toContainText('P-2027-014')
+  await page.keyboard.press('Escape')
+  await page.goto(projectUrl)
   await expect(page.getByRole('tab', { name: 'Overview' })).toBeVisible()
 
   // Export the project file

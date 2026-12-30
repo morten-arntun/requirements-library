@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { LibraryData, ProjectBaseline } from '../../core/models'
 import { formatDate } from '../../core/time'
 import type { ValidationIssue } from '../../core/validation/schemaValidator'
@@ -142,7 +142,7 @@ function BaselineHistory({ baselines, selectedId, onShow }: { baselines: Project
   )
 }
 
-export function ProjectDetail({ id }: { id: string }) {
+export function ProjectDetail({ id, initialTab, initialPackage }: { id: string; initialTab?: string; initialPackage?: string }) {
   const { t } = useI18n()
   const { data, loading } = useLibrary()
   const [author] = useAuthor()
@@ -153,7 +153,16 @@ export function ProjectDetail({ id }: { id: string }) {
   const [itemId, setItemId] = useState<string | undefined>(undefined)
   const [modal, setModal] = useState<Modal | undefined>(undefined)
   const [notice, setNotice] = useState('')
-  const [tab, setTab] = useState<Tab>('overview')
+  const [tab, setTab] = useState<Tab>((TABS as readonly string[]).includes(initialTab ?? '') ? (initialTab as Tab) : 'overview')
+  // Package code open in «Oversikt».
+  const [openPackage, setOpenPackage] = useState<string | undefined>(initialPackage)
+  // Keep tab and open package in the address without new history entries, so Back from a requirement returns here.
+  useEffect(() => {
+    const p = data && findProject(data, id)
+    if (!p) return
+    const href = routeHref({ view: 'projects', id: p.code || p.id, ...(tab !== 'overview' ? { tab } : {}), ...(tab === 'overview' && openPackage ? { package: openPackage } : {}) })
+    if (window.location.hash !== href) history.replaceState(history.state, '', href)
+  }, [data, id, tab, openPackage])
 
   const back = (
     <a href={routeHref({ view: 'projects' })} className="text-sm font-medium text-accent-700 underline underline-offset-2">
@@ -452,6 +461,8 @@ export function ProjectDetail({ id }: { id: string }) {
             <div role="tabpanel" id="project-tabpanel" aria-labelledby={`project-tab-${tab}`} className="flex flex-col gap-4">
               {tab === 'overview' && (
                 <ProjectOverview
+                  openPackage={openPackage}
+                  onOpenPackage={setOpenPackage}
                   project={project.code}
                   key={selected.id}
                   data={data}

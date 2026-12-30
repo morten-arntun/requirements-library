@@ -18,7 +18,7 @@ import {
   type NodePath,
 } from '../../modules/packages'
 import { MAX_SECTION_DEPTH } from '../../core/validation/validateReferences'
-import { Badge, Button, ConfirmDialog, EmptyState, PageHeader, Select, StatusBadge } from '../components'
+import { Button, ConfirmDialog, Dialog, EmptyState, PageHeader, Select, StatusBadge } from '../components'
 import { useI18n } from '../i18n/I18nContext'
 import { routeHref } from '../routing'
 import { slugFor } from '../slugs'
@@ -48,6 +48,7 @@ export function PackageDetail({ id }: { id: string }) {
   const execIssues = usePackageCommand()
   const [selectedId, setSelectedId] = useState<string | undefined>(undefined)
   const [modal, setModal] = useState<Modal | undefined>(undefined)
+  const [usageOpen, setUsageOpen] = useState(false)
   const [notice, setNotice] = useState('')
   const [comparing, setComparing] = useState(false)
 
@@ -131,11 +132,11 @@ export function PackageDetail({ id }: { id: string }) {
                   }))}
                 />
                 <StatusBadge status={pv.status} />
-                {usage.map((u) => (
-                  <a key={u.baselineId} href={routeHref(slugFor(data, { view: 'projects', id: u.projectId }))} className="rounded-sm underline-offset-2 hover:underline">
-                    <Badge tone="accent">{t('pkg.inUse', { project: u.projectCode, n: u.baselineNumber })}</Badge>
-                  </a>
-                ))}
+                {usage.length > 0 && (
+                  <Button size="sm" onClick={() => setUsageOpen(true)}>
+                    {t('pkg.inUse.button', { count: usage.length })}
+                  </Button>
+                )}
               </div>
               <div className="flex flex-wrap gap-2">
                 {editable && (
@@ -204,7 +205,6 @@ export function PackageDetail({ id }: { id: string }) {
 
             <div className="flex flex-col gap-3 border-t border-neutral-200 px-3 py-3">
               <p className="text-sm text-neutral-700">{editable ? t('pkg.draftNotice') : t('pkg.publishedNotice')}</p>
-              {usage.length > 0 && <p className="text-sm text-neutral-700">{t('pkg.inUse.notice')}</p>}
               {!editable && draft && (
                 <p className="flex flex-wrap items-center gap-2 text-sm text-neutral-800">
                   {t('pkg.openDraft', { n: draft.versionNumber })}
@@ -215,10 +215,7 @@ export function PackageDetail({ id }: { id: string }) {
               )}
 
               {outdated.length > 0 && (
-                <div
-                  role="status"
-                  className="flex flex-wrap items-center justify-between gap-2 rounded border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900"
-                >
+                <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
                   <span>
                     <span aria-hidden="true">⚠ </span>
                     {plural(t, 'pkg.outdated', outdated.length)}
@@ -261,9 +258,7 @@ export function PackageDetail({ id }: { id: string }) {
           </section>
         )}
 
-        {pv && comparing && versions.length > 1 && (
-          <CompareVersions key={pv.id} data={data} versions={versions} initialTo={pv} onClose={() => setComparing(false)} />
-        )}
+        {pv && comparing && versions.length > 1 && <CompareVersions key={pv.id} data={data} versions={versions} initialTo={pv} onClose={() => setComparing(false)} />}
       </div>
 
       {pv && editable && author && (
@@ -358,6 +353,22 @@ export function PackageDetail({ id }: { id: string }) {
             {modal?.kind === 'updateAll' && plural(t, 'pkg.updateAll', modal.count)}
           </ConfirmDialog>
         </>
+      )}
+      {pv && (
+        <Dialog open={usageOpen} onClose={() => setUsageOpen(false)} title={t('pkg.inUse.title', { n: pv.versionNumber })}>
+          <p className="mb-2 text-sm text-neutral-700">{t('pkg.inUse.notice')}</p>
+          <ul className="divide-y divide-neutral-100 rounded border border-neutral-200" data-testid="package-usage-list">
+            {usage.map((u) => (
+              <li key={u.baselineId} className="flex flex-wrap items-baseline gap-x-3 px-3 py-1.5 text-sm">
+                <a href={routeHref(slugFor(data, { view: 'projects', id: u.projectId }))} className="font-mono text-xs font-medium text-accent-700 underline underline-offset-2">
+                  {u.projectCode}
+                </a>
+                <span className="min-w-0 flex-1 break-words">{data.projects?.find((p) => p.id === u.projectId)?.name}</span>
+                <span className="text-xs text-neutral-700">{t('pkg.inUse.baseline', { n: u.baselineNumber })}</span>
+              </li>
+            ))}
+          </ul>
+        </Dialog>
       )}
     </>
   )

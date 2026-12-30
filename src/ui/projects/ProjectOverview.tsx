@@ -25,7 +25,12 @@ export function ProjectOverview({
   onOpenChanges,
   extra,
   project,
+  openPackage,
+  onOpenPackage,
 }: {
+  /** Code of the package shown, kept in the address by the caller. */
+  openPackage?: string
+  onOpenPackage: (code: string | undefined) => void
   data: LibraryData
   project?: string
   baseline: ProjectBaseline
@@ -38,14 +43,13 @@ export function ProjectOverview({
   extra?: (r: ResolvedEntry) => ReactNode
 }) {
   const { t } = useI18n()
-  const [openPv, setOpenPv] = useState<string>()
   const [query, setQuery] = useState('')
   const rows = useMemo(() => resolveEntries(data, baseline), [data, baseline])
   const summaries = useMemo(() => packageSummaries(data, baseline, changes), [data, baseline, changes])
   const changeOf = useMemo(() => new Map(changes.map((c) => [c.requirementId, c.type])), [changes])
-  const open = summaries.find((s) => s.source.packageVersionId === openPv)
+  const open = openPackage ? summaries.find((s) => s.source.code === openPackage) : undefined
 
-  if (open) return <PackageView project={project} data={data} summary={open} rows={rows} changeOf={changeOf} extra={extra} onBack={() => setOpenPv(undefined)} />
+  if (open) return <PackageView project={project} data={data} summary={open} rows={rows} changeOf={changeOf} extra={extra} onBack={() => onOpenPackage(undefined)} />
 
   const hits = query.trim() ? filterEntries(rows, query) : []
   const deviations = rows.filter((r) => r.deviation).length
@@ -99,7 +103,7 @@ export function ProjectOverview({
           <li key={s.source.packageVersionId}>
             <button
               type="button"
-              onClick={() => setOpenPv(s.source.packageVersionId)}
+              onClick={() => onOpenPackage(s.source.code)}
               aria-label={t('project.overview.openPackage', {
                 name: `${s.source.code} ${s.source.name}`,
               })}

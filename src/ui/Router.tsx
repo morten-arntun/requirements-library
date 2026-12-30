@@ -12,7 +12,7 @@ export function RouteView({ route }: { route: Route }) {
     case 'packages':
       return <PackagesView id={route.id} document={route.document} />
     case 'projects':
-      return <ProjectsView id={route.id} />
+      return <ProjectsView id={route.id} tab={route.tab} pkg={route.package} />
     case 'import-export':
       return <ImportExportView />
     case 'settings':

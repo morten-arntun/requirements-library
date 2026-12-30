@@ -172,8 +172,10 @@ describe('projects view', () => {
     // The package view links the project code.
     await goTo(`#/package/${id('018')}`)
     await user.selectOptions(await screen.findByLabelText('Package version'), id('01a'))
-    expect((await screen.findByRole('link', { name: /P-2027-014/ })).getAttribute('href')).toBe(`#/project/${project().code}`)
+    await user.click(await screen.findByRole('button', { name: 'Used in projects (1)' }))
+    expect((await within(dialog()).findByRole('link', { name: /P-2027-014/ })).getAttribute('href')).toBe(`#/project/${project().code}`)
 
+    await user.click(within(dialog()).getAllByRole('button', { name: /Close/ })[0])
     await goTo(`#/project/${project().id}`)
     const counts = await screen.findByTestId('project-change-counts')
     expect(counts.textContent).toMatch(/New version2/)

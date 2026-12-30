@@ -25,7 +25,7 @@ import {
 import { Badge, Button, ConfirmDialog, ObligationBadge, PageHeader, Panel, Select, StatusBadge, TextField } from '../components'
 import { slugFor } from '../slugs'
 import { useI18n } from '../i18n/I18nContext'
-import { navigate, routeHref } from '../routing'
+import { navigate, previousProjectHref, routeHref } from '../routing'
 import { CategoryPicker } from './CategoryPicker'
 import { ComparePanel } from './Compare'
 import { authorLabel } from './format'
@@ -389,20 +389,27 @@ export function RequirementDetail({ data, requirement, pinned, project }: { data
                   : t('req.pinned.notice', { n: pinnedVersion.versionNumber, current: published.versionNumber })}
               </p>
               <div className="mb-3 flex flex-wrap gap-2">
+                {projectItem && (
+                  <a
+                    href={previousProjectHref(projectItem.code) ?? routeHref(slugFor(data, { view: 'projects', id: projectItem.id }))}
+                    onClick={(e) => {
+                      // Same as the browser's Back when coming from the project: keeps the history short.
+                      if (previousProjectHref(projectItem.code)) {
+                        e.preventDefault()
+                        history.back()
+                      }
+                    }}
+                    className="inline-flex items-center px-1 py-1 text-sm font-medium text-accent-700 underline underline-offset-2"
+                  >
+                    ← {t('req.pinned.backToProject', { project: projectItem.code })}
+                  </a>
+                )}
                 <a
                   href={routeHref(slugFor(data, { view: 'requirement', id: requirement.id }))}
                   className="inline-flex items-center rounded border border-neutral-300 bg-white px-2.5 py-1 text-sm font-medium text-neutral-800 hover:bg-neutral-50"
                 >
                   {t('req.pinned.showCurrent', { n: published.versionNumber })}
                 </a>
-                {projectItem && (
-                  <a
-                    href={routeHref(slugFor(data, { view: 'projects', id: projectItem.id }))}
-                    className="inline-flex items-center px-1 py-1 text-sm font-medium text-accent-700 underline underline-offset-2"
-                  >
-                    ← {t('req.pinned.backToProject', { project: projectItem.code })}
-                  </a>
-                )}
                 <Button size="sm" aria-pressed={comparing} onClick={() => setComparing((c) => !c)}>
                   {t('req.pinned.compare', { from: pinnedVersion.versionNumber, to: published.versionNumber })}
                 </Button>

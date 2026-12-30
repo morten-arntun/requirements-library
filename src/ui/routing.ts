@@ -12,7 +12,8 @@ export type Route =
   /** `version` and `project`: opened from a project that uses that version (#/requirement/<id>?version=1&project=<code>). */
   | { view: 'requirement'; id?: string; version?: number; project?: string }
   | { view: 'packages'; id?: string; document?: number }
-  | { view: 'projects'; id?: string }
+  /** `tab` and `package` keep the open tab and package, so Back returns to the same view. */
+  | { view: 'projects'; id?: string; tab?: string; package?: string }
   | { view: 'import-export' }
   | { view: 'settings' }
   | { view: 'not-found'; path: string }
@@ -43,7 +44,10 @@ export function parseHash(hash: string): Route {
     case 'project': {
       // Project detail: #/project/<id> (shown in the projects view)
       const id = rest.length ? decodeURIComponent(rest.join('/')) : undefined
-      return id ? { view: 'projects', id } : { view: 'not-found', path }
+      if (!id) return { view: 'not-found', path }
+      const tab = params.get('tab') ?? undefined
+      const pkg = params.get('package') ?? undefined
+      return { view: 'projects', id, ...(tab ? { tab } : {}), ...(pkg ? { package: pkg } : {}) }
     }
     case 'review':
     case 'packages':
@@ -64,7 +68,12 @@ export function routeHref(route: Exclude<Route, { view: 'not-found' }>): string 
     return `#/requirement/${encodeURIComponent(route.id)}${q.size ? `?${q}` : ''}`
   }
   if (route.view === 'packages' && route.id) return `#/package/${encodeURIComponent(route.id)}${route.document ? `/document/${route.document}` : ''}`
-  if (route.view === 'projects' && route.id) return `#/project/${encodeURIComponent(route.id)}`
+  if (route.view === 'projects' && route.id) {
+    const q = new URLSearchParams()
+    if (route.tab) q.set('tab', route.tab)
+    if (route.package) q.set('package', route.package)
+    return `#/project/${encodeURIComponent(route.id)}${q.size ? `?${q}` : ''}`
+  }
   return `#/${route.view}`
 }
 
@@ -78,6 +87,18 @@ function subscribe(cb: () => void) {
 }
 
 const getHash = () => window.location.hash
+
+// The address before the latest navigation, so a «Tilbake til» link can return to the exact view (tab, open package).
+let previous = ''
+if (typeof window !== 'undefined')
+  window.addEventListener('hashchange', (e) => {
+    previous = e.oldURL.includes('#') ? e.oldURL.slice(e.oldURL.indexOf('#')) : ''
+  })
+
+/** The previous address if it was a page of this project (#/project/<code>...), else undefined. */
+export function previousProjectHref(project: string): string | undefined {
+  return previous.startsWith(`#/project/${encodeURIComponent(project)}`) ? previous : undefined
+}
 
 export function useHashRoute(): Route {
   const hash = useSyncExternalStore(subscribe, getHash, () => '')
