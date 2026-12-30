@@ -4,16 +4,7 @@ import type { Author, LibraryData, ProjectBaseline, Requirement, RequirementVers
 import type { ValidationIssue } from '../../core/validation/schemaValidator'
 import { formatDate } from '../../core/time'
 import { diffWords } from '../../modules/revisions/diff'
-import {
-  decide,
-  defaultDeviationVersion,
-  deviationVersionChoices,
-  refsOfPackageVersions,
-  sourcePackage,
-  undecide,
-  type Decision,
-  type ProjectResult,
-} from '../../modules/projects'
+import { decide, defaultDeviationVersion, deviationVersionChoices, refsOfPackageVersions, sourcePackage, undecide, type Decision, type ProjectResult } from '../../modules/projects'
 import { Button, ObligationBadge, Select, StatusBadge } from '../components'
 import { useI18n } from '../i18n/I18nContext'
 import { authorText } from '../packages/helpers'
@@ -31,10 +22,16 @@ function VersionBox({ v, label }: { v: RequirementVersion; label: string }) {
       <p className="mb-1 flex flex-wrap items-center gap-1.5 text-xs font-medium text-neutral-700">
         {label} · {t('project.entries.versionValue', { n: v.versionNumber })}
         <ObligationBadge obligation={v.obligation} />
-        {v.verificationMethod && <span>{t('req.field.verificationMethod')}: {t(`verification.${v.verificationMethod}`)}</span>}
+        {v.verificationMethod && (
+          <span>
+            {t('req.field.verificationMethod')}: {t(`verification.${v.verificationMethod}`)}
+          </span>
+        )}
       </p>
       <p className="text-sm font-semibold break-words text-neutral-900">{v.title}</p>
-      <div className="mt-1 text-sm"><RequirementContent version={v} alwaysText /></div>
+      <div className="mt-1 text-sm">
+        <RequirementContent version={v} alwaysText />
+      </div>
     </div>
   )
 }
@@ -77,8 +74,7 @@ export function ItemComparison({ data, item, baseline }: { data: ReadData; item:
       {item.type === 'updated' && from && to && (
         <>
           <p className="text-xs text-neutral-700">
-            <del className="bg-red-100 px-0.5 text-red-900">{t('req.compare.removed')}</del>{' '}
-            <ins className="bg-green-100 px-0.5 text-green-900">{t('req.compare.added')}</ins>{' '}
+            <del className="bg-red-100 px-0.5 text-red-900">{t('req.compare.removed')}</del> <ins className="bg-green-100 px-0.5 text-green-900">{t('req.compare.added')}</ins>{' '}
             {t('project.item.fromTo', { from: from.versionNumber, to: to.versionNumber })}
           </p>
           <div>
@@ -90,7 +86,9 @@ export function ItemComparison({ data, item, baseline }: { data: ReadData; item:
             <DiffText segments={diffWords(from.text, to.text)} label={t('req.field.text')} />
           </div>
           {from.verificationMethod !== to.verificationMethod && (
-            <p className="text-sm">{t('req.field.verificationMethod')}: {t(`verification.${from.verificationMethod ?? 'unspecified'}`)} → {t(`verification.${to.verificationMethod ?? 'unspecified'}`)}</p>
+            <p className="text-sm">
+              {t('req.field.verificationMethod')}: {t(`verification.${from.verificationMethod ?? 'unspecified'}`)} → {t(`verification.${to.verificationMethod ?? 'unspecified'}`)}
+            </p>
           )}
           {from.obligation !== to.obligation && (
             <p className="flex flex-wrap items-center gap-1.5 text-sm text-neutral-800">
@@ -187,7 +185,14 @@ export function DecisionForm({
         e.preventDefault()
         if (!author || !decision) return
         const found = await run(
-          decide(data, baseline.id, item.id, decision, { comment, deviationText, chosenVersionId: decision === 'deviation' && item.type !== 'deviationOnly' ? chosen : undefined }, author),
+          decide(
+            data,
+            baseline.id,
+            item.id,
+            decision,
+            { comment, deviationText, chosenVersionId: decision === 'deviation' && item.type !== 'deviationOnly' ? chosen : undefined },
+            author,
+          ),
         )
         setIssues(found)
         if (!found.length) onDecided()

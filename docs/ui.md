@@ -12,7 +12,7 @@ In [PR preview builds](pr-previews.md), show a persistent text banner above the 
 - Library overview with subject areas, search, filtering and requirement ID.
 - Requirement view with current published version, draft, history, revision comments, source reference and obligation level. Source references are shown as plain text; only `http`/`https` URLs are made clickable.
 - Actions: "New requirement", "Create revision", "Discard draft", "Delete unpublished requirement", "Publish revision", "Withdraw", "Reactivate", "Compare versions".
-- Package view with status (draft/published), exact version references, a warning about newer available requirement versions, the actions "Publish package version", "Create revision", "Discard draft" and "Compare versions", and an "In use by <project> (baseline n)" badge.
+- Package view with status (draft/published), exact version references, a warning about newer available requirement versions, the actions "Publish package version", "Create revision", "Discard draft" and "Compare versions", and a «Brukes i prosjekter (n)» button that lists the projects and baselines using the version in a dialog.
 - "Import JSON", "Export complete backup", "Export for sharing" (with options for author and source references), "Export by subject".
 - Settings in tabs: Subject areas and categories (searchable list of subject areas, one area edited at a time, categories as a collapsible tree with subcategories at any depth), Library (name and prefix), Author.
 - Language selector (English / Norsk bokmål).

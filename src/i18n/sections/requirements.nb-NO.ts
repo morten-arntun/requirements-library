@@ -304,4 +304,10 @@ export const requirementsNbNO: { readonly [K in keyof typeof requirementsEn]: st
   'paste.empty': "Utklippstavlen inneholder ingen celler.",
   'paste.multipleRanges': "Utklippstavlen inneholder flere områder. Kopier ett rektangulært område.",
   'paste.inconsistentWidth': "Radene har ulikt antall celler. Kopier ett rektangulært område.",
+  'req.pinned.title': 'Versjon {n} – brukes i prosjektet',
+  'req.pinned.notice': 'Du ser versjon {n}. Gjeldende versjon er {current}.',
+  'req.pinned.noticeProject': 'Du ser versjon {n}, som brukes i {project}. Gjeldende versjon er {current}.',
+  'req.pinned.showCurrent': 'Vis versjon {n}',
+  'req.pinned.compare': 'Sammenlign {from} → {to}',
+  'req.pinned.backToProject': 'Tilbake til {project}',
 }

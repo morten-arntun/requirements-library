@@ -321,10 +321,15 @@ describe('package versioning', () => {
     const user = userEvent.setup()
     await goTo(`#/package/${id('018')}`)
     await user.selectOptions(await screen.findByLabelText('Package version'), id('01a'))
-    expect(screen.getByText('In use by P-2027 (baseline 1)')).toBeTruthy()
+    // One button instead of a badge per project; the list is in a dialog.
+    await user.click(screen.getByRole('button', { name: 'Used in projects (1)' }))
+    const list = within(screen.getByTestId('package-usage-list'))
+    expect(list.getByRole('link', { name: 'P-2027' }).getAttribute('href')).toBe('#/project/P-2027')
+    expect(list.getByText('Baseline 1')).toBeTruthy()
     expect(screen.getByText('This version is used by a project baseline and can never be deleted.')).toBeTruthy()
+    await user.keyboard('{Escape}')
     await user.selectOptions(screen.getByLabelText('Package version'), id('01b'))
-    expect(screen.queryByText(/In use by/)).toBeNull()
+    expect(screen.queryByRole('button', { name: /Used in projects/ })).toBeNull()
   })
 
   it('uses Norwegian texts for versioning', async () => {
@@ -335,7 +340,7 @@ describe('package versioning', () => {
     expect(await screen.findByRole('button', { name: 'Forkast utkast' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Sammenlign versjoner' })).toBeTruthy()
     await user.selectOptions(screen.getByLabelText('Pakkeversjon'), id('01a'))
-    expect(screen.getByText('I bruk i P-2027 (grunnlag 1)')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Brukes i prosjekter (1)' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Opprett revisjon' })).toBeNull() // a draft exists
   })
 })
