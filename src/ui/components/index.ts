@@ -6,3 +6,4 @@ export { Badge, StatusBadge, ObligationBadge, type BadgeTone, type StatusValue }
 export { EmptyState } from './EmptyState'
 export { cx } from './cx'
 export { PageHeader, Panel, PAGE_TITLE_ID } from './PageHeader'
+export { Breadcrumbs, type Crumb } from './Breadcrumbs'

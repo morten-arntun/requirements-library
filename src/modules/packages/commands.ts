@@ -46,9 +46,15 @@ export interface NewPackageInput {
   code: string
   name: string
   description?: string
+  /** Copy sections and references from this package version (draft or published). */
+  fromVersionId?: string
 }
 
-/** Create a package with its first draft package version (version 1, empty). */
+/**
+ * Create a package with its first draft package version (version 1). Empty, or a copy of
+ * the sections and exact requirement references of another package version. The copy has
+ * no link to its source.
+ */
 export function createPackage(
   data: LibraryData,
   input: NewPackageInput,
@@ -61,13 +67,19 @@ export function createPackage(
   if (data.packages.some((p) => p.code === code)) return fail('pkg.error.codeTaken', { code }, '/code')
   if (!name) return fail('pkg.error.nameRequired', {}, '/name')
   const description = cleanText(input.description)
+  let items: PackageNode[] = []
+  if (input.fromVersionId) {
+    const source = findPackageVersion(data, input.fromVersionId)
+    if (!source) return fail('pkg.error.notFound', {}, '/fromVersionId')
+    items = structuredClone(source.items)
+  }
   const pkg: Package = { id: newId(), code, name, ...(description ? { description } : {}), createdAt: now, lastChange: now }
   const pv: PackageVersion = {
     id: newId(),
     packageId: pkg.id,
     versionNumber: 1,
     status: 'draft',
-    items: [],
+    items,
     author,
     createdAt: now,
     lastChange: now,

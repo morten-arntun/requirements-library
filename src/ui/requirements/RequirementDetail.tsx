@@ -1,4 +1,6 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { RequirementContent } from './Display'
+import { clearRecovery, readRecovery, useRecoveryCopy } from './draftRecovery'
 import { VerificationField } from './VerificationField'
 import { BlockEditor, Blocks, ReferencedText } from './Blocks'
 import { codePointOffset, insertReference } from '../../modules/documents'
@@ -20,10 +22,13 @@ import {
   versionsOf,
   withdraw,
   type Obligation,
+  similarTo,
+  displayVersion,
 } from '../../modules/requirements'
-import { Badge, Button, ConfirmDialog, ObligationBadge, PageHeader, Panel, Select, StatusBadge, TextField } from '../components'
+import { slugFor } from '../slugs'
+import { Breadcrumbs, type Crumb, Badge, Button, ConfirmDialog, ObligationBadge, PageHeader, Panel, Select, StatusBadge, TextField } from '../components'
 import { useI18n } from '../i18n/I18nContext'
-import { navigate } from '../routing'
+import { navigate, routeHref } from '../routing'
 import { CategoryPicker } from './CategoryPicker'
 import { ComparePanel } from './Compare'
 import { authorLabel } from './format'
@@ -32,6 +37,16 @@ import { useAuthorGate } from './useAuthorGate'
 import { useOps } from './useOps'
 
 type DialogName = 'publish' | 'withdraw' | 'reactivate' | 'discard' | 'delete' | undefined
+
+type RecoveryState = {
+  title: string
+  text: string
+  obligation: Obligation
+  method: RequirementVersion['verificationMethod']
+  blocks: NonNullable<RequirementVersion['contentBlocks']>
+  refs: NonNullable<RequirementVersion['blockReferences']>
+  source: string
+}
 
 function Meta({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -42,12 +57,14 @@ function Meta({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
-function VersionView({ version }: { version: RequirementVersion }) {
+/** One requirement version. `display` follows the shared «Vis» setting (lists, «Gjennomgang»); the requirement page shows everything. */
+export function VersionView({ version, display }: { version: RequirementVersion; display?: boolean }) {
   const { t } = useI18n()
   return (
     <div className="flex flex-col gap-3">
       <h3 className="text-base font-semibold break-words text-neutral-900">{version.title}</h3>
-      <ReferencedText version={version} className="text-sm leading-relaxed text-neutral-900" />
+      {!display && <ReferencedText version={version} className="text-sm leading-relaxed text-neutral-900" />}
+      {display && <RequirementContent version={version} />}
       <dl className="grid gap-3 rounded-lg border border-neutral-200 bg-neutral-50 p-3 sm:grid-cols-2">
         <Meta label={t('req.field.obligation')}>
           <ObligationBadge obligation={version.obligation} />
@@ -65,20 +82,12 @@ function VersionView({ version }: { version: RequirementVersion }) {
           </Meta>
         )}
       </dl>
-      <Blocks version={version} />
+      {!display && <Blocks version={version} />}
     </div>
   )
 }
 
-function DraftEditor({
-  requirement,
-  draft,
-  onDirtyChange,
-}: {
-  requirement: Requirement
-  draft: RequirementVersion
-  onDirtyChange?: (dirty: boolean) => void
-}) {
+function DraftEditor({ requirement, draft, onDirtyChange }: { requirement: Requirement; draft: RequirementVersion; onDirtyChange?: (dirty: boolean) => void }) {
   const { t } = useI18n()
   const { run, issues, busy } = useOps()
   const [title, setTitle] = useState(draft.title)
@@ -89,6 +98,7 @@ function DraftEditor({
   const [refs, setRefs] = useState(draft.blockReferences ?? [])
   const [source, setSource] = useState(draft.sourceReference ?? '')
   const [saved, setSaved] = useState(false)
+  const [recovery, setRecovery] = useState(() => readRecovery<RecoveryState>(draft.id, draft.lastChange))
   // Last caret position in the requirement text (UTF-16), used when inserting a table reference.
   const [caret, setCaret] = useState<number>()
 
@@ -106,7 +116,30 @@ function DraftEditor({
   const dirty =
     JSON.stringify(blocks) !== JSON.stringify(draft.contentBlocks ?? []) ||
     JSON.stringify(refs) !== JSON.stringify(draft.blockReferences ?? []) ||
-    title !== draft.title || text !== draft.text || obligation !== draft.obligation || method !== draft.verificationMethod || source !== (draft.sourceReference ?? '')
+    title !== draft.title ||
+    text !== draft.text ||
+    obligation !== draft.obligation ||
+    method !== draft.verificationMethod ||
+    source !== (draft.sourceReference ?? '')
+
+  const recoveryFailed = useRecoveryCopy<RecoveryState>(draft.id, draft.lastChange, { title, text, obligation, method, blocks, refs, source }, dirty && !recovery)
+  const restore = () => {
+    if (!recovery) return
+    const s = recovery.state
+    setTitle(s.title)
+    setText(s.text)
+    setObligation(s.obligation)
+    setMethod(s.method)
+    setBlocks(s.blocks)
+    setRefs(s.refs)
+    setSource(s.source)
+    setSaved(false)
+    setRecovery(undefined)
+  }
+  const discardRecovery = () => {
+    clearRecovery(draft.id)
+    setRecovery(undefined)
+  }
 
   // Unsaved draft edits live only in memory: ask the browser to warn before the tab is closed or reloaded.
   useEffect(() => {
@@ -128,8 +161,13 @@ function DraftEditor({
       if (b.captionText?.trim()) b.captionText = b.captionText.trim()
       else delete b.captionText
     }
-    const r = await run((d, ctx) => editDraft(d, requirement.id, { title, text, obligation, verificationMethod: method, sourceReference: source, contentBlocks, blockReferences: refs }, ctx))
-    if (r) setBlocks(contentBlocks)
+    const r = await run((d, ctx) =>
+      editDraft(d, requirement.id, { title, text, obligation, verificationMethod: method, sourceReference: source, contentBlocks, blockReferences: refs }, ctx),
+    )
+    if (r) {
+      setBlocks(contentBlocks)
+      clearRecovery(draft.id)
+    }
     setSaved(Boolean(r))
   }
 
@@ -141,12 +179,36 @@ function DraftEditor({
         void save()
       }}
     >
+      {recovery && (
+        <div role="alert" className="flex flex-col gap-2 rounded border border-amber-400 bg-amber-50 p-3 text-sm text-amber-950" data-testid="draft-recovery">
+          <p className="font-semibold">{t('req.recovery.title')}</p>
+          <p>{t('req.recovery.body', { date: formatDate(recovery.savedAt), time: recovery.savedAt.slice(11, 16) })}</p>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="primary" onClick={restore}>
+              {t('req.recovery.restore')}
+            </Button>
+            <Button onClick={discardRecovery}>{t('req.recovery.discard')}</Button>
+          </div>
+        </div>
+      )}
       <TextField label={t('req.field.title')} value={title} onChange={(e) => (setTitle(e.target.value), setSaved(false))} required />
-      <TextArea label={t('req.field.text')} hint={refs.length ? t('req.block.prose') : t('req.field.textHint')} value={text} readOnly={!!refs.length} onChange={(e) => (setText(e.target.value), setSaved(false))} onSelect={(e) => setCaret(e.currentTarget.selectionStart)} onBlur={(e) => setCaret(e.currentTarget.selectionStart)} rows={8} required />
-      {refs.length > 0 && <div className="rounded border border-neutral-200 bg-neutral-50 p-2 text-sm">
-        <p className="text-xs font-medium text-neutral-700">{t('doc.textPreview')}</p>
-        <ReferencedText version={{ text, blockReferences: refs, contentBlocks: blocks }} />
-      </div>}
+      <TextArea
+        label={t('req.field.text')}
+        hint={refs.length ? t('req.block.prose') : t('req.field.textHint')}
+        value={text}
+        readOnly={!!refs.length}
+        onChange={(e) => (setText(e.target.value), setSaved(false))}
+        onSelect={(e) => setCaret(e.currentTarget.selectionStart)}
+        onBlur={(e) => setCaret(e.currentTarget.selectionStart)}
+        rows={8}
+        required
+      />
+      {refs.length > 0 && (
+        <div className="rounded border border-neutral-200 bg-neutral-50 p-2 text-sm">
+          <p className="text-xs font-medium text-neutral-700">{t('doc.textPreview')}</p>
+          <ReferencedText version={{ text, blockReferences: refs, contentBlocks: blocks }} />
+        </div>
+      )}
       <fieldset className="grid gap-3 rounded-lg border border-neutral-300 bg-neutral-50 p-3 sm:grid-cols-2">
         <legend className="px-1 text-sm font-semibold text-neutral-900">{t('req.section.properties')}</legend>
         <Select
@@ -158,7 +220,13 @@ function DraftEditor({
             { value: 'should', label: t('obligation.should') },
           ]}
         />
-        <VerificationField value={method} onChange={value => { setMethod(value); setSaved(false) }} />
+        <VerificationField
+          value={method}
+          onChange={(value) => {
+            setMethod(value)
+            setSaved(false)
+          }}
+        />
         <TextField
           className="sm:col-span-2"
           label={t('req.field.sourceReference')}
@@ -168,10 +236,19 @@ function DraftEditor({
         />
       </fieldset>
       <section className="flex flex-col gap-2 border-t-2 border-neutral-200 pt-3" aria-label={t('req.section.blocks')}>
-        <BlockEditor blocks={blocks} references={refs}
-          removeReference={index => { setRefs(refs.filter((_, i) => i !== index)); setSaved(false) }}
-        insertReference={insertRef}
-          onChange={next => { setBlocks(next); setSaved(false) }} />
+        <BlockEditor
+          blocks={blocks}
+          references={refs}
+          removeReference={(index) => {
+            setRefs(refs.filter((_, i) => i !== index))
+            setSaved(false)
+          }}
+          insertReference={insertRef}
+          onChange={(next) => {
+            setBlocks(next)
+            setSaved(false)
+          }}
+        />
       </section>
       <IssueList issues={issues} />
       <div className="flex flex-wrap items-center gap-3">
@@ -179,7 +256,13 @@ function DraftEditor({
           {t('req.action.saveDraft')}
         </Button>
         <span className="text-xs text-neutral-700" aria-live="polite">
-          {dirty ? t('req.draft.unsaved') : saved ? t('req.draft.saved') : t('req.draft.lastChange', { date: formatDate(draft.lastChange) })}
+          {dirty
+            ? recoveryFailed
+              ? t('req.draft.unsaved')
+              : t('req.recovery.kept')
+            : saved
+              ? t('req.draft.saved')
+              : t('req.draft.lastChange', { date: formatDate(draft.lastChange) })}
         </span>
       </div>
     </form>
@@ -207,10 +290,7 @@ function ClassificationPanel({ data, requirement }: { data: LibraryData; require
         <CategoryPicker data={data} value={cats} onChange={setCats} />
         <IssueList issues={issues} />
         <div>
-          <Button
-            disabled={!dirty || busy}
-            onClick={() => run((d, ctx) => changeClassification(d, requirement.id, { primarySubjectAreaId: areaId, categoryIds: cats }, ctx))}
-          >
+          <Button disabled={!dirty || busy} onClick={() => run((d, ctx) => changeClassification(d, requirement.id, { primarySubjectAreaId: areaId, categoryIds: cats }, ctx))}>
             {t('req.action.saveClassification')}
           </Button>
         </div>
@@ -268,7 +348,22 @@ function History({ requirement, versions }: { requirement: Requirement; versions
   )
 }
 
-export function RequirementDetail({ data, requirement }: { data: LibraryData; requirement: Requirement }) {
+const TAB_KEYS = ['overview', 'changes', 'matrix', 'history'] as const
+
+export function RequirementDetail({
+  data,
+  requirement,
+  pinned,
+  project,
+  from,
+}: {
+  data: LibraryData
+  requirement: Requirement
+  pinned?: number
+  project?: string
+  /** Tab or package in the project the requirement was opened from. */
+  from?: { tab?: string; package?: string }
+}) {
   const { t } = useI18n()
   const { run, issues, clearIssues, busy, author } = useOps()
   const { gate, dialog: authorDialog } = useAuthorGate(Boolean(author))
@@ -282,6 +377,21 @@ export function RequirementDetail({ data, requirement }: { data: LibraryData; re
   const draft = activeDraft(data, requirement.id)
   const status = lifecycleStatus(requirement)
   const shown = published ?? draft
+  // Opened from a project that uses an older version: show that version, with a notice.
+  const pinnedVersion = pinned && published && pinned !== published.versionNumber ? versions.find((v) => v.versionNumber === pinned && v.status === 'published') : undefined
+  const projectItem = project ? data.projects?.find((p) => p.code === project || p.id === project) : undefined
+  const projectLabel = projectItem?.code ?? project
+  // Path when opened from a project: Prosjekter › <prosjekt> › <pakke or fane> › <krav>.
+  const crumbs: Crumb[] | undefined = projectItem && [
+    { label: t('project.nav'), href: routeHref({ view: 'projects' }) },
+    { label: projectItem.code, href: routeHref({ view: 'projects', id: projectItem.code }) },
+    ...(from?.package
+      ? [{ label: from.package, href: routeHref({ view: 'projects', id: projectItem.code, package: from.package }) }]
+      : from?.tab && (TAB_KEYS as readonly string[]).includes(from.tab)
+        ? [{ label: t(`project.tab.${from.tab as (typeof TAB_KEYS)[number]}`), href: routeHref({ view: 'projects', id: projectItem.code, tab: from.tab }) }]
+        : []),
+    { label: requirement.code ?? t('req.list.noCode') },
+  ]
   const area = data.categories.find((c) => c.id === requirement.primarySubjectAreaId)
 
   const open = (name: DialogName) => {
@@ -294,14 +404,11 @@ export function RequirementDetail({ data, requirement }: { data: LibraryData; re
 
   return (
     <>
+      {crumbs && <Breadcrumbs items={crumbs} label={t('ui.breadcrumb')} />}
       <PageHeader
         title={
           <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            {requirement.code ? (
-              <span className="font-mono">{requirement.code}</span>
-            ) : (
-              <Badge tone="warning">{t('req.list.noCode')}</Badge>
-            )}
+            {requirement.code ? <span className="font-mono">{requirement.code}</span> : <Badge tone="warning">{t('req.list.noCode')}</Badge>}
             <span className="break-words">{shown?.title}</span>
           </span>
         }
@@ -350,31 +457,53 @@ export function RequirementDetail({ data, requirement }: { data: LibraryData; re
         </p>
       )}
       {!dialog && <IssueList issues={issues} className="mb-4" />}
-      {status === 'withdrawn' && (
-        <p className="mb-4 rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-900">{t('req.withdrawnNotice')}</p>
-      )}
+      {status === 'withdrawn' && <p className="mb-4 rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-900">{t('req.withdrawnNotice')}</p>}
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(16rem,22rem)]">
         <div className="flex min-w-0 flex-col gap-4">
-          {comparing && versions.length >= 2 && <ComparePanel versions={versions} />}
+          {comparing && versions.length >= 2 && <ComparePanel versions={versions} initialFrom={pinnedVersion?.id} />}
+          {pinnedVersion && published && (
+            <Panel title={t('req.pinned.title', { n: pinnedVersion.versionNumber })}>
+              <p className="mb-3 rounded border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950" data-testid="pinned-notice">
+                {projectLabel
+                  ? t('req.pinned.noticeProject', { n: pinnedVersion.versionNumber, project: projectLabel, current: published.versionNumber })
+                  : t('req.pinned.notice', { n: pinnedVersion.versionNumber, current: published.versionNumber })}
+              </p>
+              <div className="mb-3 flex flex-wrap gap-2">
+                <a
+                  href={routeHref(slugFor(data, { view: 'requirement', id: requirement.id }))}
+                  className="inline-flex items-center rounded border border-neutral-300 bg-white px-2.5 py-1 text-sm font-medium text-neutral-800 hover:bg-neutral-50"
+                >
+                  {t('req.pinned.showCurrent', { n: published.versionNumber })}
+                </a>
+                <Button size="sm" aria-pressed={comparing} onClick={() => setComparing((c) => !c)}>
+                  {t('req.pinned.compare', { from: pinnedVersion.versionNumber, to: published.versionNumber })}
+                </Button>
+              </div>
+              <VersionView version={pinnedVersion} />
+            </Panel>
+          )}
           {draft && (
             <Panel title={t('req.draft.title', { n: draft.versionNumber })}>
               <DraftEditor key={draft.id} requirement={requirement} draft={draft} onDirtyChange={setDraftDirty} />
             </Panel>
           )}
-          <Panel title={t('req.published.title')}>
-            {published ? (
-              <>
-                <p className="mb-3 text-xs text-neutral-700">{t('req.published.readOnly')}</p>
-                <VersionView version={published} />
-              </>
-            ) : (
-              <p className="text-sm text-neutral-700">{t('req.published.none')}</p>
-            )}
-          </Panel>
+          {!pinnedVersion && (
+            <Panel title={t('req.published.title')}>
+              {published ? (
+                <>
+                  <p className="mb-3 text-xs text-neutral-700">{t('req.published.readOnly')}</p>
+                  <VersionView version={published} />
+                </>
+              ) : (
+                <p className="text-sm text-neutral-700">{t('req.published.none')}</p>
+              )}
+            </Panel>
+          )}
         </div>
         <div className="flex min-w-0 flex-col gap-4">
           <ClassificationPanel key={requirement.lastChange} data={data} requirement={requirement} />
+          <SimilarPanel data={data} requirementId={requirement.id} />
           <History requirement={requirement} versions={versions} />
         </div>
       </div>
@@ -444,5 +573,33 @@ export function RequirementDetail({ data, requirement }: { data: LibraryData; re
       </ConfirmDialog>
       {authorDialog}
     </>
+  )
+}
+
+/** Up to five requirements with similar wording, to catch duplicates while reviewing. */
+function SimilarPanel({ data, requirementId }: { data: LibraryData; requirementId: string }) {
+  const { t, formatNumber } = useI18n()
+  const similar = useMemo(() => similarTo(data, requirementId), [data, requirementId])
+  return (
+    <Panel title={t('dup.similar')}>
+      {similar.length === 0 ? (
+        <p className="text-sm text-neutral-700">{t('dup.similarNone')}</p>
+      ) : (
+        <ul className="flex flex-col gap-1 text-sm" data-testid="similar">
+          {similar.map((s) => {
+            const r = data.requirements.find((x) => x.id === s.b)
+            const v = displayVersion(data, s.b)
+            return (
+              <li key={s.b} className="flex gap-2">
+                <span className="w-10 shrink-0 tabular-nums text-neutral-700">{formatNumber(Math.round(s.score * 100))} %</span>
+                <a className="min-w-0 break-words text-accent-700 underline underline-offset-2" href={routeHref(slugFor(data, { view: 'requirement', id: s.b }))}>
+                  {r?.code ?? t('status.draft')} – {v?.title}
+                </a>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </Panel>
   )
 }

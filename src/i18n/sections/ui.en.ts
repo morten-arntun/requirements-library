@@ -51,4 +51,5 @@ export const uiEn = {
 
   'ui.notFound.title': 'Page not found',
   'ui.notFound.text': 'The address does not match any page in the app.',
+  'ui.breadcrumb': 'Breadcrumb',
 } as const

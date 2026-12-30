@@ -340,6 +340,24 @@ describe('outdated references', () => {
   })
 })
 
+describe('createPackage from another version', () => {
+  it('copies sections and exact references into a new draft version 1 with no link to the source', () => {
+    const data = large()
+    const source = pv(data, TENDER_V1)
+    const r = createPackage(data, { code: 'COPY-1', name: 'Copy', fromVersionId: TENDER_V1 }, author, NOW)
+    const after = run(data, r)
+    const copy = r.ok ? pv(after, r.versionId) : undefined
+    expect(copy).toMatchObject({ versionNumber: 1, status: 'draft', items: source.items })
+    expect(copy!.packageId).not.toBe(source.packageId)
+    expect(copy!.items).not.toBe(source.items)
+    expect(pv(after, TENDER_V1)).toEqual(source)
+    expect(validateDomain(after)).toEqual([])
+  })
+  it('refuses an unknown source version', () => {
+    expect(codes(createPackage(large(), { code: 'COPY-2', name: 'Copy', fromVersionId: id('fff') }, author, NOW))).toEqual(['pkg.error.notFound'])
+  })
+})
+
 describe('addableRequirements', () => {
   it('lists current published, non-withdrawn requirements not yet in the package, with search', () => {
     const data = large()

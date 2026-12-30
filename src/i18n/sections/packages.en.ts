@@ -21,6 +21,10 @@ export const packagesEn = {
   'pkg.field.codeHint': 'Capital letters, digits, hyphens and underscores, e.g. TENDER_2027-01. Cannot be changed later.',
   'pkg.field.name': 'Name',
   'pkg.field.description': 'Description (optional)',
+  'pkg.create.from': 'Start from',
+  'pkg.create.fromEmpty': 'Empty package',
+  'pkg.create.fromHint': 'Sections and exact requirement versions are copied into version 1 as a draft. The new package has no link to the source; later changes to either do not affect the other.',
+  'pkg.action.copy': 'Copy to new package',
   'pkg.create.submit': 'Create package',
 
   'pkg.author.missing': 'Set your name or role in Settings before you create, publish or revise package versions.',
@@ -71,6 +75,9 @@ export const packagesEn = {
   'pkg.compare.close': 'Close comparison',
 
   'pkg.inUse': 'In use by {project} (baseline {n})',
+  'pkg.inUse.button': 'Used in projects ({count})',
+  'pkg.inUse.title': 'Projects using version {n}',
+  'pkg.inUse.baseline': 'Baseline {n}',
   'pkg.inUse.notice': 'This version is used by a project baseline and can never be deleted.',
 
   'pkg.outdated.one': '1 reference has a newer published requirement version.',

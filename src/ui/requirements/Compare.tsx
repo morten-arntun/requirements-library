@@ -35,11 +35,11 @@ function versionLabel(t: ReturnType<typeof useI18n>['t'], v: RequirementVersion)
 }
 
 /** Compare two versions: title, text and the revision comments of both. */
-export function ComparePanel({ versions }: { versions: RequirementVersion[] }) {
+export function ComparePanel({ versions, initialFrom }: { versions: RequirementVersion[]; initialFrom?: string }) {
   const { t } = useI18n()
   const latest = versions[versions.length - 1]
   const previous = versions[versions.length - 2] ?? latest
-  const [aId, setAId] = useState(previous.id)
+  const [aId, setAId] = useState(initialFrom ?? previous.id)
   const [bId, setBId] = useState(latest.id)
   const a = versions.find((v) => v.id === aId) ?? previous
   const b = versions.find((v) => v.id === bId) ?? latest
@@ -49,7 +49,7 @@ export function ComparePanel({ versions }: { versions: RequirementVersion[] }) {
   const before = a.contentBlocks ?? []
   const after = b.contentBlocks ?? []
   const blockChanges = after.flatMap((block, index) => {
-    const previousIndex = before.findIndex(old => old.id === block.id)
+    const previousIndex = before.findIndex((old) => old.id === block.id)
     const old = before[previousIndex]
     const name = block.title ?? t('req.block.table')
     if (!old) return [t('req.compare.added') + ': ' + name]
@@ -59,8 +59,7 @@ export function ComparePanel({ versions }: { versions: RequirementVersion[] }) {
       changes.push(t('req.block.changed') + ': ' + name)
     return changes
   })
-  for (const old of before) if (!after.some(block => block.id === old.id))
-    blockChanges.push(t('req.compare.removed') + ': ' + (old.title ?? t('req.block.table')))
+  for (const old of before) if (!after.some((block) => block.id === old.id)) blockChanges.push(t('req.compare.removed') + ': ' + (old.title ?? t('req.block.table')))
   const changedFields = [
     ...blockChanges,
     JSON.stringify(a.blockReferences ?? []) !== JSON.stringify(b.blockReferences ?? []) && t('req.block.references'),
@@ -85,8 +84,7 @@ export function ComparePanel({ versions }: { versions: RequirementVersion[] }) {
           <Select label={t('req.compare.to')} value={b.id} onChange={(e) => setBId(e.target.value)} options={options} />
         </div>
         <p className="text-xs text-neutral-700">
-          <del className="bg-red-100 px-0.5 text-red-900">{t('req.compare.removed')}</del>{' '}
-          <ins className="bg-green-100 px-0.5 text-green-900">{t('req.compare.added')}</ins>
+          <del className="bg-red-100 px-0.5 text-red-900">{t('req.compare.removed')}</del> <ins className="bg-green-100 px-0.5 text-green-900">{t('req.compare.added')}</ins>
         </p>
         {!hasChanges(title) && !hasChanges(text) && changedFields.length === 0 && <p className="text-sm text-neutral-800">{t('req.compare.identical')}</p>}
         <div>
@@ -101,8 +99,12 @@ export function ComparePanel({ versions }: { versions: RequirementVersion[] }) {
         <div className="grid gap-2 sm:grid-cols-2">
           {comment(a)}
           {comment(b)}
-          <div className="min-w-0"><Blocks version={a} compare={{ other: b, side: 'before' }} /></div>
-          <div className="min-w-0"><Blocks version={b} compare={{ other: a, side: 'after' }} /></div>
+          <div className="min-w-0">
+            <Blocks version={a} compare={{ other: b, side: 'before' }} />
+          </div>
+          <div className="min-w-0">
+            <Blocks version={b} compare={{ other: a, side: 'after' }} />
+          </div>
         </div>
       </div>
     </Panel>
