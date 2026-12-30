@@ -6,6 +6,7 @@ import { Badge } from '../components'
 import { useI18n } from '../i18n/I18nContext'
 import { upgradeEntries, upgradePath } from '../../import-export/formatCatalogue'
 import { FormatNotes } from './FormatNotes'
+import { DEMO_ENABLED } from '../../core/environment'
 import { IssueList } from './IssueList'
 import { isConflict } from './issues'
 
@@ -66,6 +67,12 @@ export function ImportPreview({ fileName, plan, children }: { fileName: string; 
           <p className="font-semibold">{t('import.cancelled')}</p>
           <p className="mt-1">{conflicts.length ? t('import.conflictsCancel') : t('io.import.errorsCancel')}</p>
         </div>
+      )}
+
+      {!DEMO_ENABLED && plan.result?.library?.prefix === 'DEMO' && (
+        <p role="alert" data-testid="demo-import-warning" className="rounded border border-amber-400 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-950">
+          {t('demo.importWarning')}
+        </p>
       )}
 
       {h && (
