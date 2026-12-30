@@ -1,5 +1,6 @@
 import { config } from '../config.generated'
 import type { Language } from '../core/models'
+import { storageKey } from '../core/environment'
 import { en, type LanguagePack, type MessageKey } from './en'
 import { nbNO } from './nb-NO'
 
@@ -8,7 +9,7 @@ export type { MessageKey }
 /** Adding a language: create a pack file, add it here and to config.schema.json. */
 export const packs: Record<Language, LanguagePack> = { en, 'nb-NO': nbNO }
 
-const STORAGE_KEY = 'reqlib.language'
+const STORAGE_KEY = storageKey('language')
 
 export function availableLanguages(): Language[] {
   return config.availableLanguages

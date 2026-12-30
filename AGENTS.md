@@ -23,6 +23,10 @@ Binding principles are in `docs/spec.md` (short; read it for any feature work). 
 - Specification version: `docs/spec.md`. Current file format: `docs/file-formats.md`. Limits: `config.md`. Do not repeat these elsewhere; link instead.
 - Code, schemas and stored values are English. UI text goes in `src/i18n/sections/*.en.ts` and `*.nb-NO.ts` together.
 
+## Testing a PR
+
+Same-repository PRs get a preview at `/requirements-library/pr-preview/pr-<n>/` after the maintainer approves the `pr-preview` deployment. Never put real requirement data in a preview. See `docs/pr-previews.md`.
+
 ## Before a PR
 
 Run what CI runs (`.github/workflows/ci.yml`), after `npm ci`:

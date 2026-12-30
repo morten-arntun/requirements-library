@@ -1,43 +1,186 @@
 name: Deploy to GitHub Pages
 
+# One complete Pages site: production from main at the root, approved PR
+# previews under /pr-preview/pr-<n>/. Preview files are kept on the gh-pages
+# branch (storage only, not the Pages source) so a main deploy keeps them.
 on:
   push:
     branches: [main]
+  workflow_run:
+    workflows: [Preview build]
+    types: [completed]
+  pull_request_target:
+    branches: [main]
+    types: [closed, synchronize]
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
+  pull-requests: write
+  actions: read
 
-# One deployment at a time; do not cancel a deployment that is in progress
-concurrency:
-  group: pages
-  cancel-in-progress: false
+env:
+  GH_TOKEN: ${{ github.token }}
+  MARKER: '<!-- pr-preview -->'
 
 jobs:
-  build:
+  # New commit on an open PR: mark the old link stale. Never checks out PR code.
+  stale:
+    if: github.event_name == 'pull_request_target' && github.event.action == 'synchronize' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Mark preview stale
+        run: |
+          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/${{ github.event.pull_request.number }}/comments" --paginate -q ".[] | select(.body | startswith(env.MARKER)) | .id" | head -1)
+          [ -z "$id" ] && exit 0
+          sha="${{ github.event.pull_request.head.sha }}"
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -f body="$MARKER
+          **Preview is stale.** A new commit (\`${sha:0:7}\`) is being built. Do not test the old link until this comment is updated."
+
+  failed:
+    if: github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Report failed build
+        run: |
+          pr="${{ github.event.workflow_run.pull_requests[0].number }}"
+          [ -z "$pr" ] && exit 0
+          sha="${{ github.event.workflow_run.head_sha }}"
+          body="$MARKER
+          **Preview build failed** for \`${sha:0:7}\`. Nothing was published. See ${{ github.event.workflow_run.html_url }}"
+          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$pr/comments" --paginate -q ".[] | select(.body | startswith(env.MARKER)) | .id" | head -1)
+          if [ -n "$id" ]; then gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -f body="$body"; else gh pr comment "$pr" -R "$GITHUB_REPOSITORY" -b "$body"; fi
+
+  # Maintainer trust decision for this exact revision (environment with a required reviewer).
+  approve:
+    if: github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    environment: pr-preview
+    steps:
+      - run: echo "Approved preview of ${{ github.event.workflow_run.head_sha }}"
+
+  publish:
+    needs: approve
+    # Runs after approval, on main pushes, manual runs and PR close; skipped otherwise.
+    if: >-
+      always() && (
+        (github.event_name == 'workflow_run' && needs.approve.result == 'success') ||
+        github.event_name == 'push' || github.event_name == 'workflow_dispatch' ||
+        (github.event_name == 'pull_request_target' && github.event.action == 'closed')
+      )
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Serialise every publication; never cancel one in progress. Each run rebuilds
+    # the whole site from main plus the stored previews, so a later run never
+    # restores an older state. GitHub drops a superseded *queued* run; rerun it if
+    # two previews are approved at the same moment.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v7
+      - name: Check out main (trusted code only)
+        uses: actions/checkout@v7
+        with:
+          ref: main
       - uses: actions/setup-node@v7
         with:
           node-version: lts/*
           cache: npm
       - run: npm ci
-      - run: npm run build
+      - name: Build production
+        run: npm run build
+
+      - name: Check out preview store
+        run: |
+          if git ls-remote --exit-code --heads origin gh-pages >/dev/null; then
+            git clone --depth 1 --branch gh-pages "https://x-access-token:${GH_TOKEN}@github.com/$GITHUB_REPOSITORY.git" store
+          else
+            mkdir store && cd store && git init -q -b gh-pages && git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/$GITHUB_REPOSITORY.git"
+          fi
+          mkdir -p store/pr-preview
+
+      - name: Verify the run belongs to the current head of an open PR
+        if: github.event_name == 'workflow_run'
+        id: verify
+        run: |
+          pr="${{ github.event.workflow_run.pull_requests[0].number }}"
+          sha="${{ github.event.workflow_run.head_sha }}"
+          [ -n "$pr" ] || { echo "No same-repository PR for this run"; exit 1; }
+          info=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$pr" -q '[.state, .base.ref, .head.repo.full_name, .head.sha] | @tsv')
+          IFS=$'\t' read -r state base repo head <<<"$info"
+          [ "$state" = open ] && [ "$base" = main ] && [ "$repo" = "$GITHUB_REPOSITORY" ] || { echo "PR not eligible"; exit 1; }
+          if [ "$head" != "$sha" ]; then echo "Run is for an older commit; a newer build will follow"; echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          echo "pr=$pr" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - name: Download preview artifact
+        if: github.event_name == 'workflow_run' && steps.verify.outputs.skip != 'true'
+        uses: actions/download-artifact@v5
+        with:
+          name: preview
+          path: incoming
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+
+      - name: Store preview
+        if: github.event_name == 'workflow_run' && steps.verify.outputs.skip != 'true'
+        run: |
+          pr="${{ steps.verify.outputs.pr }}"; sha="${{ steps.verify.outputs.sha }}"
+          # Static files only; nothing from the artifact is executed.
+          [ "$(jq -r .pr incoming/preview.json)" = "$pr" ] && [ "$(jq -r .commit incoming/preview.json)" = "$sha" ] || { echo "Artifact metadata mismatch"; exit 1; }
+          rm -rf "store/pr-preview/pr-$pr" && mv incoming "store/pr-preview/pr-$pr"
+
+      - name: Remove previews of closed PRs
+        run: |
+          open=$(gh pr list -R "$GITHUB_REPOSITORY" --state open --base main --limit 200 --json number -q '.[].number')
+          for d in store/pr-preview/pr-*; do
+            [ -d "$d" ] || continue
+            n="${d##*/pr-}"
+            echo "$open" | grep -qx "$n" || { echo "Removing $d"; rm -rf "$d"; }
+          done
+
+      - name: Save preview store
+        working-directory: store
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || { git commit -qm "Update previews (${{ github.event_name }})"; git push -q origin gh-pages; }
+
+      - name: Assemble site
+        run: |
+          rm -rf dist/pr-preview
+          cp -r store/pr-preview dist/pr-preview
+          touch dist/.nojekyll
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
-
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
       - id: deployment
         uses: actions/deploy-pages@v5
+
+      - name: Update PR comment
+        if: github.event_name == 'workflow_run' && steps.verify.outputs.skip != 'true'
+        run: |
+          pr="${{ steps.verify.outputs.pr }}"; sha="${{ steps.verify.outputs.sha }}"
+          url="${{ steps.deployment.outputs.page_url }}pr-preview/pr-$pr/"
+          body="$MARKER
+          **Preview ready:** $url
+          Commit \`${sha:0:7}\`. The banner must show PR #$pr and \`${sha:0:7}\`.
+
+          Use a separate browser profile and test data only. Never import a working library. See docs/pr-previews.md."
+          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$pr/comments" --paginate -q ".[] | select(.body | startswith(env.MARKER)) | .id" | head -1)
+          if [ -n "$id" ]; then gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -f body="$body"; else gh pr comment "$pr" -R "$GITHUB_REPOSITORY" -b "$body"; fi
+
+      - name: Retire PR comment
+        if: github.event_name == 'pull_request_target' && github.event.action == 'closed'
+        run: |
+          pr="${{ github.event.pull_request.number }}"
+          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$pr/comments" --paginate -q ".[] | select(.body | startswith(env.MARKER)) | .id" | head -1)
+          [ -z "$id" ] || gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -f body="$MARKER
+          **Preview removed** because the PR was closed. Browser data in your test profile is not erased; discard the profile."

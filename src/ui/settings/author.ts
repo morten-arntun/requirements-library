@@ -1,3 +1,4 @@
+import { storageKey } from '../../core/environment'
 import { useCallback, useSyncExternalStore } from 'react'
 import type { Author } from '../../core/models'
 
@@ -6,7 +7,7 @@ import type { Author } from '../../core/models'
  * browser only. Used for new versions, lifecycle events and package publications.
  * There is no login, so this is informational, not a verified identity.
  */
-const KEY = 'reqlib.author'
+const KEY = storageKey('author')
 const listeners = new Set<() => void>()
 
 export function getAuthor(): Author | undefined {
