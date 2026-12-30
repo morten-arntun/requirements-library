@@ -1,5 +1,9 @@
 # Export and GitHub
 
+### Word export
+
+The package document view offers «Last ned Word (.docx)» / “Download Word (.docx)” next to print. The file has the same selection, order, numbering, captions and references as the preview: package code, name, version and status, then sections as headings, each requirement as a heading (`code – title`) with obligation, verification method and version, the prose with resolved references, its tables (heading row repeated on every page, rows not split) and figures, and the source reference. Approved SVG figures are converted to PNG in the browser (2× resolution) with their alternative text; nothing leaves the browser. Blocked figures block the Word export as they block print. Built with the `docx` library, loaded only when used. Code: `src/import-export/docx.ts`.
+
 ### Generated captions
 
 For each occurrence, render wording first, then the mixed block list in its stored order, then any included source references. Before rendering prose, assign numbers across the final selection. Expand each [reference](data-model.md#block-references) to the localised type and number of the target in that occurrence. If a package repeats a requirement, each occurrence must point to its own blocks. Preview and print must agree; never silently omit an unresolved target.
@@ -44,6 +48,10 @@ requirements/
 packages/
   bms-installation.json
 ```
+
+**Implemented** as «Eksporter per fagområde (ZIP)» in Import/Export (`src/import-export/subjectSet.ts`). Layout: `manifest.json`, `requirements/<prefix>-<area>.json` (fileType `subject`) and `packages/<code>.json` (fileType `package`). A subject file holds its area, the area's subcategories, any other category its requirements use (with that category's parent), the requirements with all versions, and relations whose source is in the file. Projects and baselines are not part of a set. File names are lowercase ASCII (æ→ae, ø→o, å→a). The ZIP uses fixed timestamps, so identical data gives identical files.
+
+Importing a ZIP checks the manifest first: every listed file must exist and match its `sha256` checksum, no unlisted JSON may be present, every file must have the listed file type and the manifest's `libraryId`, and an object repeated in several files (a shared category) must be identical. The files are then combined and planned exactly like a JSON import, including schema, migration, domain and conflict checks.
 
 Per-subject export must preserve UUIDs, revisions and revision comments. It must also include a manifest file with format version and file listing, so that importing a full set can be validated. A single subject file must **not** be treated as a complete backup.
 

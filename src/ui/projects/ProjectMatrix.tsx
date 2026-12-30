@@ -96,7 +96,7 @@ export function ProjectMatrix({
               return (
                 <tr key={r.entry.requirementId}>
                   <td className="px-3 py-1.5 whitespace-nowrap">
-                    <a href={pinnedHref(r, project)} className="font-mono text-xs font-medium text-accent-700 underline underline-offset-2">
+                    <a href={pinnedHref(r, project, { tab: 'matrix' })} className="font-mono text-xs font-medium text-accent-700 underline underline-offset-2">
                       {r.code || '–'}
                     </a>
                   </td>

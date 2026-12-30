@@ -11,11 +11,16 @@ export function baselineLabel(t: TranslateFn, b: ProjectBaseline): string {
 }
 
 /** Link to a requirement as pinned in a project: opens that version, with a way back to the project. */
-export function pinnedHref(r: { code: string; entry: { requirementId: string }; versionNumber?: number; newerVersion?: number }, project?: string) {
+export function pinnedHref(
+  r: { code: string; entry: { requirementId: string }; versionNumber?: number; newerVersion?: number },
+  project?: string,
+  /** Where in the project the link is: a tab or an open package, shown in the path on the requirement page. */
+  from: { tab?: string; package?: string } = {},
+) {
   return routeHref({
     view: 'requirement',
     id: r.code || r.entry.requirementId,
     ...(r.newerVersion && r.versionNumber ? { version: r.versionNumber } : {}),
-    ...(project ? { project } : {}),
+    ...(project ? { project, ...from } : {}),
   })
 }

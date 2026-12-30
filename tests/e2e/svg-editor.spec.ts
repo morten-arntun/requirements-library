@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { strFromU8, unzipSync } from 'fflate'
 import { expect, test, type Page } from '@playwright/test'
 
 const fixtures = join(import.meta.dirname, '..', 'fixtures')
@@ -115,6 +116,15 @@ test('import, publish, replace in a new revision and reopen the frozen package v
   await expect(doc.getByText('Se Figure 1.')).toBeVisible()
   await expect(doc.getByText('Figure 1 – Prinsippskisse (informative)')).toBeVisible()
   await expect(doc.locator('figure img')).toHaveAttribute('src', first!)
+
+  // Word export embeds the approved drawing as PNG with the same caption and reference
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('doc-word').click()])
+  expect(download.suggestedFilename()).toBe('BMS-INSTALL-v2.docx')
+  const files = unzipSync(new Uint8Array(readFileSync(await download.path())))
+  const xml = strFromU8(files['word/document.xml'])
+  expect(xml).toContain('Figure 1 – Prinsippskisse (informative)')
+  expect(xml.replace(/<[^>]+>/g, '')).toContain('Se Figure 1.')
+  expect(Object.keys(files).some((f) => f.startsWith('word/media/') && f.endsWith('.png'))).toBe(true)
 
   // Comparison highlights the changed drawing
   await page.goto('./#/requirement/NFK-SD-0001')

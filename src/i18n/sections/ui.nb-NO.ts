@@ -52,4 +52,5 @@ export const uiNbNO: { readonly [K in keyof typeof uiEn]: string } = {
 
   'ui.notFound.title': 'Fant ikke siden',
   'ui.notFound.text': 'Adressen samsvarer ikke med noen side i appen.',
+  'ui.breadcrumb': 'Brødsmulesti',
 }

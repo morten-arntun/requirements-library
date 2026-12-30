@@ -17,4 +17,9 @@ export const documentsNbNO: { readonly [K in keyof typeof documentsEn]: string }
   'doc.references': 'Referanser i kravteksten',
   'doc.insertReference': 'Sett inn referanse i teksten',
   'doc.textPreview': 'Kravteksten blir seende slik ut:',
+  'doc.word': "Last ned Word (.docx)",
+  'doc.wordBusy': "Lager Word-fil …",
+  'doc.wordDone': "Lastet ned {file}.",
+  'doc.wordFailed': "Word-filen kunne ikke lages: {message}",
+  'doc.figureUnavailable': "Figuren kunne ikke konverteres",
 }

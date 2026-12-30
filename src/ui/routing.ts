@@ -10,7 +10,7 @@ export type Route =
   | { view: 'library' }
   | { view: 'review' }
   /** `version` and `project`: opened from a project that uses that version (#/requirement/<id>?version=1&project=<code>). */
-  | { view: 'requirement'; id?: string; version?: number; project?: string }
+  | { view: 'requirement'; id?: string; version?: number; project?: string; tab?: string; package?: string }
   | { view: 'packages'; id?: string; document?: number }
   /** `tab` and `package` keep the open tab and package, so Back returns to the same view. */
   | { view: 'projects'; id?: string; tab?: string; package?: string }
@@ -34,7 +34,8 @@ export function parseHash(hash: string): Route {
       if (!id) return { view: 'requirement' }
       const v = params.get('version')
       const project = params.get('project') ?? undefined
-      return { view: 'requirement', id, ...(v && /^[1-9][0-9]*$/.test(v) ? { version: Number(v) } : {}), ...(project ? { project } : {}) }
+      const from = { ...(params.get('tab') ? { tab: params.get('tab')! } : {}), ...(params.get('package') ? { package: params.get('package')! } : {}) }
+      return { view: 'requirement', id, ...(v && /^[1-9][0-9]*$/.test(v) ? { version: Number(v) } : {}), ...(project ? { project, ...from } : {}) }
     }
     case 'package': {
       // Package detail: #/package/<id>; document view: #/package/<id>/document/<version number>
@@ -65,6 +66,8 @@ export function routeHref(route: Exclude<Route, { view: 'not-found' }>): string 
     const q = new URLSearchParams()
     if (route.version) q.set('version', String(route.version))
     if (route.project) q.set('project', route.project)
+    if (route.project && route.tab) q.set('tab', route.tab)
+    if (route.project && route.package) q.set('package', route.package)
     return `#/requirement/${encodeURIComponent(route.id)}${q.size ? `?${q}` : ''}`
   }
   if (route.view === 'packages' && route.id) return `#/package/${encodeURIComponent(route.id)}${route.document ? `/document/${route.document}` : ''}`
@@ -95,9 +98,9 @@ if (typeof window !== 'undefined')
     previous = e.oldURL.includes('#') ? e.oldURL.slice(e.oldURL.indexOf('#')) : ''
   })
 
-/** The previous address if it was a page of this project (#/project/<code>...), else undefined. */
-export function previousProjectHref(project: string): string | undefined {
-  return previous.startsWith(`#/project/${encodeURIComponent(project)}`) ? previous : undefined
+/** The address before the latest in-app navigation. */
+export function previousHash(): string {
+  return previous
 }
 
 export function useHashRoute(): Route {

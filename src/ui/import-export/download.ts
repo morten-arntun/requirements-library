@@ -3,7 +3,10 @@
  * app's CSP (no window.open, no data: navigation, no network request).
  */
 export function downloadTextFile(fileName: string, text: string, type = 'application/json'): void {
-  const blob = new Blob([text], { type: `${type};charset=utf-8` })
+  downloadBlob(fileName, new Blob([text], { type: `${type};charset=utf-8` }))
+}
+
+export function downloadBlob(fileName: string, blob: Blob): void {
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
