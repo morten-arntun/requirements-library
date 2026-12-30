@@ -12,7 +12,7 @@ All exchange files share one envelope: `schemaVersion`, `header`, then content.
   "header": {
     "fileType": "backup",
     "createdAt": "2026-12-27T19:08:00Z",
-    "generator": { "name": "requirements-library", "version": "0.1.0" },
+    "generator": { "name": "requirements-library", "version": "0.2.0" },
     "libraryId": "550e8400-e29b-41d4-a716-446655440000",
     "title": "OT requirements library",
     "redacted": false
@@ -47,7 +47,7 @@ Exported from one published baseline (`exportProjectFile`), optionally with all 
   "header": {
     "fileType": "backup",
     "createdAt": "2026-12-27T19:08:00Z",
-    "generator": { "name": "requirements-library", "version": "0.1.0" },
+    "generator": { "name": "requirements-library", "version": "0.2.0" },
     "libraryId": "550e8400-e29b-41d4-a716-446655440000",
     "title": "OT requirements library",
     "redacted": false
