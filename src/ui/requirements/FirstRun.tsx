@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { createLibrary } from '../../modules/requirements'
+import { DEMO_ENABLED } from '../../core/environment'
+import { useLibrary } from '../storage/LibraryContext'
 import { Button, PageHeader, Panel, TextField } from '../components'
 import { useI18n } from '../i18n/I18nContext'
 import { useAuthor } from '../settings/author'
@@ -16,6 +18,19 @@ export function FirstRun() {
   const [authorName, setAuthorName] = useState(author?.name ?? '')
   const [authorTitle, setAuthorTitle] = useState(author?.title ?? '')
 
+  const { replaceAll } = useLibrary()
+  const [demoBusy, setDemoBusy] = useState(false)
+  const loadDemo = async () => {
+    setDemoBusy(true)
+    try {
+      const { buildDemoLibrary, DEMO_AUTHOR } = await import('../../dev/demoLibrary')
+      await replaceAll(buildDemoLibrary())
+      if (!author) setAuthor(DEMO_AUTHOR)
+    } finally {
+      setDemoBusy(false)
+    }
+  }
+
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     const ok = await run((_d, ctx) => createLibrary({ name, prefix: prefix.trim().toUpperCase() }, ctx))
@@ -25,6 +40,15 @@ export function FirstRun() {
   return (
     <>
       <PageHeader title={t('req.firstRun.title')} intro={t('req.firstRun.intro')} />
+      {DEMO_ENABLED && (
+        <div className="mb-4 flex max-w-2xl flex-col gap-2 rounded border border-amber-400 bg-amber-50 p-3 text-sm text-amber-950" data-testid="demo-panel">
+          <p className="font-semibold">{t('demo.title')}</p>
+          <p>{t('demo.intro')}</p>
+          <div>
+            <Button onClick={() => void loadDemo()} disabled={demoBusy}>{t('demo.load')}</Button>
+          </div>
+        </div>
+      )}
       <form onSubmit={submit} className="flex max-w-2xl flex-col gap-4" noValidate>
         <Panel title={t('settings.library.title')}>
           <div className="grid gap-3 sm:grid-cols-[1fr_12rem]">
