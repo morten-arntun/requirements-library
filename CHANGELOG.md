@@ -1,5 +1,13 @@
 # requirements-library
 
+## 0.4.0
+
+### Minor Changes
+
+- cb24977: Kan driftes selv med Docker: eget image med Caddy, samme sikkerhetsregler som på GitHub Pages, og publisering til GHCR ved hver utgivelse.
+- 4c3c506: Koblet bibliotekfil: biblioteket kan lagres i og synkroniseres med en fil på disk.
+- 3344d7d: Ny fane «Personvern og lagring» i Innstillinger: hva som lagres lokalt og hvorfor, ingen telemetri, nettverksbruk (med råd om å bare importere fra URL-er du stoler på), når data forlater PC-en, informasjonskapsler og samtykke, og hvordan dataene slettes.
+
 ## 0.3.0
 
 ### Minor Changes
