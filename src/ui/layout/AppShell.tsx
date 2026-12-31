@@ -2,6 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import type { Language } from '../../core/models'
 import { ENVIRONMENT, type Environment } from '../../core/environment'
 import { DemoBanner } from '../demo/DemoMode'
+import { PreviewInfoButton, usePreviewInfo } from './PreviewInfo'
 import { availableLanguages, type MessageKey } from '../../i18n'
 import type { StorageStatus } from '../../storage/repository'
 import { cx, PAGE_TITLE_ID, Select } from '../components'
@@ -121,10 +122,17 @@ export function AppShell({ route, status, libraryName, children }: { route: Rout
 /** Shown on every screen of a PR preview build, never in production (docs/ui.md "Preview banner"). */
 export function PreviewBanner({ environment = ENVIRONMENT }: { environment?: Environment }) {
   const { t } = useI18n()
+  const info = usePreviewInfo(environment.kind === 'preview')
   if (environment.kind !== 'preview') return null
   return (
-    <div role="note" data-testid="preview-banner" className="border-b-2 border-amber-600 bg-amber-100 px-4 py-1.5 text-center text-sm font-semibold text-amber-950">
-      {t('preview.banner', { number: environment.preview.pr, commit: environment.preview.commit })}
+    <div
+      role="note"
+      data-testid="preview-banner"
+      className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-b-2 border-amber-600 bg-amber-100 px-4 py-1.5 text-center text-sm font-semibold text-amber-950"
+    >
+      <span>{t('preview.banner', { number: environment.preview.pr, commit: environment.preview.commit })}</span>
+      {info && <span className="font-normal">{info.title}</span>}
+      {info && <PreviewInfoButton info={info} />}
     </div>
   )
 }

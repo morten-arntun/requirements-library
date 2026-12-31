@@ -1,6 +1,6 @@
 # Specification Change Log
 
-History only. The current rules are in the other files; do not load this for implementation work.
+History of the specification only. The current rules are in the other files; do not load this for implementation work. Release notes per app version are in the generated `CHANGELOG.md` (see `releases.md`); rows marked «Unreleased» up to 2026-12-31 are part of 0.3.0.
 
 | Version | Date | Change |
 | --- | --- | --- |
