@@ -9,6 +9,7 @@ import { RouteView } from './ui/Router'
 import { useHashRoute } from './ui/routing'
 import { RepositoryProvider } from './ui/storage/RepositoryProvider'
 import { LibraryProvider } from './ui/storage/LibraryProvider'
+import { LinkedFileProvider } from './ui/storage/LinkedFileProvider'
 import { useRepository } from './ui/storage/RepositoryContext'
 import { useLibrary } from './ui/storage/LibraryContext'
 
@@ -40,7 +41,9 @@ export default function App({ repository, initialLanguage }: { repository?: Repo
     <I18nProvider initialLanguage={initialLanguage}>
       <RepositoryProvider repository={repo}>
         <LibraryProvider>
-          <Shell />
+          <LinkedFileProvider>
+            <Shell />
+          </LinkedFileProvider>
         </LibraryProvider>
       </RepositoryProvider>
     </I18nProvider>
