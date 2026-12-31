@@ -33,6 +33,13 @@ export function usePreviewInfo(enabled: boolean): PreviewBuildInfo | undefined {
   return info
 }
 
+/** Light cleanup of GitHub markdown for plain-text display: bold, inline code and heading marks. */
+const plain = (s: string) =>
+  s
+    .replace(/\*\*(.+?)\*\*/g, '$1')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/^#{1,6}\s+/gm, '')
+
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="flex flex-col gap-1">
@@ -57,11 +64,13 @@ export function PreviewInfoButton({ info }: { info: PreviewBuildInfo }) {
         title={t('preview.info.title', { number: info.pr })}
         footer={<Button onClick={() => setOpen(false)}>{t('action.close')}</Button>}
       >
-        <div className="flex max-h-[70vh] flex-col gap-4 overflow-y-auto text-sm" data-testid="preview-info">
+        <div className="flex max-h-[70vh] flex-col gap-4 overflow-y-auto text-left text-sm font-normal" data-testid="preview-info">
           <div>
             <p className="text-base font-semibold text-neutral-900">{info.title}</p>
             <p className="text-xs text-neutral-700">
-              {[info.branch, info.commit.slice(0, 7), info.author, info.builtAt && t('preview.info.built', { at: new Date(info.builtAt).toLocaleString('sv-SE') })].filter(Boolean).join(' · ')}
+              {[info.branch, info.commit.slice(0, 7), info.author, info.builtAt && t('preview.info.built', { at: new Date(info.builtAt).toLocaleString('sv-SE') })]
+                .filter(Boolean)
+                .join(' · ')}
             </p>
             {info.url && (
               <a href={info.url} target="_blank" rel="noopener noreferrer" className="text-xs font-medium text-accent-700 underline underline-offset-2">
@@ -70,7 +79,7 @@ export function PreviewInfoButton({ info }: { info: PreviewBuildInfo }) {
             )}
           </div>
           <Section title={t('preview.info.description')}>
-            <p className="whitespace-pre-wrap text-neutral-800">{info.description || t('preview.info.noDescription')}</p>
+            <p className="whitespace-pre-wrap text-neutral-800">{info.description ? plain(info.description) : t('preview.info.noDescription')}</p>
           </Section>
           <Section title={t('preview.info.changesets')}>
             {info.changesets?.length ? (
@@ -78,7 +87,7 @@ export function PreviewInfoButton({ info }: { info: PreviewBuildInfo }) {
                 {info.changesets.map((c, i) => (
                   <li key={i} className="flex gap-2">
                     <span className="h-fit shrink-0 rounded border border-neutral-300 bg-neutral-50 px-1.5 text-xs font-medium text-neutral-800">{c.level}</span>
-                    <span className="whitespace-pre-wrap text-neutral-800">{c.summary}</span>
+                    <span className="whitespace-pre-wrap text-neutral-800">{plain(c.summary)}</span>
                   </li>
                 ))}
               </ul>
