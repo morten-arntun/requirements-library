@@ -11,7 +11,7 @@ export interface PreviewInfo {
 export type Environment =
   | { kind: 'production'; namespace: 'reqlib' }
   /** «Demomodus» in a production build: demo data in its own namespace, never mixed with a real library. */
-  | { kind: 'demo'; namespace: 'reqlib-demo' }
+  | { kind: 'demo'; namespace: string }
   | { kind: 'preview'; namespace: string; preview: PreviewInfo }
   | { kind: 'invalid'; reason: string }
 
@@ -24,6 +24,7 @@ export function resolveEnvironment(env: { pr?: string; commit?: string }, pathna
   if (!pr || !/^[1-9]\d{0,6}$/.test(pr)) return { kind: 'invalid', reason: 'PR number missing or malformed' }
   if (!commit || !/^[0-9a-f]{7,40}$/.test(commit)) return { kind: 'invalid', reason: 'Commit ID missing or malformed' }
   if (!pathname.includes(`/pr-preview/pr-${pr}/`)) return { kind: 'invalid', reason: `Not served from /pr-preview/pr-${pr}/` }
+  if (demoMode) return { kind: 'demo', namespace: `reqlib-preview-${pr}-demo` }
   return { kind: 'preview', namespace: `reqlib-preview-${pr}`, preview: { pr: Number(pr), commit: commit.slice(0, 7) } }
 }
 
@@ -42,18 +43,20 @@ function readDemoFlag(): boolean {
   }
 }
 
-/** Start «Demomodus» (production builds only): keeps language, then reloads into the demo namespace. */
-export function startDemoMode() {
+/** Start «Demomodus» (every build): keeps language, then reloads into the demo namespace (`<namespace>-demo`). */
+export function startDemoMode(e: Environment = ENVIRONMENT) {
+  if (e.kind === 'invalid' || e.kind === 'demo') return
   localStorage.setItem(DEMO_MODE_KEY, '1')
-  const lang = localStorage.getItem('reqlib.language')
-  if (lang) localStorage.setItem('reqlib-demo.language', lang)
+  const lang = localStorage.getItem(`${e.namespace}.language`)
+  if (lang) localStorage.setItem(`${e.namespace}-demo.language`, lang)
   location.reload()
 }
 
 /** Leave «Demomodus»: removes the flag and the demo's local storage keys; the caller clears the demo database first. */
 export function endDemoMode() {
   localStorage.removeItem(DEMO_MODE_KEY)
-  for (const k of Object.keys(localStorage)) if (k.startsWith('reqlib-demo.')) localStorage.removeItem(k)
+  const prefix = ENVIRONMENT.kind === 'demo' ? `${ENVIRONMENT.namespace}.` : 'reqlib-demo.'
+  for (const k of Object.keys(localStorage)) if (k.startsWith(prefix)) localStorage.removeItem(k)
   location.reload()
 }
 
@@ -64,6 +67,3 @@ export function storageNamespace(e: Environment = ENVIRONMENT): string {
 }
 
 export const storageKey = (name: string, e: Environment = ENVIRONMENT) => `${storageNamespace(e)}.${name}`
-
-/** Demo data and preview reset exist only in PR previews and the local dev server, never in production. */
-export const DEMO_ENABLED: boolean = ENVIRONMENT.kind === 'preview' || Boolean((import.meta.env ?? {}).DEV)

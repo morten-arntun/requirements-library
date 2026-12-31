@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { createLibrary } from '../../modules/requirements'
-import { DEMO_ENABLED, ENVIRONMENT, startDemoMode } from '../../core/environment'
-import { useLibrary } from '../storage/LibraryContext'
+import { ENVIRONMENT, startDemoMode } from '../../core/environment'
 import { Button, PageHeader, Panel, TextField } from '../components'
 import { useI18n } from '../i18n/I18nContext'
 import { routeHref } from '../routing'
@@ -18,19 +17,6 @@ export function FirstRun() {
   const [prefix, setPrefix] = useState('')
   const [authorName, setAuthorName] = useState(author?.name ?? '')
   const [authorTitle, setAuthorTitle] = useState(author?.title ?? '')
-
-  const { replaceAll } = useLibrary()
-  const [demoBusy, setDemoBusy] = useState(false)
-  const loadDemo = async () => {
-    setDemoBusy(true)
-    try {
-      const { buildDemoLibrary, DEMO_AUTHOR } = await import('../../demo/demoLibrary')
-      await replaceAll(buildDemoLibrary())
-      if (!author) setAuthor(DEMO_AUTHOR)
-    } finally {
-      setDemoBusy(false)
-    }
-  }
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
@@ -56,12 +42,10 @@ export function FirstRun() {
           {ENVIRONMENT.kind !== 'invalid' && (
             <li className="flex flex-col gap-2" data-testid="demo-panel">
               <p className="font-semibold">{t('demo.title')}</p>
-              {/* Production starts «Demomodus» (own storage, banner); previews and dev load the demo into their own store. */}
-              <p className="text-sm">{DEMO_ENABLED ? t('demo.intro') : t('demo.mode.intro')}</p>
+              {/* «Demomodus»: own storage and banner in every build, never mixed with the real library. */}
+              <p className="text-sm">{t('demo.mode.intro')}</p>
               <div className="mt-auto">
-                <Button onClick={() => (DEMO_ENABLED ? void loadDemo() : startDemoMode())} disabled={demoBusy}>
-                  {t('demo.load')}
-                </Button>
+                <Button onClick={() => startDemoMode()}>{t('demo.load')}</Button>
               </div>
             </li>
           )}
