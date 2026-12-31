@@ -1,5 +1,12 @@
 /** Owner: requirements agent (keys: req.*, settings.*). */
 export const requirementsEn = {
+  'start.title': 'Get started',
+  'start.create.title': 'Start with your own requirements',
+  'start.create.text': 'Give the library a name and a prefix for requirement IDs, and enter your name. Then add subject areas and requirements.',
+  'start.create.action': 'Fill in the form',
+  'start.import.title': 'Import a file or URL',
+  'start.import.text': 'Have a backup, a shared file or a requirement package from someone else? Import it from a file or URL.',
+  'start.import.action': 'Go to import',
   'req.firstRun.title': 'Create your library',
   'req.firstRun.intro': 'Data is stored only in this browser. Export a backup regularly.',
   'req.firstRun.create': 'Create library',
