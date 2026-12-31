@@ -70,8 +70,7 @@ export interface PlanImportOptions {
 }
 
 const emptySummary = (): CollectionSummary => ({ new: 0, identical: 0, changed: 0, conflicting: 0, kept: 0 })
-const newSummary = () =>
-  Object.fromEntries(['library', ...COLLECTION_KEYS].map((k) => [k, emptySummary()])) as ImportPlan['summary']
+const newSummary = () => Object.fromEntries(['library', ...COLLECTION_KEYS].map((k) => [k, emptySummary()])) as ImportPlan['summary']
 
 function split(issues: ValidationIssue[]) {
   return { issues: issues.filter((i) => i.severity === 'error'), warnings: issues.filter((i) => i.severity === 'warning') }
@@ -84,18 +83,44 @@ function split(issues: ValidationIssue[]) {
  */
 export async function planImportZip(file: Blob, opts: PlanImportOptions): Promise<ImportPlan> {
   const tooLarge = checkFileSize(file.size, opts.config ?? defaultConfig)
-  if (tooLarge.length) return { ok: false, summary: newSummary(), changes: [], issues: tooLarge, warnings: [] }
-  const fail = (issues: ImportPlan['issues']): ImportPlan => ({ ok: false, summary: newSummary(), changes: [], issues, warnings: [] })
+  if (tooLarge.length) return fail(tooLarge)
   try {
-    const [{ unzipSync, strFromU8 }, { combineSubjectSet }] = await Promise.all([import('fflate'), import('./subjectSet')])
+    const { unzipSync, strFromU8 } = await import('fflate')
     const entries = unzipSync(new Uint8Array(await file.arrayBuffer()))
-    const files = new Map(Object.entries(entries).filter(([p]) => p.endsWith('.json')).map(([p, b]) => [p, strFromU8(b)]))
-    const r = await combineSubjectSet(files)
-    if (!r.ok) return fail(r.issues.map(i => error('/' + i.path, i.code, { path: i.path })))
-    return planImport(new TextEncoder().encode(JSON.stringify(r.document)), opts)
+    const files = new Map(
+      Object.entries(entries)
+        .filter(([p]) => p.endsWith('.json'))
+        .map(([p, b]) => [p, strFromU8(b)]),
+    )
+    return planSet(files, opts)
   } catch (e) {
     return fail([error('/', 'import.readFailed', { message: e instanceof Error ? e.message : String(e) })])
   }
+}
+
+/** Several files chosen together: subject and package files (with or without manifest.json), or one backup. */
+export async function planImportFiles(list: File[], opts: PlanImportOptions): Promise<ImportPlan> {
+  if (list.length === 1) return /\.zip$/i.test(list[0].name) || list[0].type === 'application/zip' ? planImportZip(list[0], opts) : planImportFile(list[0], opts)
+  const total = list.reduce((n, f) => n + f.size, 0)
+  const tooLarge = checkFileSize(total, opts.config ?? defaultConfig)
+  if (tooLarge.length) return fail(tooLarge)
+  try {
+    return planSet(new Map(await Promise.all(list.map(async (f) => [f.name, await f.text()] as [string, string]))), opts)
+  } catch (e) {
+    return fail([error('/', 'import.readFailed', { message: e instanceof Error ? e.message : String(e) })])
+  }
+}
+
+const fail = (issues: ImportPlan['issues']): ImportPlan => ({ ok: false, summary: newSummary(), changes: [], issues, warnings: [] })
+
+/** With manifest.json: checked set. Without: loose subject/package files (checksums not checked, warning). */
+async function planSet(files: Map<string, string>, opts: PlanImportOptions): Promise<ImportPlan> {
+  const { combineSubjectSet, combineLooseFiles } = await import('./subjectSet')
+  const withManifest = [...files.keys()].some((p) => p === 'manifest.json' || p.endsWith('/manifest.json'))
+  const r = withManifest ? await combineSubjectSet(files) : combineLooseFiles(files, opts.existing)
+  if (!r.ok) return fail(r.issues.map((i) => error('/' + i.path, i.code, { path: i.path, count: i.count ?? 0 })))
+  const plan = planImport(new TextEncoder().encode(JSON.stringify(r.document)), opts)
+  return withManifest ? plan : { ...plan, warnings: [warning('/', 'set.looseFiles', { count: files.size }), ...plan.warnings] }
 }
 
 export async function planImportFile(file: Blob, opts: PlanImportOptions): Promise<ImportPlan> {
@@ -107,6 +132,14 @@ export async function planImportFile(file: Blob, opts: PlanImportOptions): Promi
   } catch (e) {
     const issue = error('/', 'import.readFailed', { message: e instanceof Error ? e.message : String(e) })
     return { ok: false, summary: newSummary(), changes: [], issues: [issue], warnings: [] }
+  }
+  // A single subject or package file (from the per-subject export) is planned like a set without manifest.
+  try {
+    const text = new TextDecoder('utf-8', { fatal: true }).decode(buf)
+    const type = (JSON.parse(text) as { header?: { fileType?: string } }).header?.fileType
+    if (type === 'subject' || type === 'package') return planSet(new Map([[(file as File).name ?? 'file.json', text]]), opts)
+  } catch {
+    // not JSON or not UTF-8: planImport reports it
   }
   return planImport(buf, opts)
 }
@@ -225,13 +258,11 @@ function historyConflict(c: CollectionKey, prev: Record<string, unknown>, next: 
       if (p.code !== undefined && p.code !== n.code) return 'import.codeChanged'
       const pe = p.lifecycle ?? []
       const ne = n.lifecycle ?? []
-      if (pe.length > ne.length || pe.some((e, i) => JSON.stringify(sortKeys(e)) !== JSON.stringify(sortKeys(ne[i]))))
-        return 'import.lifecycleChanged'
+      if (pe.length > ne.length || pe.some((e, i) => JSON.stringify(sortKeys(e)) !== JSON.stringify(sortKeys(ne[i])))) return 'import.lifecycleChanged'
       return undefined
     }
     case 'categories':
-      return typeof prev.nextSequenceNumber === 'number' &&
-        (typeof next.nextSequenceNumber !== 'number' || next.nextSequenceNumber < prev.nextSequenceNumber)
+      return typeof prev.nextSequenceNumber === 'number' && (typeof next.nextSequenceNumber !== 'number' || next.nextSequenceNumber < prev.nextSequenceNumber)
         ? 'import.sequenceNumberDecreased'
         : undefined
     default:
@@ -242,7 +273,11 @@ function historyConflict(c: CollectionKey, prev: Record<string, unknown>, next: 
 function sortKeys(v: unknown): unknown {
   if (Array.isArray(v)) return v.map(sortKeys)
   if (v && typeof v === 'object')
-    return Object.fromEntries(Object.entries(v as Record<string, unknown>).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, x]) => [k, sortKeys(x)]))
+    return Object.fromEntries(
+      Object.entries(v as Record<string, unknown>)
+        .sort(([a], [b]) => (a < b ? -1 : 1))
+        .map(([k, x]) => [k, sortKeys(x)]),
+    )
   return v
 }
 
@@ -319,8 +354,7 @@ function reviewWarnings(imported: LibraryData, merged: LibraryData, existing: Li
     const p = r.code ? parseCode(r.code) : undefined
     if (p && p.libraryPrefix !== localPrefix) foreign.set(p.libraryPrefix, (foreign.get(p.libraryPrefix) ?? 0) + 1)
   }
-  for (const [prefix, count] of [...foreign].sort())
-    out.push(warning('/requirements', 'import.otherLibraryPrefix', { prefix, localPrefix, count }))
+  for (const [prefix, count] of [...foreign].sort()) out.push(warning('/requirements', 'import.otherLibraryPrefix', { prefix, localPrefix, count }))
 
   return out
 }

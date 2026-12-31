@@ -142,5 +142,7 @@ export const importNbNO: { readonly [K in keyof typeof importEn]: string } = {
   'io.export.setHelp': "Én JSON-fil per fagområde og per kravpakke, pluss et manifest med sjekksummer, for et Git-datarepo som requirements-data. Prosjekter er ikke med. Ikke en komplett sikkerhetskopi.",
   'io.export.setButton': "Eksporter per fagområde (ZIP)",
   'io.export.setDone': "Lastet ned {file} ({n} filer).",
-  'io.import.zipHint': "En ZIP fra «Eksporter per fagområde» kontrolleres mot manifestet og importeres som ett sett.",
+  'io.import.zipHint': "En ZIP fra «Eksporter per fagområde» kontrolleres mot manifestet og importeres som ett sett. Enkeltfiler for fagområder og kravpakker (for eksempel fra et datarepo) kan også velges, én eller flere om gangen.",
+  'set.missingRequirements': "Kravpakken {path} peker på {count} kravversjoner som verken finnes i de valgte filene eller i dette biblioteket. Velg fagområdefilene samtidig, eller importer hele ZIP-en.",
+  'set.looseFiles': "{count} fil(er) importert uten manifest.json, så sjekksummer er ikke kontrollert.",
 }

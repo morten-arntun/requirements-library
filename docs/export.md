@@ -67,3 +67,8 @@ Per-subject export must preserve UUIDs, revisions and revision comments. It must
 ### GitHub Validation
 
 The same JSON Schema files can be used in GitHub Actions to check per-subject JSON files and the manifest on commit/PR. Domain checks must also run on the combined library so that cross-file references are validated. This is a later extension, not a prerequisite for local use.
+
+
+### Importing single subject and package files
+
+The import also accepts the files of a per-subject set without `manifest.json`: one subject file, one package file, several files chosen together, or a ZIP without manifest (for example files copied out of the data repository). They are combined by `combineLooseFiles` (`src/import-export/subjectSet.ts`) and then planned like any import. Checksums cannot be checked, so the preview warns (`set.looseFiles`). All files must come from the same library. Requirement versions a package refers to must be in the chosen files or already in the local library with the same ID; otherwise the import stops with `set.missingRequirements`, naming the package and the number of missing versions.

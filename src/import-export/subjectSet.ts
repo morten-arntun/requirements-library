@@ -68,7 +68,11 @@ export async function exportSubjectSet(data: LibraryData, opts: { createdAt?: st
   return [{ path: 'manifest.json', text: serialize(manifest) }, ...files]
 }
 
-export type CombineIssue = { code: 'set.noManifest' | 'set.missingFile' | 'set.checksum' | 'set.unlisted' | 'set.otherLibrary' | 'set.notJson' | 'set.wrongType' | 'set.conflict'; path: string }
+export type CombineIssue = {
+  code: 'set.noManifest' | 'set.missingFile' | 'set.checksum' | 'set.unlisted' | 'set.otherLibrary' | 'set.notJson' | 'set.wrongType' | 'set.conflict' | 'set.missingRequirements'
+  path: string
+  count?: number
+}
 
 /**
  * Check a set against its manifest and combine it into one backup-shaped document
@@ -116,6 +120,98 @@ export async function combineSubjectSet(files: ReadonlyMap<string, string>): Pro
       schemaVersion: manifest.schemaVersion ?? SCHEMA_VERSION,
       header: { ...manifest.header, fileType: 'backup', comment: 'Combined from a per-subject set' },
       library: manifest.library,
+      ...out,
+      projects: [],
+      projectBaselines: [],
+    },
+  }
+}
+
+const COLLECTIONS = ['categories', 'requirements', 'requirementVersions', 'packages', 'packageVersions', 'relations'] as const
+type Loose = Record<(typeof COLLECTIONS)[number], { id: string }[]>
+
+/**
+ * Subject and package files without a manifest: one file, several files chosen together, or a ZIP
+ * without manifest.json (e.g. files copied out of a data repository). Checksums cannot be checked.
+ * Requirement versions a package refers to may come from the other files or, if they are already in
+ * the local library with the same ID, from there; otherwise the import stops with set.missingRequirements.
+ */
+export function combineLooseFiles(
+  files: ReadonlyMap<string, string>,
+  existing?: LibraryData,
+): { ok: true; document: Record<string, unknown> } | { ok: false; issues: CombineIssue[] } {
+  const issues: CombineIssue[] = []
+  const out = Object.fromEntries(COLLECTIONS.map((k) => [k, []])) as unknown as Loose
+  let first: (Record<string, unknown> & { header?: DocumentHeader; schemaVersion?: string; library?: { id: string } }) | undefined
+  for (const [path, text] of files) {
+    let doc: Record<string, unknown> & { header?: DocumentHeader; schemaVersion?: string; library?: { id: string } }
+    try {
+      doc = JSON.parse(text)
+    } catch {
+      issues.push({ code: 'set.notJson', path })
+      continue
+    }
+    if (doc.header?.fileType !== 'subject' && doc.header?.fileType !== 'package') {
+      issues.push({ code: 'set.wrongType', path })
+      continue
+    }
+    if (first && doc.header.libraryId !== first.header?.libraryId) {
+      issues.push({ code: 'set.otherLibrary', path })
+      continue
+    }
+    first ??= doc
+    for (const k of COLLECTIONS) if (Array.isArray(doc[k])) out[k].push(...(doc[k] as { id: string }[]))
+  }
+  if (!first) return { ok: false, issues: issues.length ? issues : [{ code: 'set.wrongType', path: '' }] }
+
+  // Requirement versions referenced by packages but not in the files: take them from the local library.
+  const have = new Set(out.requirementVersions.map((v) => v.id))
+  const refs = (items: { kind: string; requirementVersionId?: string; children?: unknown[] }[], acc: string[] = []): string[] => {
+    for (const n of items) n.kind === 'section' ? refs(n.children as never, acc) : acc.push(n.requirementVersionId!)
+    return acc
+  }
+  for (const pv of out.packageVersions as unknown as { packageId: string; items: never[] }[]) {
+    const missing = refs(pv.items).filter((id) => !have.has(id))
+    const fromLocal = missing.map((id) => existing?.requirementVersions.find((v) => v.id === id)).filter((v): v is NonNullable<typeof v> => !!v)
+    for (const v of fromLocal) {
+      have.add(v.id)
+      out.requirementVersions.push(v)
+      for (const o of existing!.requirementVersions.filter((x) => x.requirementId === v.requirementId)) if (!have.has(o.id)) (have.add(o.id), out.requirementVersions.push(o))
+      const r = existing!.requirements.find((x) => x.id === v.requirementId)
+      if (r) out.requirements.push(r)
+      const cats = new Set([r?.primarySubjectAreaId, ...(r?.categoryIds ?? [])])
+      for (const cat of existing!.categories.filter((x) => cats.has(x.id)))
+        for (let k: typeof cat | undefined = cat; k; k = existing!.categories.find((x) => x.id === k!.parentId)) out.categories.push(k)
+    }
+    const still = missing.length - fromLocal.length
+    if (still > 0) {
+      const code = (out.packages as unknown as { id: string; code: string }[]).find((p) => p.id === pv.packageId)?.code ?? pv.packageId
+      issues.push({ code: 'set.missingRequirements', path: code, count: still })
+    }
+  }
+  for (const k of COLLECTIONS) {
+    const seen = new Map<string, string>()
+    out[k] = out[k].filter((o) => {
+      const json = JSON.stringify(o)
+      const prev = seen.get(o.id)
+      if (prev === undefined) return (seen.set(o.id, json), true)
+      if (prev !== json && k !== 'categories') issues.push({ code: 'set.conflict', path: `${k}/${o.id}` })
+      return false
+    })
+    out[k].sort((a, b) => (a.id < b.id ? -1 : 1))
+  }
+  if (issues.length) return { ok: false, issues }
+  return {
+    ok: true,
+    document: {
+      schemaVersion: first.schemaVersion ?? SCHEMA_VERSION,
+      header: {
+        ...first.header,
+        fileType: 'backup',
+        title: (first.library as { name?: string } | undefined)?.name ?? first.header!.title,
+        comment: 'Combined from subject/package files without manifest',
+      },
+      library: first.library,
       ...out,
       projects: [],
       projectBaselines: [],

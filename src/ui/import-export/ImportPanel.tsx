@@ -11,11 +11,14 @@ import { upgradeEntries } from '../../import-export/formatCatalogue'
 import { SCHEMA_VERSION } from '../../core/models'
 import { useExport } from './useExport'
 
+/** One file, or several subject/package files chosen together. */
+type Selection = { name: string; files: File[] }
+
 type Phase =
   | { kind: 'idle' }
   | { kind: 'reading'; fileName: string }
-  | { kind: 'preview'; file: File; plan: ImportPlan }
-  | { kind: 'applying'; file: File; plan: ImportPlan }
+  | { kind: 'preview'; file: Selection; plan: ImportPlan }
+  | { kind: 'applying'; file: Selection; plan: ImportPlan }
   | { kind: 'done'; fileName: string; totals: CollectionSummary; upgradedFrom?: string }
   | { kind: 'failed'; fileName: string; message: string }
 
@@ -32,19 +35,20 @@ export function ImportPanel() {
   // The import pipeline and the Ajv validators are loaded on demand to keep the initial bundle small.
   const [quarantine, setQuarantine] = useState(false)
   const [acknowledged, setAcknowledged] = useState(false)
-  const plan = async (file: File, restoreQuarantine = quarantine) => {
-    const [{ planImportFile, planImportZip }, { ajvValidator }] = await Promise.all([
+  const plan = async (file: Selection, restoreQuarantine = quarantine) => {
+    const [{ planImportFiles }, { ajvValidator }] = await Promise.all([
       import('../../import-export/importJson'),
       import('../../core/validation/ajvValidator'),
     ])
     const opts = { validator: ajvValidator, existing: data, config, restoreQuarantine }
-    return /\.zip$/i.test(file.name) || file.type === 'application/zip' ? planImportZip(file, opts) : planImportFile(file, opts)
+    return planImportFiles(file.files, opts)
   }
 
   const onFile = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
+    const list = [...(e.target.files ?? [])]
     e.target.value = '' // allow picking the same file again
-    if (!file) return
+    if (!list.length) return
+    const file: Selection = { name: list.map((f) => f.name).join(', '), files: list }
     setBackupFile(undefined)
     setBackupError(undefined)
     setQuarantine(false)
@@ -115,6 +119,7 @@ export function ImportPanel() {
         <input
           id={inputId}
           type="file"
+          multiple
           accept=".json,application/json,.zip,application/zip"
           className="peer sr-only"
           onChange={onFile}

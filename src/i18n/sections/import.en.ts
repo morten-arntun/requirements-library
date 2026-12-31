@@ -141,5 +141,7 @@ export const importEn = {
   'io.export.setHelp': "One JSON file per subject area and per package plus a manifest with checksums, for a Git data repository such as requirements-data. Projects are not included. Not a complete backup.",
   'io.export.setButton': "Export per subject area (ZIP)",
   'io.export.setDone': "Downloaded {file} ({n} files).",
-  'io.import.zipHint': "A ZIP from “Export per subject area” is checked against its manifest and imported as one set.",
+  'io.import.zipHint': "A ZIP from “Export per subject area” is checked against its manifest and imported as one set. Single subject and package files (for example from a data repository) can also be chosen, one or several at a time.",
+  'set.missingRequirements': "Package {path} refers to {count} requirement versions that are neither in the chosen files nor in this library. Choose the subject area files at the same time, or import the whole ZIP.",
+  'set.looseFiles': "{count} file(s) imported without manifest.json, so checksums were not checked.",
 } as const
