@@ -56,7 +56,7 @@ function tryPr(n) {
 
 // dist/preview-info.json: what this build is (PR title and description from GitHub when `gh`
 // works, otherwise the commit message), the changesets and commits it adds to main, and the
-// root CHANGELOG.md. Shown by «Om bygget» in the preview banner. Never part of a production build.
+// root CHANGELOG.md. Shown by «Endringsinfo» in the preview banner. Never part of a production build.
 function writePreviewInfo(n, sha, dir) {
   const tryOut = (cmd, args) => {
     try {

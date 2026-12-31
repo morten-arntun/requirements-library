@@ -41,7 +41,7 @@ describe('preview banner', () => {
     render(<I18nProvider initialLanguage={lang}><PreviewBanner environment={preview} /></I18nProvider>)
     expect(screen.getByTestId('preview-banner').textContent).toBe(text)
   })
-  it('shows the build title and «Om bygget» with description, changesets and changelog from preview-info.json', async () => {
+  it('shows the build title and «Endringsinfo» with description, changesets and changelog from preview-info.json', async () => {
     const info = { pr: 14, commit: 'abcdef1234', title: 'Koblet bibliotekfil', description: 'Synk via fil.', changesets: [{ level: 'minor', summary: 'Ny fil-synk.' }], commits: [{ hash: 'abcdef1', subject: 'Add sync' }], changelog: '# requirements-library\n\n## 0.3.0' }
     const orig = globalThis.fetch
     globalThis.fetch = (async () => new Response(JSON.stringify(info))) as typeof fetch

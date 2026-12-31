@@ -49,7 +49,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   )
 }
 
-/** «Om bygget»: what this PR build is, its changesets and commits, and the changelog. */
+/** «Endringsinfo»: what this PR build is, its changesets and commits, and the changelog. */
 export function PreviewInfoButton({ info }: { info: PreviewBuildInfo }) {
   const { t } = useI18n()
   const [open, setOpen] = useState(false)
