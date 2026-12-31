@@ -1,3 +1,4 @@
+import { GENERATOR } from '../../../src/core/models'
 // @vitest-environment jsdom
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -194,7 +195,7 @@ describe('import JSON', () => {
     expect(within(preview).getByText('The file passed all checks. Review the summary and warnings, then import.')).toBeTruthy()
     expect(within(preview).getByText('Complete backup')).toBeTruthy()
     expect(within(preview).getByText('Example OT requirements library')).toBeTruthy()
-    expect(within(preview).getByText('requirements-library 0.2.0')).toBeTruthy()
+    expect(within(preview).getByText(`requirements-library ${GENERATOR.version}`)).toBeTruthy()
     const row = within(preview).getByRole('row', { name: /^Requirement versions/ })
     expect(within(row).getAllByRole('cell').map((c) => c.textContent)).toEqual(['3', '0', '0', '0', '0'])
     // No "export first" offer when there is nothing to back up

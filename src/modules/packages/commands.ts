@@ -114,6 +114,7 @@ function containerAt(items: PackageNode[], path: NodePath): PackageNode[] | unde
 
 export type DraftEdit =
   | { type: 'addRequirement'; parent: NodePath; requirementVersionId: string }
+  | { type: 'addRequirements'; parent: NodePath; requirementVersionIds: string[] }
   | { type: 'addSection'; parent: NodePath; title: string }
   | { type: 'renameSection'; path: NodePath; title: string }
   | { type: 'remove'; path: NodePath }
@@ -127,19 +128,27 @@ export function editDraft(data: LibraryData, versionId: string, edit: DraftEdit,
   const items = structuredClone(pv.items)
 
   switch (edit.type) {
-    case 'addRequirement': {
+    case 'addRequirement':
+    case 'addRequirements': {
       const target = containerAt(items, edit.parent)
       if (!target) return fail('pkg.error.invalidPath')
-      const v = data.requirementVersions.find((x) => x.id === edit.requirementVersionId)
-      if (!v) return fail('pkg.error.notFound')
-      if (v.status !== 'published') return fail('pkg.error.notPublished')
-      const req = data.requirements.find((r) => r.id === v.requirementId)
-      if (isWithdrawn(req)) return fail('pkg.error.withdrawn', { code: req?.code ?? '' })
-      const used = referencedVersionIds(pv)
-      if (used.includes(v.id)) return fail('pkg.error.duplicate', { code: req?.code ?? '' })
-      const usedReqs = new Set(used.map((id) => data.requirementVersions.find((x) => x.id === id)?.requirementId))
-      if (usedReqs.has(v.requirementId)) return fail('pkg.error.requirementAlreadyInPackage', { code: req?.code ?? '' })
-      target.push({ kind: 'requirement', requirementVersionId: v.id })
+      const ids = edit.type === 'addRequirement' ? [edit.requirementVersionId] : edit.requirementVersionIds
+      if (!ids.length) return fail('pkg.error.nothingSelected')
+      const used = new Set(referencedVersionIds(pv))
+      const usedReqs = new Set([...used].map((id) => data.requirementVersions.find((x) => x.id === id)?.requirementId))
+      // All or nothing: one invalid reference rejects the whole batch.
+      for (const id of ids) {
+        const v = data.requirementVersions.find((x) => x.id === id)
+        if (!v) return fail('pkg.error.notFound')
+        if (v.status !== 'published') return fail('pkg.error.notPublished')
+        const req = data.requirements.find((r) => r.id === v.requirementId)
+        if (isWithdrawn(req)) return fail('pkg.error.withdrawn', { code: req?.code ?? '' })
+        if (used.has(v.id)) return fail('pkg.error.duplicate', { code: req?.code ?? '' })
+        if (usedReqs.has(v.requirementId)) return fail('pkg.error.requirementAlreadyInPackage', { code: req?.code ?? '' })
+        used.add(v.id)
+        usedReqs.add(v.requirementId)
+        target.push({ kind: 'requirement', requirementVersionId: v.id })
+      }
       break
     }
     case 'addSection': {
@@ -194,6 +203,9 @@ export function editDraft(data: LibraryData, versionId: string, edit: DraftEdit,
 
 export const addRequirementReference = (data: LibraryData, versionId: string, parent: NodePath, requirementVersionId: string, now?: string) =>
   editDraft(data, versionId, { type: 'addRequirement', parent, requirementVersionId }, now)
+/** Add several requirement versions to one section in the given order, as one edit. */
+export const addRequirementReferences = (data: LibraryData, versionId: string, parent: NodePath, requirementVersionIds: string[], now?: string) =>
+  editDraft(data, versionId, { type: 'addRequirements', parent, requirementVersionIds }, now)
 export const addSection = (data: LibraryData, versionId: string, parent: NodePath, title: string, now?: string) =>
   editDraft(data, versionId, { type: 'addSection', parent, title }, now)
 export const renameSection = (data: LibraryData, versionId: string, path: NodePath, title: string, now?: string) =>

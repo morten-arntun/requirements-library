@@ -2,6 +2,9 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import { ENVIRONMENT } from './core/environment'
+import { watchSystemTheme } from './ui/settings/theme'
+
+watchSystemTheme()
 
 const root = document.getElementById('root')!
 if (ENVIRONMENT.kind === 'invalid') {

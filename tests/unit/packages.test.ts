@@ -5,6 +5,7 @@ import { validateDomain } from '../../src/core/validation/validateDomain'
 import {
   addableRequirements,
   addRequirementReference,
+  addRequirementReferences,
   addSection,
   createPackageRevision,
   createPackage,
@@ -372,6 +373,36 @@ describe('addableRequirements', () => {
     expect(addableRequirements(data, pv(data, TENDER_V2)).map((a) => a.requirement.code)).toEqual(['DEMO-OTS-0002', 'OTHER-SEC-0007'])
     expect(addableRequirements(data, undefined, 'segmented').map((a) => a.requirement.code)).toEqual(['DEMO-OTS-0001'])
     expect(addableRequirements(data, undefined, 'demo-ac').map((a) => a.requirement.code)).toEqual(['DEMO-AC-0001'])
+  })
+  it('filters by primary subject area and by category', () => {
+    const data = large()
+    const cat = (name: string) => data.categories.find((c) => c.name === name)!.id
+    const area = (r: ReturnType<typeof addableRequirements>) => r.map((a) => a.requirement.code)
+    expect(area(addableRequirements(data, undefined, '', { areaId: cat('OT security') }))).toEqual(['DEMO-OTS-0001', 'DEMO-OTS-0002', 'OTHER-SEC-0007'])
+    expect(area(addableRequirements(data, undefined, '', { categoryId: cat('Firewalls') }))).toEqual(['DEMO-OTS-0001'])
+    expect(area(addableRequirements(data, undefined, 'segmented', { areaId: cat('Access control') }))).toEqual([])
+  })
+})
+
+describe('addRequirementReferences', () => {
+  it('adds several requirements to one section in the given order as one edit', () => {
+    const { data, versionId } = withNewPackage()
+    const s = run(data, addSection(data, versionId, [], 'Security', NOW))
+    const ids = addableRequirements(s, undefined, '', { areaId: s.categories.find((c) => c.name === 'OT security')!.id }).map((a) => a.version.id).reverse()
+    const after = run(s, addRequirementReferences(s, versionId, [0], ids, LATER))
+    const section = pv(after, versionId).items[0]
+    expect(section.kind === 'section' && section.children.map((n) => n.kind === 'requirement' && n.requirementVersionId)).toEqual(ids)
+    expect(validateDomain(after)).toEqual([])
+  })
+  it('is all or nothing: one duplicate, withdrawn or draft reference rejects the batch', () => {
+    const { data, versionId } = withNewPackage()
+    const ok = addableRequirements(data, undefined).map((a) => a.version.id)
+    const once = run(data, addRequirementReference(data, versionId, [], ok[0], NOW))
+    expect(codes(addRequirementReferences(once, versionId, [], [ok[1], ok[0]]))).toEqual(['pkg.error.duplicate'])
+    expect(codes(addRequirementReferences(data, versionId, [], [ok[0], ok[0]]))).toEqual(['pkg.error.duplicate'])
+    expect(codes(addRequirementReferences(data, versionId, [], [ok[0], RV.draftOnly]))).toEqual(['pkg.error.notPublished'])
+    expect(codes(addRequirementReferences(data, versionId, [], []))).toEqual(['pkg.error.nothingSelected'])
+    expect(pv(once, versionId).items).toHaveLength(1)
   })
 })
 
