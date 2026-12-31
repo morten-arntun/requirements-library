@@ -1,5 +1,5 @@
 import { ENVIRONMENT, type Environment } from '../../core/environment'
-import { formatDate } from '../../core/time'
+import { formatDateTime } from '../../core/time'
 import type { StorageStatus } from '../../storage/repository'
 import { cx } from '../components'
 import { useI18n } from '../i18n/I18nContext'
@@ -14,14 +14,9 @@ export function StorageStatusBar({ status }: { status: StorageStatus | undefined
       </p>
     )
   }
-  const items = [
-    { label: t('label.lastSaved'), value: status.lastSavedAt ? formatDate(status.lastSavedAt) : t('label.never') },
-    { label: t('label.lastExported'), value: status.lastExportedAt ? formatDate(status.lastExportedAt) : t('label.never') },
-    {
-      label: t('label.changesSinceExport'),
-      value: status.changedSinceExport ? t('label.yes') : t('label.no'),
-      warn: status.changedSinceExport,
-    },
+  const items: { label: string; value: string; warn?: boolean }[] = [
+    { label: t('label.lastSaved'), value: status.lastSavedAt ? formatDateTime(status.lastSavedAt) : t('label.never') },
+    { label: t('label.lastExported'), value: status.lastExportedAt ? formatDateTime(status.lastExportedAt) : t('label.never') },
   ]
   return (
     <section aria-label={t('label.storageStatus')}>
@@ -48,10 +43,7 @@ export function UnexportedChangesWarning({ exportHref, environment = ENVIRONMENT
     <div role="alert" className="border-b border-amber-300 bg-amber-50 text-amber-950">
       <div className="mx-auto flex max-w-[120rem] flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2 text-sm">
         <p className="min-w-0 flex-1 basis-64">{t('ui.storage.unexportedWarning')}</p>
-        <a
-          href={exportHref}
-          className="inline-flex h-8 shrink-0 items-center rounded border border-amber-700 bg-white px-3 text-sm font-medium text-amber-950 hover:bg-amber-100"
-        >
+        <a href={exportHref} className="inline-flex h-8 shrink-0 items-center rounded border border-amber-700 bg-white px-3 text-sm font-medium text-amber-950 hover:bg-amber-100">
           {t('action.exportBackup')}
         </a>
       </div>

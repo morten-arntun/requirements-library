@@ -86,3 +86,12 @@ Imported text must never be interpreted as unsanitised HTML or JavaScript. Also 
 ## Unsaved draft edits
 
 “Save draft” remains the only action that changes a stored draft. While the editor has unsaved changes, the app keeps a recovery copy in local storage (`<namespace>.draftRecovery.<versionId>`, about half a second after the last edit). When the same draft is opened again and its stored version is unchanged, the editor offers «Gjenopprett endringer» / “Restore changes” or «Forkast» / “Discard”. Saving or discarding removes the copy; a copy for an older stored draft is dropped silently. The copy is not a backup and is not exported. Closing or reloading the tab still asks for confirmation.
+
+## Importing Requirements and Packages
+
+Import/eksport › Import has two choices: «Fullt bibliotek (gjenoppretting)» (unchanged restore) and «Krav og kravpakker». The second accepts a backup, sharing file or per-subject ZIP, also from another library, and never imports projects or baselines (`src/import-export/bundle.ts`).
+
+- «Aktive krav som Utkast til gjennomgang» (default): each active requirement becomes a new draft with a new ID, no code, version 1, the content of its latest published version, the current author, and the original code as source reference when none is set. Withdrawn requirements are skipped. Subject areas are matched to local ones by subject prefix, then name. Packages become new draft packages with the same sections but without requirement lines (packages may only reference published versions); a code already in use gets a suffix (`-2`). The same file can be imported again; the duplicate check shows repeated titles.
+- «Som de er»: IDs, codes, versions and history are kept, using the normal merge rules.
+
+Both choices and restores can also read the file from an HTTPS URL («eller fra URL»). The server must allow CORS (raw GitHub files, GitHub Pages, public share links); `github.com/.../blob/...` links are turned into the raw file. No credentials are sent, and the size limit applies while downloading. The Content Security Policy allows `connect-src https:` for this.
