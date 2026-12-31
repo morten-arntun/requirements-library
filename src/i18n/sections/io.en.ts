@@ -40,6 +40,7 @@ export const ioEn = {
   'bundle.noAuthor': "No author is set (Settings › Author). The drafts will be marked “Unknown”.",
   'bundle.unknownAuthor': "Unknown",
   'bundle.doneDrafts': "The imported requirements are drafts. Review and publish them under Review.",
+  'io.url.trust': "Only use sources you trust, such as your own data repository or Nextcloud. The file is checked before anything is saved.",
   'io.url.or': "or from URL",
   'io.url.label': "Address of the file to import",
   'io.url.fetch': "Fetch",

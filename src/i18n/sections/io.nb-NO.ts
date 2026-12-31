@@ -41,6 +41,7 @@ export const ioNbNO: { readonly [K in keyof typeof ioEn]: string } = {
   'bundle.noAuthor': "Ingen forfatter er satt (Innstillinger › Forfatter). Utkastene merkes «Ukjent».",
   'bundle.unknownAuthor': "Ukjent",
   'bundle.doneDrafts': "De importerte kravene er utkast. Gå gjennom og publiser dem under Gjennomgang.",
+  'io.url.trust': "Bruk bare kilder du stoler på, for eksempel ditt eget datarepo eller din egen Nextcloud. Filen kontrolleres før noe lagres.",
   'io.url.or': "eller fra URL",
   'io.url.label': "Adresse til filen som skal importeres",
   'io.url.fetch': "Hent",

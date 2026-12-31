@@ -21,6 +21,7 @@ test('import a complete backup from a URL (github.com blob link becomes the raw 
     r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: readFileSync(fixturePath, 'utf8') }),
   )
   await page.goto('./#/import-export')
+  await expect(page.getByTestId('io-import-url-warning')).toContainText('Only use sources you trust')
   await page.getByTestId('io-import-url').fill('https://github.com/example/data/blob/main/backup-full.json')
   await page.getByRole('button', { name: 'Fetch' }).click()
   await importNow(page, /Imported backup-full\.json/)

@@ -219,6 +219,9 @@ export function ImportPanel() {
           <Button type="submit" disabled={busy || !url.trim()}>
             {t('io.url.fetch')}
           </Button>
+          <p className="w-full text-xs text-amber-900" data-testid="io-import-url-warning">
+            {t('io.url.trust')}
+          </p>
         </form>
         {phase.kind === 'reading' && (
           <p role="status" className="text-sm text-neutral-700">
