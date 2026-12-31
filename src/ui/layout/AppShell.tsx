@@ -24,7 +24,7 @@ const MAIN_ID = 'main-content'
 /** Requirements are opened from the library; the route stays but is not a nav entry. */
 const HIDDEN_FROM_NAV = new Set<ViewName>(['requirement'])
 
-export function AppShell({ route, status, children }: { route: Route; status: StorageStatus | undefined; children: ReactNode }) {
+export function AppShell({ route, status, libraryName, children }: { route: Route; status: StorageStatus | undefined; libraryName?: string; children: ReactNode }) {
   const { t, language, setLanguage } = useI18n()
 
   // Move focus to the view heading after in-app navigation (not on first load).
@@ -57,7 +57,14 @@ export function AppShell({ route, status, children }: { route: Route; status: St
         <div className="mx-auto flex max-w-[120rem] flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5 sm:gap-x-6">
           <a href={routeHref({ view: 'library' })} className="flex items-center gap-2 rounded text-neutral-900">
             <span aria-hidden="true" className="inline-block size-3 rounded-sm bg-accent-700" />
-            <span className="text-base font-semibold">{t('app.title')}</span>
+            <span className="flex flex-col leading-tight">
+              <span className="text-base font-semibold">{t('app.title')}</span>
+              {libraryName && (
+                <span className="text-xs text-neutral-700" data-testid="header-library-name">
+                  {libraryName}
+                </span>
+              )}
+            </span>
           </a>
           <div className="order-3 w-full min-w-0 lg:order-none lg:w-auto lg:flex-1">
             <StorageStatusBar status={status} />
@@ -74,7 +81,11 @@ export function AppShell({ route, status, children }: { route: Route; status: St
         </div>
       </header>
 
-      {status?.changedSinceExport && <div className="print:hidden"><UnexportedChangesWarning exportHref={routeHref({ view: 'import-export' })} /></div>}
+      {status?.changedSinceExport && (
+        <div className="print:hidden">
+          <UnexportedChangesWarning exportHref={routeHref({ view: 'import-export' })} />
+        </div>
+      )}
 
       <div className="mx-auto flex w-full max-w-[120rem] flex-1 flex-col md:flex-row">
         <nav aria-label={t('nav.main')} className="print:hidden border-b border-neutral-300 bg-white md:w-52 md:shrink-0 md:border-r md:border-b-0 md:bg-transparent">
@@ -88,9 +99,7 @@ export function AppShell({ route, status, children }: { route: Route; status: St
                     aria-current={active ? 'page' : undefined}
                     className={cx(
                       'block rounded px-3 py-1.5 text-sm whitespace-nowrap',
-                      active
-                        ? 'bg-accent-50 font-semibold text-accent-800 md:shadow-[inset_3px_0_0_var(--color-accent-700)]'
-                        : 'text-neutral-800 hover:bg-neutral-200',
+                      active ? 'bg-accent-50 font-semibold text-accent-800 md:shadow-[inset_3px_0_0_var(--color-accent-700)]' : 'text-neutral-800 hover:bg-neutral-200',
                     )}
                   >
                     {t(NAV_LABEL[view])}
