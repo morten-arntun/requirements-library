@@ -4,8 +4,7 @@ import { useI18n } from '../i18n/I18nContext'
 import { routeHref } from '../routing'
 import { ThemeSettings } from '../settings/ThemeSettings'
 import { PurgeLibrary } from '../settings/PurgeLibrary'
-import { DemoModePanel } from '../demo/DemoMode'
-import { AuthorSettings, FormatSettings, LibrarySettings, PreviewReset } from '../requirements/Settings'
+import { AuthorSettings, FormatSettings, LibrarySettings } from '../requirements/Settings'
 import { SubjectAreasManager } from '../requirements/SubjectAreasManager'
 import { useLibrary } from '../storage/LibraryContext'
 
@@ -81,14 +80,11 @@ export function SettingsView() {
                     </a>
                   }
                 />
-                {tab === 'library' && <DemoModePanel />}
               </div>
             ) : tab === 'library' ? (
               <div className="max-w-5xl">
                 <div className="flex flex-col gap-4">
                   <LibrarySettings key={data.library.lastChange} data={data} />
-                  <PreviewReset />
-                  <DemoModePanel />
                   <PurgeLibrary data={data} />
                 </div>
               </div>
