@@ -41,12 +41,8 @@ export function FirstRun() {
   return (
     <>
       <PageHeader title={t('req.firstRun.title')} intro={t('req.firstRun.intro')} />
-      <section
-        aria-labelledby="start-title"
-        className="mb-6 max-w-5xl rounded border border-neutral-300 bg-white p-4 dark:border-neutral-700 dark:bg-neutral-900"
-        data-testid="start-card"
-      >
-        <h2 id="start-title" className="mb-3 text-lg font-semibold">
+      <section aria-labelledby="start-title" className="mb-6 max-w-5xl rounded border border-accent-200 bg-accent-50 p-4 text-accent-900" data-testid="start-card">
+        <h2 id="start-title" className="mb-3 text-lg font-semibold text-accent-800">
           {t('start.title')}
         </h2>
         <ol className="grid gap-4 md:grid-cols-3">
@@ -75,7 +71,7 @@ export function FirstRun() {
             <div className="mt-auto">
               <a
                 href={routeHref({ view: 'import-export' })}
-                className="inline-block rounded border border-neutral-400 px-3 py-1.5 text-sm font-medium hover:bg-neutral-100 dark:hover:bg-neutral-800"
+                className="inline-flex h-9 items-center rounded border border-neutral-300 bg-white px-3.5 text-sm font-medium text-neutral-900 hover:bg-neutral-100"
               >
                 {t('start.import.action')}
               </a>
