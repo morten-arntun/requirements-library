@@ -25,7 +25,7 @@ A local build gets `VITE_PREVIEW_PR` and `VITE_PREVIEW_COMMIT` and is served fro
 
 ## Demo library and reset
 
-In previews and the local dev server only, the first-run screen offers «Last inn demobibliotek» / “Load demo library”. It builds a made-up library (prefix `DEMO`) with the app's own operations, so it always matches the PR's data model: the same demo library as «Demomodus» (see docs/ui.md). Settings → Library has «Tilbakestill forhåndsvisning» / “Reset preview”, which clears only this preview's IndexedDB and `reqlib-preview-<n>.` keys. Production does not show these preview tools; it has «Demomodus» instead, and warns when a `DEMO` file is imported into a real library. Code: `src/demo/demoLibrary.ts`.
+In previews and the local dev server only, the first-run screen offers «Last inn demobibliotek» / “Load demo library”. It builds a made-up library (prefix `DEMO`) with the app's own operations, so it always matches the PR's data model: the same demo library as «Demomodus» (see docs/ui.md). Remove it again with Settings › Bibliotek › «Slett biblioteket» (type the prefix `DEMO`); this clears only this preview's library. In production the same button starts «Demomodus» instead, and warns when a `DEMO` file is imported into a real library. Code: `src/demo/demoLibrary.ts`.
 
 ## No database merges
 

@@ -33,13 +33,30 @@ jobs:
       - run: npm ci
       - run: npm run generate
 
-      - name: Version PR or tag
+      - name: Version PR
+        id: changesets
         uses: changesets/action@v1
         with:
           version: npm run release:version
-          publish: npm run release:tag
           title: 'Versjon: ny utgivelse'
           commit: 'Versjon: ny utgivelse'
-          createGithubReleases: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # No pending changesets: the version in package.json is released. Tag it and create the
+      # GitHub release from its CHANGELOG.md section, once. (changesets/action does not recognise
+      # the tag output of @changesets/cli 3, so this is done here.)
+      - name: Tag and GitHub release
+        if: steps.changesets.outputs.hasChangesets == 'false'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          v="$(node -p "require('./package.json').version")"
+          if git ls-remote --exit-code --tags origin "refs/tags/v$v" >/dev/null; then
+            echo "v$v already released"
+            exit 0
+          fi
+          awk -v ver="$v" '$0 == "## " ver {f=1; next} /^## /{if (f) exit} f' CHANGELOG.md > notes.md
+          git tag "v$v"
+          git push origin "v$v"
+          gh release create "v$v" --title "v$v" --notes-file notes.md --verify-tag

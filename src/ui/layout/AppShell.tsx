@@ -25,7 +25,7 @@ const MAIN_ID = 'main-content'
 /** Requirements are opened from the library; the route stays but is not a nav entry. */
 const HIDDEN_FROM_NAV = new Set<ViewName>(['requirement'])
 
-export function AppShell({ route, status, children }: { route: Route; status: StorageStatus | undefined; children: ReactNode }) {
+export function AppShell({ route, status, libraryName, children }: { route: Route; status: StorageStatus | undefined; libraryName?: string; children: ReactNode }) {
   const { t, language, setLanguage } = useI18n()
 
   // Move focus to the view heading after in-app navigation (not on first load).
@@ -58,7 +58,14 @@ export function AppShell({ route, status, children }: { route: Route; status: St
         <div className="mx-auto flex max-w-[120rem] flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5 sm:gap-x-6">
           <a href={routeHref({ view: 'library' })} className="flex items-center gap-2 rounded text-neutral-900">
             <span aria-hidden="true" className="inline-block size-3 rounded-sm bg-accent-700" />
-            <span className="text-base font-semibold">{t('app.title')}</span>
+            <span className="flex flex-col leading-tight">
+              <span className="text-base font-semibold">{t('app.title')}</span>
+              {libraryName && (
+                <span className="text-xs text-neutral-700" data-testid="header-library-name">
+                  {libraryName}
+                </span>
+              )}
+            </span>
           </a>
           <div className="order-3 w-full min-w-0 lg:order-none lg:w-auto lg:flex-1">
             <StorageStatusBar status={status} />
