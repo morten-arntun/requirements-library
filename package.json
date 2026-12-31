@@ -1,7 +1,7 @@
 {
   "name": "requirements-library",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
   "scripts": {
     "generate": "tsx scripts/generate.ts",
@@ -19,7 +19,9 @@
     "validate:files": "tsx scripts/validate-files.ts",
     "pr:try": "node scripts/local-pr.mjs try",
     "pr:rm": "node scripts/local-pr.mjs rm",
-    "pr:rm-all": "node scripts/local-pr.mjs rm-all"
+    "pr:rm-all": "node scripts/local-pr.mjs rm-all",
+    "changeset": "changeset",
+    "release:version": "changeset version && UPDATE_FIXTURES=1 vitest run tests/unit/fixture-version.test.ts"
   },
   "dependencies": {
     "dexie": "^4.4.7",
@@ -29,6 +31,7 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@changesets/cli": "^3.2.0",
     "@playwright/test": "^1.66.1",
     "@tailwindcss/vite": "^4.3.5",
     "@testing-library/dom": "^10.4.2",

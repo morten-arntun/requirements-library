@@ -2,14 +2,15 @@ import { useState } from 'react'
 import { EmptyState, PageHeader, cx } from '../components'
 import { useI18n } from '../i18n/I18nContext'
 import { routeHref } from '../routing'
+import { PrivacySettings } from '../settings/PrivacySettings'
 import { ThemeSettings } from '../settings/ThemeSettings'
 import { LinkedFilePanel } from '../storage/LinkedFilePanel'
-import { DemoModePanel } from '../demo/DemoMode'
-import { AuthorSettings, FormatSettings, LibrarySettings, PreviewReset } from '../requirements/Settings'
+import { PurgeLibrary } from '../settings/PurgeLibrary'
+import { AuthorSettings, FormatSettings, LibrarySettings } from '../requirements/Settings'
 import { SubjectAreasManager } from '../requirements/SubjectAreasManager'
 import { useLibrary } from '../storage/LibraryContext'
 
-type Tab = 'areas' | 'library' | 'author' | 'appearance' | 'formats'
+type Tab = 'areas' | 'library' | 'author' | 'appearance' | 'formats' | 'privacy'
 
 export function SettingsView() {
   const { t } = useI18n()
@@ -21,6 +22,7 @@ export function SettingsView() {
     { id: 'author', label: t('settings.tab.author') },
     { id: 'appearance', label: t('theme.title') },
     { id: 'formats', label: t('format.settings.title') },
+    { id: 'privacy', label: t('privacy.title') },
   ]
 
   return (
@@ -66,6 +68,10 @@ export function SettingsView() {
               <div className="max-w-3xl">
                 <ThemeSettings />
               </div>
+            ) : tab === 'privacy' ? (
+              <div className="max-w-5xl">
+                <PrivacySettings />
+              </div>
             ) : tab === 'formats' ? (
               <div className="max-w-5xl">
                 <FormatSettings />
@@ -82,15 +88,13 @@ export function SettingsView() {
                   }
                 />
                 {tab === 'library' && <LinkedFilePanel />}
-                {tab === 'library' && <DemoModePanel />}
               </div>
             ) : tab === 'library' ? (
               <div className="max-w-5xl">
                 <div className="flex flex-col gap-4">
                   <LibrarySettings key={data.library.lastChange} data={data} />
                   <LinkedFilePanel />
-                  <PreviewReset />
-                  <DemoModePanel />
+                  <PurgeLibrary data={data} />
                 </div>
               </div>
             ) : (

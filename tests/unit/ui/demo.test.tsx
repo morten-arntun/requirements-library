@@ -18,15 +18,16 @@ describe('demo library (dev and preview only)', () => {
     expect((await repo.load())?.requirements.length).toBe(28)
     expect(JSON.parse(localStorage.getItem('reqlib.author')!).name).toBe('Demo Testesen')
   })
-  it('offers a reset in Settings that clears this namespace only', async () => {
+  it('Settings has no demo tools; the demo library is removed with «Delete library»', async () => {
     const repo = new MemoryRepository({})
     const user = userEvent.setup()
-    localStorage.setItem('reqlib-preview-99.author', 'other')
     render(<App repository={repo} initialLanguage="en" />)
     await user.click(await screen.findByRole('button', { name: 'Load demo library' }))
+    await waitFor(async () => expect((await repo.load())?.library.prefix).toBe('DEMO'))
     window.location.hash = '#/settings'
     await user.click(await screen.findByRole('tab', { name: /library/i }))
-    expect(await screen.findByTestId('preview-reset')).toBeTruthy()
-    expect(localStorage.getItem('reqlib-preview-99.author')).toBe('other')
+    expect(await screen.findByRole('button', { name: 'Delete library…' })).toBeTruthy()
+    expect(screen.queryByTestId('preview-reset')).toBeNull()
+    expect(screen.queryByTestId('demo-mode-panel')).toBeNull()
   })
 })

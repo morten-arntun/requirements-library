@@ -36,9 +36,9 @@ npm run validate:files -- <paths or globs>   # validate exchange JSON files
 
 `npm run generate` (run automatically before dev, build and test) writes TypeScript types, precompiled Ajv validators and the config module from `schemas/` and `config.md`. The generated files are not committed.
 
-CI (`.github/workflows/ci.yml`) runs all checks on every push and pull request. Pushes to `main` deploy `dist/` to GitHub Pages (`.github/workflows/pages.yml`).
+CI (`.github/workflows/ci.yml`) runs all checks on every pull request and on `main`, and requires a changeset in each PR. Pushes to `main` deploy `dist/` to GitHub Pages (`.github/workflows/pages.yml`). Versions and releases are managed with Changesets; see [docs/releases.md](docs/releases.md). Release notes are in [CHANGELOG.md](CHANGELOG.md).
 
-**PR previews are in trial.** The [preview guide](docs/pr-previews.md) describes how to test trusted feature branches on GitHub Pages before merging. Use a dedicated test browser profile and synthetic data only. Merge code only: preview databases and backups must never be merged into production or other previews. To test locally instead, check out the feature branch and run `npm ci` followed by `npm run dev`.
+**Testing a PR:** `npm run pr:try -- <n>` builds the PR locally in its own folder and port; `npm run pr:rm -- <n>` removes it. See [docs/pr-previews.md](docs/pr-previews.md).
 
 ## Specification
 

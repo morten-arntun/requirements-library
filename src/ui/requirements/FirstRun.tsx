@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { createLibrary } from '../../modules/requirements'
-import { DEMO_ENABLED } from '../../core/environment'
+import { DEMO_ENABLED, ENVIRONMENT, startDemoMode } from '../../core/environment'
 import { useLibrary } from '../storage/LibraryContext'
 import { Button, PageHeader, Panel, TextField } from '../components'
 import { useI18n } from '../i18n/I18nContext'
@@ -40,12 +40,13 @@ export function FirstRun() {
   return (
     <>
       <PageHeader title={t('req.firstRun.title')} intro={t('req.firstRun.intro')} />
-      {DEMO_ENABLED && (
+      {ENVIRONMENT.kind !== 'invalid' && (
         <div className="mb-4 flex max-w-2xl flex-col gap-2 rounded border border-amber-400 bg-amber-50 p-3 text-sm text-amber-950" data-testid="demo-panel">
           <p className="font-semibold">{t('demo.title')}</p>
-          <p>{t('demo.intro')}</p>
+          {/* Production starts «Demomodus» (own storage, banner); previews and dev load the demo into their own store. */}
+          <p>{DEMO_ENABLED ? t('demo.intro') : t('demo.mode.intro')}</p>
           <div>
-            <Button onClick={() => void loadDemo()} disabled={demoBusy}>{t('demo.load')}</Button>
+            <Button onClick={() => (DEMO_ENABLED ? void loadDemo() : startDemoMode())} disabled={demoBusy}>{t('demo.load')}</Button>
           </div>
         </div>
       )}

@@ -107,11 +107,11 @@ test('per-subject ZIP exports a manifest set and imports into an empty browser; 
   await fresh.close()
 })
 
-test('production has no demo library and warns when demo data is imported', async ({ page }) => {
+test('production offers demo mode (not a demo import) and warns when demo data is imported', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('reqlib.language', 'en'))
   await page.goto('./#/library')
   await expect(page.getByRole('heading', { name: 'Create your library' })).toBeVisible()
-  await expect(page.getByTestId('demo-panel')).toHaveCount(0)
+  await expect(page.getByTestId('demo-panel')).toContainText('stored separately')
   await page.goto('./#/import-export')
   await page.getByTestId('io-import-input').setInputFiles(join(import.meta.dirname, '..', 'fixtures', 'valid', 'backup-projects.json'))
   await expect(page.getByTestId('demo-import-warning')).toBeVisible()

@@ -108,12 +108,12 @@ Lists that show whole requirements (library list, package editor, «Gjennomgang�
 
 ### Demo mode
 
-Settings → «Bibliotek» has «Demomodus» / “Demo mode” in production builds, so people can try the program without their own data.
+The start page with no library («Opprett kravbibliotek») has a box «Prøv med demodata» with «Last inn demobibliotek» / “Load demo library”, so people can try the program without their own data. In production builds the button starts «Demomodus»; in PR previews and the dev server it loads the demo library straight into the build's own namespace. Settings has no demo tools.
 
-- «Start demomodus» is enabled only when no library is set up in this browser. With a library connected it is disabled with the text «Ikke tilgjengelig når et bibliotek er koblet til».
+- The box is shown only while no library is set up in this browser, so demo data and a real library are never confused.
 - Demo mode is a flag (`reqlib.demoMode`) that switches the build to its own storage namespace, `reqlib-demo` (IndexedDB and local storage), so demo data and a real library are never mixed. The language is copied over; the author defaults to the demo author.
 - The first time, the demo library is built with the app's own operations (`src/demo/demoLibrary.ts`): 28 requirements in three subject areas, most made up and a few short quotations from Statsbygg PA 5601/PA 5602 and Bergen kommune «Automatisering og SD-anlegg» with the source in «Kilde»; five requirement packages (one with a newer version); three fictional projects: DEMO-P-001 with a requirement in two packages, DEMO-P-002 with open library changes, DEMO-P-003 with baseline 2 and a deviation.
 - A banner «Demomodus» is shown on every screen with «Avslutt demomodus». The unexported-changes warning is not shown in demo mode.
-- «Tilbakestill demodata» loads the demo library again; «Avslutt demomodus» deletes the demo data in this browser and returns to the program without a library. Both ask first.
-- PR previews and the dev server keep «Last inn demobibliotek» and «Tilbakestill forhåndsvisning» in their own namespaces.
+- «Avslutt demomodus» (asks first) deletes the demo data in this browser and returns to the start page without a library. «Slett biblioteket» is hidden in demo mode.
+- In PR previews and the dev server the demo library is an ordinary library in that build's namespace; remove it with Settings › Bibliotek › «Slett biblioteket» (type `DEMO`).
 

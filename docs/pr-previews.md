@@ -25,8 +25,19 @@ A local build gets `VITE_PREVIEW_PR` and `VITE_PREVIEW_COMMIT` and is served fro
 
 ## Demo library and reset
 
-In previews and the local dev server only, the first-run screen offers «Last inn demobibliotek» / “Load demo library”. It builds a made-up library (prefix `DEMO`) with the app's own operations, so it always matches the PR's data model: the same demo library as «Demomodus» (see docs/ui.md). Settings → Library has «Tilbakestill forhåndsvisning» / “Reset preview”, which clears only this preview's IndexedDB and `reqlib-preview-<n>.` keys. Production does not show these preview tools; it has «Demomodus» instead, and warns when a `DEMO` file is imported into a real library. Code: `src/demo/demoLibrary.ts`.
+In previews and the local dev server only, the first-run screen offers «Last inn demobibliotek» / “Load demo library”. It builds a made-up library (prefix `DEMO`) with the app's own operations, so it always matches the PR's data model: the same demo library as «Demomodus» (see docs/ui.md). Remove it again with Settings › Bibliotek › «Slett biblioteket» (type the prefix `DEMO`); this clears only this preview's library. In production the same button starts «Demomodus» instead, and warns when a `DEMO` file is imported into a real library. Code: `src/demo/demoLibrary.ts`.
 
 ## No database merges
 
 Preview data is disposable. Never merge, copy or promote a preview database, its settings or backups into production or another PR. Merging deploys application code only; production keeps its `reqlib` database and migrates it in place from its own data. Removing a local build does not clear its browser data; clear it in the browser if needed.
+
+## «Endringsinfo»
+
+After building, `pr:try` writes `dist/preview-info.json`. The preview banner then shows the PR title and a button «Endringsinfo» / “Change info” with:
+
+- the PR description, branch, commit, author and build time, plus a link to the PR (from `gh pr view`; without a working `gh` only the commit message is shown),
+- the changesets the PR adds (level and summary, see `releases.md`),
+- the commits on top of `main`,
+- the branch's `CHANGELOG.md`.
+
+The file is only written for local PR builds and only read when the app runs as a preview; production builds never contain or request it.

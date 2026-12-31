@@ -15,6 +15,7 @@ Static React/Vite app; data stays in the browser (IndexedDB). No backend, no log
 | Projects module | `docs/projects.md` |
 | What to build next | `docs/implementation-roadmap.md` |
 | Release checks | `docs/acceptance.md` |
+| Versions, changesets, releases | `docs/releases.md` |
 
 Binding principles are in `docs/spec.md` (short; read it for any feature work). Limits and default language are in `config.md`. Skip `docs/changelog.md` and `docs/archive/` unless asked about history.
 
@@ -43,4 +44,4 @@ npm run test:e2e         # Playwright, tests/e2e/, builds and serves the product
 
 `npm run generate` writes types, Ajv validators and the config module from `schemas/` and `config.md`; `dev`, `build` and `test` run it automatically. Generated files are not committed. Report the results in the PR.
 
-Add a row to `docs/changelog.md` and bump the version in `docs/spec.md` when the specification changes. Update the roadmap status table when a step lands. Bump the app version with `npm version <x.y.z> --no-git-tag-version` (it feeds `header.generator.version`), then update `tests/fixtures/valid/` and regenerate `tests/fixtures/project/` so the round-trip tests match. A new file format needs the previous schema archived under `schemas/<version>/`, a transition in `src/import-export/migrate.ts`, fixtures in `tests/fixtures/` (`valid/`, `legacy-<version>/`), a row in `docs/file-formats.md` and a localised entry in `src/import-export/formatCatalogue.ts` (a test fails without it).
+Every PR adds a changeset: `npx changeset` (major / minor / patch, summary in Norwegian) or `npx changeset --empty` for docs, tests or CI only; CI fails without one. Never edit the `version` in `package.json` or `CHANGELOG.md` by hand: the «Versjon: ny utgivelse» PR does that and updates the fixtures (`docs/releases.md`). Add a row to `docs/changelog.md` and bump the version in `docs/spec.md` only when the specification changes. Update the roadmap status table when a step lands. A new file format needs the previous schema archived under `schemas/<version>/`, a transition in `src/import-export/migrate.ts`, fixtures in `tests/fixtures/` (`valid/`, `legacy-<version>/`), a row in `docs/file-formats.md` and a localised entry in `src/import-export/formatCatalogue.ts` (a test fails without it).

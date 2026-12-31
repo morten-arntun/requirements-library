@@ -11,6 +11,7 @@ import { RepositoryProvider } from './ui/storage/RepositoryProvider'
 import { LibraryProvider } from './ui/storage/LibraryProvider'
 import { LinkedFileProvider } from './ui/storage/LinkedFileProvider'
 import { useRepository } from './ui/storage/RepositoryContext'
+import { useLibrary } from './ui/storage/LibraryContext'
 
 /** IndexedDB working store (not a backup). */
 function createRepository(): Repository {
@@ -26,8 +27,9 @@ function createRepository(): Repository {
 function Shell() {
   const route = useHashRoute()
   const { status } = useRepository()
+  const { data } = useLibrary()
   return (
-    <AppShell route={route} status={status}>
+    <AppShell route={route} status={status} libraryName={data?.library.name}>
       <RouteView route={route} />
     </AppShell>
   )
