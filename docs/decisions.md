@@ -14,7 +14,7 @@
 | TypeScript types | Generated from JSON Schema, e.g. with `json-schema-to-typescript` |
 | Localisation | Typed language packs (`en`, `nb-NO`) with a small in-house lookup function or `i18next`; no runtime string fetching from the network |
 | Tests | Vitest + Playwright |
-| Hosting | GitHub Pages (static HTTPS) |
+| Hosting | GitHub Pages (static HTTPS), or self-hosted with the Docker image (Caddy, static files, same CSP); see [docker.md](docker.md) |
 | Pre-merge testing | [One application repository, feature branches and local PR builds](pr-previews.md). Production on GitHub Pages is never used for previews. Each local build has its own port and storage name. |
 | Offline | Optional service worker, after testing against browser and IT policy |
 | GitHub | Optional adapter using Octokit.js / GitHub REST API, after the MVP core |

@@ -45,3 +45,7 @@ Repository setting needed once: Settings › Actions › General › Workflow pe
 
 - `CHANGELOG.md` (root, generated): what changed for users, per app version.
 - `docs/changelog.md`: history of the specification. Add a row only when the specification changes (see `AGENTS.md`).
+
+## Container image
+
+When the release workflow tags `v<version>`, it calls `.github/workflows/docker.yml`, which pushes `ghcr.io/morten-arntun/requirements-library:<version>` and `:latest` (amd64, arm64). To rebuild an existing release, run the Docker workflow manually with the version. See [docker.md](docker.md).
