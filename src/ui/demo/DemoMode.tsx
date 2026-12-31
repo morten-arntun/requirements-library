@@ -1,22 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
-import { ENVIRONMENT, endDemoMode, startDemoMode, type Environment } from '../../core/environment'
-import { Button, ConfirmDialog, Panel } from '../components'
+import { ENVIRONMENT, endDemoMode, type Environment } from '../../core/environment'
+import { Button, ConfirmDialog } from '../components'
 import { useI18n } from '../i18n/I18nContext'
 import { useAuthor } from '../settings/author'
 import { useLibrary } from '../storage/LibraryContext'
 import { useRepository } from '../storage/RepositoryContext'
 
-/** Clears the demo database and leaves «Demomodus» (or reloads with fresh demo data). */
+/** Clears the demo database and leaves «Demomodus». */
 function useDemoActions() {
   const { repository } = useRepository()
   return {
     exit: async () => {
       await repository.clear()
       endDemoMode()
-    },
-    reset: async () => {
-      await repository.clear()
-      location.reload()
     },
   }
 }
@@ -60,62 +56,5 @@ function ActiveDemoBanner() {
         {t('demo.mode.exitBody')}
       </ConfirmDialog>
     </div>
-  )
-}
-
-/**
- * Settings › Bibliotek: start, reset or leave «Demomodus». Production builds only (previews have
- * their own demo tools). Starting is disabled while a library is connected, so demo data and a
- * real library are never confused.
- */
-export function DemoModePanel({ environment = ENVIRONMENT }: { environment?: Environment }) {
-  const { t } = useI18n()
-  const { data } = useLibrary()
-  const { exit, reset } = useDemoActions()
-  const [confirm, setConfirm] = useState<'exit' | 'reset' | null>(null)
-  if (environment.kind !== 'production' && environment.kind !== 'demo') return null
-  const connected = environment.kind === 'production' && Boolean(data?.library)
-  return (
-    <Panel title={t('demo.mode.title')}>
-      <div className="flex flex-col gap-3 text-sm" data-testid="demo-mode-panel">
-        {environment.kind === 'production' ? (
-          <>
-            <p>{t('demo.mode.intro')}</p>
-            <div>
-              <Button onClick={startDemoMode} disabled={connected} aria-describedby={connected ? 'demo-mode-unavailable' : undefined}>
-                {t('demo.mode.start')}
-              </Button>
-            </div>
-            {connected && (
-              <p id="demo-mode-unavailable" className="text-neutral-700">
-                {t('demo.mode.unavailable')}
-              </p>
-            )}
-          </>
-        ) : (
-          <>
-            <p>{t('demo.mode.active')}</p>
-            <div className="flex flex-wrap gap-2">
-              <Button onClick={() => setConfirm('reset')}>{t('demo.mode.reset')}</Button>
-              <Button variant="primary" onClick={() => setConfirm('exit')}>
-                {t('demo.mode.exit')}
-              </Button>
-            </div>
-          </>
-        )}
-      </div>
-      <ConfirmDialog
-        open={confirm === 'reset'}
-        title={t('demo.mode.resetTitle')}
-        confirmLabel={t('demo.mode.reset')}
-        onCancel={() => setConfirm(null)}
-        onConfirm={() => void reset()}
-      >
-        {t('demo.mode.resetBody')}
-      </ConfirmDialog>
-      <ConfirmDialog open={confirm === 'exit'} title={t('demo.mode.exitTitle')} confirmLabel={t('demo.mode.exit')} onCancel={() => setConfirm(null)} onConfirm={() => void exit()}>
-        {t('demo.mode.exitBody')}
-      </ConfirmDialog>
-    </Panel>
   )
 }
