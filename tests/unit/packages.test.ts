@@ -8,6 +8,7 @@ import {
   addRequirementReferences,
   addSection,
   createPackageRevision,
+  editDraft,
   createPackage,
   draftPackageVersion,
   findOutdatedReferences,
@@ -458,5 +459,26 @@ describe('published package version queries', () => {
     ])
     expect(packageVersionUsage(data, TENDER_V2)).toEqual([])
     expect(packageVersionUsage(large(), TENDER_V1)).toEqual([])
+  })
+})
+
+describe('responsible unit (1.5)', () => {
+  it('is set and cleared on a draft, refused on a published version and copied into a revision', () => {
+    const { data, versionId } = withNewPackage()
+    const set = run(data, editDraft(data, versionId, { type: 'setResponsibleUnit', value: '  Etat for   bygg ' }, LATER))
+    expect(set.packageVersions.find((v) => v.id === versionId)?.responsibleUnit).toBe('Etat for bygg')
+    const cleared = run(set, editDraft(set, versionId, { type: 'setResponsibleUnit', value: ' ' }, LATER))
+    expect(cleared.packageVersions.find((v) => v.id === versionId)).not.toHaveProperty('responsibleUnit')
+
+    const published = data.packageVersions.find((v) => v.status === 'published')!
+    expect(codes(editDraft(data, published.id, { type: 'setResponsibleUnit', value: 'IKT' }))).toEqual(['pkg.error.notDraft'])
+    const base = data.packageVersions.filter((v) => v.packageId === published.packageId)
+    const noDraft = applyChangeSet(data, {
+      upsert: { packageVersions: base.filter((v) => v.status === 'published').map((v) => ({ ...v, responsibleUnit: 'IKT' })) },
+      delete: { packageVersions: base.filter((v) => v.status === 'draft').map((v) => v.id) },
+    })
+    const r = createPackageRevision(noDraft, published.packageId, author, LATER)
+    if (!r.ok) throw new Error(JSON.stringify(r.issues))
+    expect(applyChangeSet(noDraft, r.changes).packageVersions.find((v) => v.id === r.versionId)?.responsibleUnit).toBe('IKT')
   })
 })

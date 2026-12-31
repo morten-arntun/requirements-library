@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://reqlib.invalid/schemas/1.4/common.schema.json",
+  "title": "Common definitions",
+  "$defs": {
+    "uuid": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+      "description": "Lowercase UUID (RFC 9562)."
+    },
+    "dateTime": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$",
+      "description": "UTC timestamp with second precision, e.g. 2026-12-27T19:08:00Z."
+    },
+    "singleLine": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[^\\s](?:[^\\r\\n]*[^\\s])?$",
+      "description": "Non-empty single-line text without leading or trailing whitespace."
+    },
+    "plainText": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[^\\s][\\s\\S]*$",
+      "description": "Non-empty plain text, may contain line breaks. Never interpreted as HTML or Markdown."
+    },
+    "libraryPrefix": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9]{1,9}$",
+      "description": "Library prefix, e.g. NFK."
+    },
+    "subjectPrefix": {
+      "type": "string",
+      "pattern": "^[A-Z0-9]{1,10}$",
+      "description": "Subject area prefix: 1-10 capital letters and/or digits, e.g. SD or an NS 3451 code such as 360 or 3601."
+    },
+    "requirementCode": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9]{1,9}-[A-Z0-9]{1,10}-[0-9]{4,}$",
+      "description": "Requirement code <libraryPrefix>-<subjectPrefix>-<number>, e.g. NFK-SD-0042 or NFK-360-0042."
+    },
+    "packageCode": {
+      "type": "string",
+      "pattern": "^[A-Z0-9][A-Z0-9_-]{0,31}$",
+      "description": "Package code, unique in the library."
+    },
+    "projectCode": {
+      "type": "string",
+      "pattern": "^[A-Z0-9][A-Z0-9_-]{0,31}$",
+      "description": "Project code, unique in the library, e.g. P-2027-014."
+    },
+    "positiveInteger": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "author": {
+      "type": "object",
+      "description": "Author of a version or event. Anonymised exports keep only title.",
+      "properties": {
+        "name": {
+          "$ref": "common.schema.json#/$defs/singleLine",
+          "description": "Person name. Removed in anonymised exports."
+        },
+        "title": {
+          "$ref": "common.schema.json#/$defs/singleLine",
+          "description": "Title or role, e.g. BMS engineer."
+        }
+      },
+      "anyOf": [
+        {
+          "type": "object",
+          "required": [
+            "name"
+          ]
+        },
+        {
+          "type": "object",
+          "required": [
+            "title"
+          ]
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "uuidList": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/uuid"
+      },
+      "uniqueItems": true
+    },
+    "contentHash": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "description": "SHA-256 of the canonical file content without contentHash."
+    }
+  }
+}

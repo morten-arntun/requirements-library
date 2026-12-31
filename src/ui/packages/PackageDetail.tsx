@@ -4,6 +4,7 @@ import {
   addSection,
   createPackageRevision,
   discardPackageDraft,
+  editDraft,
   draftPackageVersion,
   findOutdatedReferences,
   findPackage,
@@ -185,6 +186,14 @@ export function PackageDetail({ id }: { id: string }) {
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 px-3 py-2.5 text-sm sm:grid-cols-[auto_1fr_auto_1fr]">
               <dt className="text-neutral-700">{t('pkg.meta.author')}</dt>
               <dd className="min-w-0 break-words text-neutral-900">{authorText(pv.author)}</dd>
+              <dt className="text-neutral-700">{t('pkg.meta.unit')}</dt>
+              <dd className="min-w-0 break-words text-neutral-900">
+                {editable ? (
+                  <UnitField key={pv.id + (pv.responsibleUnit ?? '')} value={pv.responsibleUnit ?? ''} onSave={(value) => run(editDraft(data, pv.id, { type: 'setResponsibleUnit', value }))} />
+                ) : (
+                  (pv.responsibleUnit ?? data.library.organization ?? '–')
+                )}
+              </dd>
               <dt className="text-neutral-700">{t('pkg.meta.created')}</dt>
               <dd className="text-neutral-900">{formatDate(pv.createdAt)}</dd>
               {pv.status === 'published' && pv.publishedAt ? (
@@ -377,5 +386,31 @@ export function PackageDetail({ id }: { id: string }) {
         </Dialog>
       )}
     </>
+  )
+}
+
+/** «Ansvarlig enhet» on a draft package version: free text, saved on blur or Enter. */
+function UnitField({ value, onSave }: { value: string; onSave: (value: string) => Promise<boolean> }) {
+  const { t } = useI18n()
+  const [text, setText] = useState(value)
+  const save = () => {
+    if (text.trim() !== value) void onSave(text)
+  }
+  return (
+    <input
+      type="text"
+      aria-label={t('pkg.meta.unit')}
+      placeholder={t('pkg.meta.unitPlaceholder')}
+      className="h-8 w-full max-w-sm rounded border border-neutral-300 bg-white px-2 text-sm text-neutral-900"
+      value={text}
+      onChange={(e) => setText(e.target.value)}
+      onBlur={save}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault()
+          save()
+        }
+      }}
+    />
   )
 }

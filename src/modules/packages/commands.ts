@@ -120,11 +120,20 @@ export type DraftEdit =
   | { type: 'remove'; path: NodePath }
   | { type: 'move'; path: NodePath; direction: 'up' | 'down' }
   | { type: 'moveTo'; path: NodePath; parent: NodePath }
+  /** Optional responsible unit (1.5); empty removes it. Frozen when the version is published. */
+  | { type: 'setResponsibleUnit'; value: string }
 
 /** Apply one edit to the items of a draft package version. */
 export function editDraft(data: LibraryData, versionId: string, edit: DraftEdit, now: string = nowUtc()): CommandResult {
   const pv = editableDraft(data, versionId)
   if ('ok' in pv) return pv
+  if (edit.type === 'setResponsibleUnit') {
+    const unit = cleanLine(edit.value)
+    const { responsibleUnit: _u, ...rest } = pv
+    const next: PackageVersion = { ...rest, ...(unit ? { responsibleUnit: unit } : {}), lastChange: now }
+    const pkg = findPackage(data, pv.packageId)
+    return { ok: true, changes: { upsert: { packageVersions: [next], ...(pkg ? { packages: [{ ...pkg, lastChange: now }] } : {}) } } }
+  }
   const items = structuredClone(pv.items)
 
   switch (edit.type) {
@@ -265,6 +274,7 @@ export function createPackageRevision(
     versionNumber: latest.versionNumber + 1,
     status: 'draft',
     items: structuredClone(published.items),
+    ...(published.responsibleUnit ? { responsibleUnit: published.responsibleUnit } : {}),
     author,
     createdAt: now,
     lastChange: now,

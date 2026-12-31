@@ -10,11 +10,14 @@ export const SUBJECT_PREFIX_PATTERN = /^[A-Z0-9]{1,10}$/
 export interface LibraryInput {
   name: string
   prefix: string
+  /** Optional organisation or publisher (1.5). Empty removes it. */
+  organization?: string
   description?: string
 }
 
 function checkLibraryInput(input: LibraryInput) {
   const issues = [...checkSingleLine(input.name, '/library/name', 'req.error.nameRequired')]
+  if (input.organization?.trim()) issues.push(...checkSingleLine(input.organization, '/library/organization', 'req.error.nameRequired'))
   if (!LIBRARY_PREFIX_PATTERN.test(input.prefix.trim())) issues.push(...fail('req.error.libraryPrefixInvalid', '/library/prefix').issues)
   return issues
 }
@@ -27,6 +30,7 @@ export function createLibrary(input: LibraryInput, ctx: OpContext = context()): 
     id: ctx.newId(),
     name: input.name.trim(),
     prefix: input.prefix.trim(),
+    ...(input.organization?.trim() ? { organization: input.organization.trim() } : {}),
     ...(input.description?.trim() ? { description: normaliseMultiLine(input.description) } : {}),
     createdAt: ctx.now,
     lastChange: ctx.now,
@@ -38,11 +42,13 @@ export function createLibrary(input: LibraryInput, ctx: OpContext = context()): 
 export function updateLibrary(data: LibraryData, input: LibraryInput, ctx: OpContext = context()): OpResult {
   const issues = checkLibraryInput(input)
   if (issues.length) return failMany(issues)
-  const { description: _d, ...rest } = data.library
+  const { description: _d, organization: _o, ...rest } = data.library
   const library: Library = {
     ...rest,
     name: input.name.trim(),
     prefix: input.prefix.trim(),
+    // Keep the organisation when a caller does not pass the field.
+    ...((input.organization ?? _o)?.trim() ? { organization: (input.organization ?? _o)!.trim() } : {}),
     ...(input.description?.trim() ? { description: normaliseMultiLine(input.description) } : {}),
     lastChange: ctx.now,
   }

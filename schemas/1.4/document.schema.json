@@ -1,0 +1,380 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://reqlib.invalid/schemas/1.4/document.schema.json",
+  "title": "Requirements library document",
+  "description": "Entry schema for every exchange file. header.fileType selects the content.",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "header"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Optional editor hint."
+    },
+    "schemaVersion": {
+      "const": "1.4"
+    },
+    "header": {
+      "$ref": "#/$defs/header"
+    },
+    "library": {
+      "$ref": "library.schema.json"
+    },
+    "categories": {
+      "type": "array",
+      "items": {
+        "$ref": "category.schema.json"
+      }
+    },
+    "requirements": {
+      "type": "array",
+      "items": {
+        "$ref": "requirement.schema.json"
+      }
+    },
+    "requirementVersions": {
+      "type": "array",
+      "items": {
+        "$ref": "requirement-version.schema.json"
+      }
+    },
+    "packages": {
+      "type": "array",
+      "items": {
+        "$ref": "package.schema.json"
+      }
+    },
+    "packageVersions": {
+      "type": "array",
+      "items": {
+        "$ref": "package-version.schema.json"
+      }
+    },
+    "relations": {
+      "type": "array",
+      "items": {
+        "$ref": "relation.schema.json"
+      }
+    },
+    "projects": {
+      "type": "array",
+      "items": {
+        "$ref": "project.schema.json"
+      }
+    },
+    "projectBaselines": {
+      "type": "array",
+      "items": {
+        "$ref": "project-baseline.schema.json"
+      }
+    },
+    "files": true
+  },
+  "allOf": [
+    {
+      "if": {
+        "type": "object",
+        "properties": {
+          "header": {
+            "type": "object",
+            "properties": {
+              "fileType": {
+                "enum": [
+                  "backup",
+                  "sharing"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "type": "object",
+        "required": [
+          "library",
+          "categories",
+          "requirements",
+          "requirementVersions",
+          "packages",
+          "packageVersions",
+          "relations",
+          "projects",
+          "projectBaselines"
+        ],
+        "properties": {
+          "files": false
+        }
+      }
+    },
+    {
+      "if": {
+        "type": "object",
+        "properties": {
+          "header": {
+            "type": "object",
+            "properties": {
+              "fileType": {
+                "const": "backup"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "type": "object",
+        "properties": {
+          "header": {
+            "type": "object",
+            "properties": {
+              "redacted": {
+                "const": false
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "type": "object",
+        "properties": {
+          "header": {
+            "type": "object",
+            "properties": {
+              "fileType": {
+                "const": "subject"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "type": "object",
+        "required": [
+          "library",
+          "categories",
+          "requirements",
+          "requirementVersions"
+        ],
+        "properties": {
+          "packages": false,
+          "packageVersions": false,
+          "files": false,
+          "projects": false,
+          "projectBaselines": false
+        }
+      }
+    },
+    {
+      "if": {
+        "type": "object",
+        "properties": {
+          "header": {
+            "type": "object",
+            "properties": {
+              "fileType": {
+                "const": "package"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "type": "object",
+        "required": [
+          "library",
+          "packages",
+          "packageVersions"
+        ],
+        "properties": {
+          "categories": false,
+          "requirements": false,
+          "requirementVersions": false,
+          "relations": false,
+          "files": false,
+          "projects": false,
+          "projectBaselines": false
+        }
+      }
+    },
+    {
+      "if": {
+        "type": "object",
+        "properties": {
+          "header": {
+            "type": "object",
+            "properties": {
+              "fileType": {
+                "const": "project"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "type": "object",
+        "required": [
+          "library",
+          "categories",
+          "requirements",
+          "requirementVersions",
+          "packages",
+          "packageVersions",
+          "projects",
+          "projectBaselines"
+        ],
+        "properties": {
+          "header": {
+            "type": "object",
+            "required": [
+              "readOnly",
+              "contentHash"
+            ]
+          },
+          "projects": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 1
+          },
+          "projectBaselines": {
+            "type": "array",
+            "minItems": 1
+          },
+          "relations": false,
+          "files": false
+        }
+      }
+    },
+    {
+      "if": {
+        "type": "object",
+        "properties": {
+          "header": {
+            "type": "object",
+            "properties": {
+              "fileType": {
+                "const": "manifest"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "$ref": "manifest.schema.json",
+        "required": [
+          "library"
+        ],
+        "properties": {
+          "categories": false,
+          "requirements": false,
+          "requirementVersions": false,
+          "packages": false,
+          "packageVersions": false,
+          "relations": false,
+          "projects": false,
+          "projectBaselines": false
+        }
+      }
+    }
+  ],
+  "unevaluatedProperties": false,
+  "$defs": {
+    "header": {
+      "type": "object",
+      "required": [
+        "fileType",
+        "createdAt",
+        "generator",
+        "libraryId",
+        "title",
+        "redacted"
+      ],
+      "properties": {
+        "fileType": {
+          "enum": [
+            "backup",
+            "sharing",
+            "subject",
+            "package",
+            "project",
+            "manifest"
+          ]
+        },
+        "createdAt": {
+          "$ref": "common.schema.json#/$defs/dateTime"
+        },
+        "generator": {
+          "type": "object",
+          "required": [
+            "name",
+            "version"
+          ],
+          "properties": {
+            "name": {
+              "$ref": "common.schema.json#/$defs/singleLine"
+            },
+            "version": {
+              "type": "string",
+              "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+"
+            }
+          },
+          "unevaluatedProperties": false
+        },
+        "libraryId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "title": {
+          "$ref": "common.schema.json#/$defs/singleLine"
+        },
+        "comment": {
+          "$ref": "common.schema.json#/$defs/plainText"
+        },
+        "redacted": {
+          "type": "boolean"
+        },
+        "redactedFields": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "author.name",
+              "sourceReference"
+            ]
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "readOnly": {
+          "const": true,
+          "description": "Project files only: the app never edits this file."
+        },
+        "contentHash": {
+          "$ref": "common.schema.json#/$defs/contentHash",
+          "description": "Project files only: sha256 of the canonical document without contentHash."
+        }
+      },
+      "if": {
+        "type": "object",
+        "properties": {
+          "redacted": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "type": "object",
+        "required": [
+          "redactedFields"
+        ]
+      },
+      "else": {
+        "type": "object",
+        "properties": {
+          "redactedFields": false
+        }
+      },
+      "unevaluatedProperties": false
+    }
+  }
+}

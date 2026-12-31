@@ -15,6 +15,7 @@ export function FirstRun() {
   const [author, setAuthor] = useAuthor()
   const [name, setName] = useState('')
   const [prefix, setPrefix] = useState('')
+  const [organization, setOrganization] = useState('')
   const [authorName, setAuthorName] = useState(author?.name ?? '')
   const [authorTitle, setAuthorTitle] = useState(author?.title ?? '')
 
@@ -33,7 +34,7 @@ export function FirstRun() {
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
-    const ok = await run((_d, ctx) => createLibrary({ name, prefix: prefix.trim().toUpperCase() }, ctx))
+    const ok = await run((_d, ctx) => createLibrary({ name, prefix: prefix.trim().toUpperCase(), organization }, ctx))
     if (ok && (authorName.trim() || authorTitle.trim())) setAuthor({ name: authorName.trim(), title: authorTitle.trim() })
   }
 
@@ -62,6 +63,15 @@ export function FirstRun() {
               required
               maxLength={10}
               autoComplete="off"
+            />
+          </div>
+          <div className="mt-3">
+            <TextField
+              label={t('settings.library.organization')}
+              hint={t('settings.library.organizationHint')}
+              value={organization}
+              onChange={(e) => setOrganization(e.target.value)}
+              autoComplete="organization"
             />
           </div>
         </Panel>
