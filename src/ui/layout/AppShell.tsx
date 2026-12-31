@@ -2,6 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import type { Language } from '../../core/models'
 import { ENVIRONMENT, type Environment } from '../../core/environment'
 import { DemoBanner } from '../demo/DemoMode'
+import { PreviewInfoButton, usePreviewInfo } from './PreviewInfo'
 import { availableLanguages, type MessageKey } from '../../i18n'
 import type { StorageStatus } from '../../storage/repository'
 import { cx, PAGE_TITLE_ID, Select } from '../components'
@@ -74,7 +75,11 @@ export function AppShell({ route, status, children }: { route: Route; status: St
         </div>
       </header>
 
-      {status?.changedSinceExport && <div className="print:hidden"><UnexportedChangesWarning exportHref={routeHref({ view: 'import-export' })} /></div>}
+      {status?.changedSinceExport && (
+        <div className="print:hidden">
+          <UnexportedChangesWarning exportHref={routeHref({ view: 'import-export' })} />
+        </div>
+      )}
 
       <div className="mx-auto flex w-full max-w-[120rem] flex-1 flex-col md:flex-row">
         <nav aria-label={t('nav.main')} className="print:hidden border-b border-neutral-300 bg-white md:w-52 md:shrink-0 md:border-r md:border-b-0 md:bg-transparent">
@@ -88,9 +93,7 @@ export function AppShell({ route, status, children }: { route: Route; status: St
                     aria-current={active ? 'page' : undefined}
                     className={cx(
                       'block rounded px-3 py-1.5 text-sm whitespace-nowrap',
-                      active
-                        ? 'bg-accent-50 font-semibold text-accent-800 md:shadow-[inset_3px_0_0_var(--color-accent-700)]'
-                        : 'text-neutral-800 hover:bg-neutral-200',
+                      active ? 'bg-accent-50 font-semibold text-accent-800 md:shadow-[inset_3px_0_0_var(--color-accent-700)]' : 'text-neutral-800 hover:bg-neutral-200',
                     )}
                   >
                     {t(NAV_LABEL[view])}
@@ -112,10 +115,17 @@ export function AppShell({ route, status, children }: { route: Route; status: St
 /** Shown on every screen of a PR preview build, never in production (docs/ui.md "Preview banner"). */
 export function PreviewBanner({ environment = ENVIRONMENT }: { environment?: Environment }) {
   const { t } = useI18n()
+  const info = usePreviewInfo(environment.kind === 'preview')
   if (environment.kind !== 'preview') return null
   return (
-    <div role="note" data-testid="preview-banner" className="border-b-2 border-amber-600 bg-amber-100 px-4 py-1.5 text-center text-sm font-semibold text-amber-950">
-      {t('preview.banner', { number: environment.preview.pr, commit: environment.preview.commit })}
+    <div
+      role="note"
+      data-testid="preview-banner"
+      className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-b-2 border-amber-600 bg-amber-100 px-4 py-1.5 text-center text-sm font-semibold text-amber-950"
+    >
+      <span>{t('preview.banner', { number: environment.preview.pr, commit: environment.preview.commit })}</span>
+      {info && <span className="font-normal">{info.title}</span>}
+      {info && <PreviewInfoButton info={info} />}
     </div>
   )
 }

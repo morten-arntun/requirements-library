@@ -5,7 +5,7 @@
 //   npm run pr:rm-all        remove every local PR build
 import { execFileSync } from 'node:child_process'
 import { createServer } from 'node:http'
-import { existsSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { extname, join, normalize } from 'node:path'
 
@@ -50,7 +50,55 @@ function tryPr(n) {
     cwd: dir,
     env: { ...process.env, VITE_PREVIEW_PR: n, VITE_PREVIEW_COMMIT: sha },
   })
+  writePreviewInfo(n, sha, dir)
   serve(n, join(dir, 'dist'))
+}
+
+// dist/preview-info.json: what this build is (PR title and description from GitHub when `gh`
+// works, otherwise the commit message), the changesets and commits it adds to main, and the
+// root CHANGELOG.md. Shown by «Endringsinfo» in the preview banner. Never part of a production build.
+function writePreviewInfo(n, sha, dir) {
+  const tryOut = (cmd, args) => {
+    try {
+      return execFileSync(cmd, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
+    } catch {
+      return ''
+    }
+  }
+  let pr = {}
+  const json = tryOut('gh', ['pr', 'view', n, '--json', 'title,body,url,headRefName,author'])
+  if (json) pr = JSON.parse(json)
+  tryOut('git', ['fetch', '--quiet', 'origin', 'main'])
+  const base = tryOut('git', ['merge-base', sha, 'FETCH_HEAD']) || tryOut('git', ['merge-base', sha, 'origin/main'])
+  const range = base ? `${base}..${sha}` : sha
+  const commits = tryOut('git', ['log', '--format=%h%x09%s', range]).split('\n').filter(Boolean).map((l) => {
+    const [hash, ...s] = l.split('\t')
+    return { hash, subject: s.join('\t') }
+  })
+  const added = base ? tryOut('git', ['diff', '--name-only', '--diff-filter=AM', base, sha, '--', '.changeset']).split('\n') : []
+  const changesets = added
+    .filter((f) => f.endsWith('.md') && !f.endsWith('README.md') && existsSync(join(dir, f)))
+    .map((f) => {
+      const m = readFileSync(join(dir, f), 'utf8').match(/^---\s*\n([\s\S]*?)\n---\s*\n?([\s\S]*)$/)
+      const level = m?.[1].match(/:\s*(major|minor|patch)/)?.[1] ?? 'none'
+      return { level, summary: (m?.[2] ?? '').trim() }
+    })
+  const changelogFile = join(dir, 'CHANGELOG.md')
+  const info = {
+    pr: Number(n),
+    commit: sha,
+    title: pr.title ?? commits[0]?.subject ?? `PR ${n}`,
+    description: (pr.body ?? '').replace(/<sub>[\s\S]*?<\/sub>\s*$/, '').trim(),
+    url: pr.url,
+    branch: pr.headRefName,
+    author: pr.author?.login,
+    builtAt: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
+    changesets,
+    commits,
+    changelog: existsSync(changelogFile) ? readFileSync(changelogFile, 'utf8') : '',
+  }
+  writeFileSync(join(dir, 'dist', 'preview-info.json'), JSON.stringify(info, null, 2))
+  console.log(`PR ${n}: ${info.title}`)
 }
 
 const TYPES = {
