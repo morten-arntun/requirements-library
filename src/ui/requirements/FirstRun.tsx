@@ -62,6 +62,12 @@ export function FirstRun() {
             </div>
           </li>
         </ol>
+        <p className="mt-4 text-sm">
+          {t('start.help')}{' '}
+          <a href={routeHref({ view: 'settings', tab: 'help' })} className="font-medium text-accent-800 underline underline-offset-2">
+            {t('start.helpLink')}
+          </a>
+        </p>
       </section>
       <form id="first-run-form" onSubmit={submit} className="flex max-w-2xl flex-col gap-4" noValidate>
         <Panel title={t('settings.library.title')}>

@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { EmptyState, PageHeader, cx } from '../components'
 import { useI18n } from '../i18n/I18nContext'
-import { routeHref } from '../routing'
+import { routeHref, useHashRoute } from '../routing'
 import { HelpSettings } from '../settings/HelpSettings'
 import { PrivacySettings } from '../settings/PrivacySettings'
 import { ThemeSettings } from '../settings/ThemeSettings'
@@ -12,11 +12,20 @@ import { SubjectAreasManager } from '../requirements/SubjectAreasManager'
 import { useLibrary } from '../storage/LibraryContext'
 
 type Tab = 'areas' | 'library' | 'author' | 'appearance' | 'formats' | 'privacy' | 'help'
+const TABS: readonly Tab[] = ['areas', 'library', 'author', 'appearance', 'formats', 'privacy', 'help']
 
 export function SettingsView() {
   const { t } = useI18n()
   const { loading, data } = useLibrary()
-  const [tab, setTab] = useState<Tab>('areas')
+  const route = useHashRoute()
+  const fromRoute = route.view === 'settings' && TABS.includes(route.tab as Tab) ? (route.tab as Tab) : 'areas'
+  const [tab, setTabState] = useState<Tab>(fromRoute)
+  useEffect(() => setTabState(fromRoute), [fromRoute])
+  // Keep the tab in the address without a new history entry, so links like #/settings?tab=help work.
+  const setTab = (next: Tab) => {
+    setTabState(next)
+    history.replaceState(null, '', routeHref({ view: 'settings', ...(next === 'areas' ? {} : { tab: next }) }))
+  }
   const tabs: { id: Tab; label: string }[] = [
     { id: 'areas', label: t('settings.tab.areas') },
     { id: 'library', label: t('settings.tab.library') },
