@@ -105,7 +105,7 @@ describe('storage status', () => {
     render(<App repository={new MemoryRepository()} initialLanguage="en" />)
     const status = await screen.findByRole('region', { name: 'Storage status' })
     expect(within(status).getAllByText('Never')).toHaveLength(2)
-    expect(within(status).getByText('No')).toBeTruthy()
+    expect(within(status).queryByText('No')).toBeNull()
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
@@ -137,15 +137,15 @@ describe('storage status', () => {
     expect(alert.textContent).toContain('The browser store is not a backup')
     expect(within(alert).getByRole('link', { name: 'Export backup' }).getAttribute('href')).toBe('#/import-export')
     const status = screen.getByRole('region', { name: 'Storage status' })
-    expect(within(status).getByText('2026-12-27')).toBeTruthy()
-    expect(within(status).getByText('2026-12-01')).toBeTruthy()
-    expect(within(status).getByText(/Yes/)).toBeTruthy()
+    expect(within(status).getByText(/^2026-12-27 \d\d:08:00$/)).toBeTruthy()
+    expect(within(status).getByText(/^2026-12-01 \d\d:00:00$/)).toBeTruthy()
+    expect(within(status).queryByText(/Yes/)).toBeNull()
 
     await act(async () => {
       await ctx!.repository.markExported('2026-12-28T10:00:00Z')
     })
     expect(screen.queryByRole('alert')).toBeNull()
-    expect(within(status).getByText('2026-12-28')).toBeTruthy()
+    expect(within(status).getByText(/^2026-12-28 \d\d:00:00$/)).toBeTruthy()
   })
 
   it('shows the warning in Norwegian', async () => {
