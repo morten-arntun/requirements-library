@@ -13,7 +13,7 @@ ARG VERSION=dev
 LABEL org.opencontainers.image.title="Kravbibliotek" \
       org.opencontainers.image.description="Requirements library for building automation. Static app; all data stays in the browser." \
       org.opencontainers.image.source="https://github.com/morten-arntun/requirements-library" \
-      org.opencontainers.image.licenses="NOASSERTION" \
+      org.opencontainers.image.licenses="MIT" \
       org.opencontainers.image.version="${VERSION}"
 # Caddy keeps its state under XDG dirs; point them to a writable place for the unprivileged user.
 ENV XDG_CONFIG_HOME=/tmp/caddy/config XDG_DATA_HOME=/tmp/caddy/data
