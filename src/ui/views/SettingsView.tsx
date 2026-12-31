@@ -4,6 +4,7 @@ import { useI18n } from '../i18n/I18nContext'
 import { routeHref } from '../routing'
 import { PrivacySettings } from '../settings/PrivacySettings'
 import { ThemeSettings } from '../settings/ThemeSettings'
+import { LinkedFilePanel } from '../storage/LinkedFilePanel'
 import { PurgeLibrary } from '../settings/PurgeLibrary'
 import { AuthorSettings, FormatSettings, LibrarySettings } from '../requirements/Settings'
 import { SubjectAreasManager } from '../requirements/SubjectAreasManager'
@@ -86,11 +87,13 @@ export function SettingsView() {
                     </a>
                   }
                 />
+                {tab === 'library' && <LinkedFilePanel />}
               </div>
             ) : tab === 'library' ? (
               <div className="max-w-5xl">
                 <div className="flex flex-col gap-4">
                   <LibrarySettings key={data.library.lastChange} data={data} />
+                  <LinkedFilePanel />
                   <PurgeLibrary data={data} />
                 </div>
               </div>
