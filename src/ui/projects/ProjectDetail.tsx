@@ -30,7 +30,7 @@ import { useI18n } from '../i18n/I18nContext'
 import { authorText, usePackageCommand } from '../packages/helpers'
 import { IssueList } from '../packages/shared'
 import { useAuthorGate } from '../requirements/useAuthorGate'
-import { routeHref } from '../routing'
+import { parseHash, routeHref } from '../routing'
 import { slugFor } from '../slugs'
 import { useAuthor } from '../settings/author'
 import { useLibrary } from '../storage/LibraryContext'
@@ -168,6 +168,9 @@ export function ProjectDetail({ id, initialTab, initialPackage }: { id: string; 
     const p = data && findProject(data, id)
     if (!p) return
     const href = routeHref({ view: 'projects', id: p.code || p.id, ...(tab !== 'overview' ? { tab } : {}), ...(tab === 'overview' && openPackage ? { package: openPackage } : {}) })
+    // Only while this project is still the page in the address: after navigating away, never write it back.
+    const current = parseHash(window.location.hash)
+    if (current.view !== 'projects' || (current.id !== p.code && current.id !== p.id)) return
     if (window.location.hash !== href) history.replaceState(history.state, '', href)
   }, [data, id, tab, openPackage])
 

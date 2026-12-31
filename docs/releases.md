@@ -1,0 +1,45 @@
+# Versions and Releases
+
+App versions follow [Semantic Versioning](https://semver.org/) and are managed with [Changesets](https://github.com/changesets/changesets). The app version is the `version` in `package.json`. It is written into every export as `header.generator.version` and is separate from the file format version (`schemaVersion`, see `file-formats.md`).
+
+## Every PR: add a changeset
+
+```bash
+npx changeset          # choose the level and write one or two sentences for CHANGELOG.md
+npx changeset --empty  # only docs, tests or CI: no version change
+```
+
+This writes `.changeset/<random-name>.md`:
+
+```md
+---
+"requirements-library": minor
+---
+
+Koblet bibliotekfil: biblioteket synkroniseres via en JSON-fil på disk.
+```
+
+Write the summary in Norwegian, from the user's point of view. One file per PR, so PRs never conflict over the version or the changelog. CI fails a PR without a changeset (`changeset status`).
+
+| Level | Use when |
+| --- | --- |
+| **major** | Existing files or data no longer work without manual steps, or a feature is removed or changes meaning |
+| **minor** | New feature, or a file format change with automatic migration (e.g. schema 1.4 → 1.5) |
+| **patch** | Bug fix, text, styling or performance change without new behaviour |
+| **empty** | Only docs, tests or CI |
+
+A file format change is always at least **minor**. While the version is `0.x`, Changesets treats **major** as the next minor (0.3 → 0.4). Version 1.0.0 is set by hand with a major changeset when the app is taken into real use.
+
+## Release: merge «Versjon: ny utgivelse»
+
+1. After each merge to `main`, the Release workflow (`.github/workflows/release.yml`) opens or updates the PR «Versjon: ny utgivelse» (branch `changeset-release/main`). It shows the next version, combined from the highest level among the pending changesets, and the new `CHANGELOG.md` section.
+2. Merge it when you want a release. Nothing is released before that; several feature PRs can collect in one release.
+3. The version step runs `npm run release:version`: `changeset version` bumps `package.json`, writes `CHANGELOG.md` and deletes the used changesets. Then `tests/unit/fixture-version.test.ts` with `UPDATE_FIXTURES=1` rewrites the generator version in `tests/fixtures/valid/` and exports `tests/fixtures/project/P-2027-baseline-1.json` again, so the round-trip tests match.
+4. After that merge the workflow tags `v<version>` (`changeset git-tag`) and creates a GitHub release with the changelog section. Pages deploys `main` as before.
+
+Repository setting needed once: Settings › Actions › General › Workflow permissions › «Allow GitHub Actions to create and approve pull requests».
+
+## Two change logs
+
+- `CHANGELOG.md` (root, generated): what changed for users, per app version.
+- `docs/changelog.md`: history of the specification. Add a row only when the specification changes (see `AGENTS.md`).

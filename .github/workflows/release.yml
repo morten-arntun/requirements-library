@@ -1,0 +1,45 @@
+name: Release
+
+# After each merge to main: keep the «Version Packages» PR up to date with the pending changesets.
+# Merging that PR (only when you decide to release) bumps the version, writes CHANGELOG.md,
+# then this workflow tags v<version> and creates a GitHub release. See docs/releases.md.
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: npm
+
+      - run: npm ci
+      - run: npm run generate
+
+      - name: Version PR or tag
+        uses: changesets/action@v1
+        with:
+          version: npm run release:version
+          publish: npm run release:tag
+          title: 'Versjon: ny utgivelse'
+          commit: 'Versjon: ny utgivelse'
+          createGithubReleases: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

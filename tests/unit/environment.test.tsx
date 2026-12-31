@@ -41,6 +41,22 @@ describe('preview banner', () => {
     render(<I18nProvider initialLanguage={lang}><PreviewBanner environment={preview} /></I18nProvider>)
     expect(screen.getByTestId('preview-banner').textContent).toBe(text)
   })
+  it('shows the build title and «Endringsinfo» with description, changesets and changelog from preview-info.json', async () => {
+    const info = { pr: 14, commit: 'abcdef1234', title: 'Koblet bibliotekfil', description: 'Synk via fil.', changesets: [{ level: 'minor', summary: 'Ny fil-synk.' }], commits: [{ hash: 'abcdef1', subject: 'Add sync' }], changelog: '# requirements-library\n\n## 0.3.0' }
+    const orig = globalThis.fetch
+    globalThis.fetch = (async () => new Response(JSON.stringify(info))) as typeof fetch
+    try {
+      render(<I18nProvider initialLanguage="nb-NO"><PreviewBanner environment={preview} /></I18nProvider>)
+      expect(await screen.findByText('Koblet bibliotekfil')).toBeTruthy()
+      screen.getByTestId('preview-info-open').click()
+      const dialog = await screen.findByTestId('preview-info')
+      expect(dialog.textContent).toContain('Synk via fil.')
+      expect(dialog.textContent).toContain('Ny fil-synk.')
+      expect(dialog.textContent).toContain('## 0.3.0')
+    } finally {
+      globalThis.fetch = orig
+    }
+  })
   it('is absent in production', () => {
     const { container } = render(<I18nProvider initialLanguage="en"><PreviewBanner environment={resolveEnvironment({}, '/')} /></I18nProvider>)
     expect(container.textContent).toBe('')
