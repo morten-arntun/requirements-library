@@ -13,11 +13,18 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Versjon uten v (f.eks. 0.4.0). Bygges fra taggen v<versjon>.'
+        description: "Versjon uten v (f.eks. 0.4.0). Bygges fra taggen v<versjon>."
         type: string
         required: true
   pull_request:
-    paths: ['Dockerfile', 'docker/**', '.dockerignore', 'docker-compose.yml', '.github/workflows/docker.yml']
+    paths:
+      [
+        "Dockerfile",
+        "docker/**",
+        ".dockerignore",
+        "docker-compose.yml",
+        ".github/workflows/docker.yml",
+      ]
 
 permissions:
   contents: read
