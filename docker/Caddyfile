@@ -1,0 +1,28 @@
+# Serves the static build on :8080 (plain HTTP inside the container).
+# Put HTTPS in front with docker/Caddyfile.https (compose profile "https") or your own reverse proxy.
+{
+	admin off
+	auto_https off
+}
+
+:8080 {
+	root * /srv
+	encode zstd gzip
+	file_server
+
+	header {
+		# Same policy as the <meta> tag in index.html, plus what only a header can express.
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https:; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'"
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), interest-cohort=()"
+		Cross-Origin-Opener-Policy same-origin
+		-Server
+	}
+	# index.html and theme.js must never be cached, so a new version is picked up at once;
+	# hashed assets can be cached for a year.
+	@html path / /index.html /theme.js
+	header @html Cache-Control "no-cache"
+	@assets path /assets/*
+	header @assets Cache-Control "public, max-age=31536000, immutable"
+}

@@ -98,7 +98,7 @@ export const coreNbNO: { readonly [K in keyof typeof coreEn]: string } = {
   'privacy.row.demo.how': "Local storage og IndexedDB",
   'privacy.row.demo.until': "Til du avslutter demomodus",
   'privacy.network.title': "Nettverk",
-  'privacy.network.hosting': "Selve appen lastes fra GitHub Pages. Som alle nettverter ser GitHub IP-adressen til den som laster siden, men ikke dataene dine. Ut over dette bruker appen bare nettet når du selv ber om det.",
+  'privacy.network.hosting': "Selve appen lastes fra GitHub Pages eller fra din egen server (Docker). Som alle nettverter ser verten IP-adressen til den som laster siden, men ikke dataene dine. Ut over dette bruker appen bare nettet når du selv ber om det.",
   'privacy.network.url': "Import fra URL henter en fil fra adressen du skriver inn. Bruk bare kilder du stoler på, for eksempel ditt eget datarepo eller din egen Nextcloud. Filen kontrolleres før noe lagres, men innholdet kommer fra den som eier adressen.",
   'privacy.leaving.title': "Når data forlater datamaskinen",
   'privacy.leaving.body': "Bare når du selv gjør det: eksport av sikkerhetskopi eller delingsfil, Word-eksport, utskrift og lagring til PDF, eller en koblet bibliotekfil i en mappe du har valgt. Du bestemmer hvor filene havner, for eksempel i en Nextcloud- eller OneDrive-mappe. Delingsfiler kan anonymisere forfattere og fjerne kildehenvisninger.",

@@ -17,6 +17,7 @@ Permanent schema policy: [compatibility and migration](file-formats.md#versionin
 | `acceptance.md` | Acceptance criteria and release checks |
 | `privacy.md` | Privacy and storage page, no telemetry, consent |
 | `releases.md` | Versions, changesets and releases |
+| `docker.md` | Self-hosting with Docker: image, headers, publishing |
 | `implementation-roadmap.md` | Status table and open steps only |
 | `pr-previews.md` | Local PR test builds and preview storage policy |
 | `data-repo-ci.md` | Validating the private `requirements-data` repository |

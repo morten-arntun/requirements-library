@@ -1,0 +1,9 @@
+# Optional HTTPS in front of the app (compose profile "https").
+# Set SITE_ADDRESS to the host name, e.g. kravbibliotek.example.no. Caddy gets a certificate
+# automatically (Let's Encrypt) when the name points to this machine and ports 80/443 are open.
+# For a name only inside your network use "tls internal" (Caddy's own CA; trust it on the clients).
+{$SITE_ADDRESS} {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy app:8080
+}

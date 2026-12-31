@@ -97,7 +97,7 @@ export const coreEn = {
   'privacy.row.demo.how': "Local storage and IndexedDB",
   'privacy.row.demo.until': "Until you leave demo mode",
   'privacy.network.title': "Network",
-  'privacy.network.hosting': "The app itself is loaded from GitHub Pages. Like any web host, GitHub sees the IP address of whoever loads the page, but not your data. Apart from that the app only uses the network when you ask it to.",
+  'privacy.network.hosting': "The app itself is loaded from GitHub Pages or from your own server (Docker). Like any web host, the host sees the IP address of whoever loads the page, but not your data. Apart from that the app only uses the network when you ask it to.",
   'privacy.network.url': "Import from URL fetches a file from the address you enter. Only use sources you trust, such as your own data repository or your own Nextcloud. The file is checked before anything is saved, but its content comes from whoever controls the address.",
   'privacy.leaving.title': "When data leaves this computer",
   'privacy.leaving.body': "Only when you do it: exporting a backup or sharing file, Word export, printing or saving as PDF, or a linked library file in a folder you chose. You decide where the files go, for example a Nextcloud or OneDrive folder. Sharing files can anonymise authors and omit source references.",
