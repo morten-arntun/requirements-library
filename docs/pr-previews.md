@@ -31,9 +31,9 @@ In previews and the local dev server only, the first-run screen offers «Last in
 
 Preview data is disposable. Never merge, copy or promote a preview database, its settings or backups into production or another PR. Merging deploys application code only; production keeps its `reqlib` database and migrates it in place from its own data. Removing a local build does not clear its browser data; clear it in the browser if needed.
 
-## «Om bygget»
+## «Endringsinfo»
 
-After building, `pr:try` writes `dist/preview-info.json`. The preview banner then shows the PR title and a button «Om bygget» / “About this build” with:
+After building, `pr:try` writes `dist/preview-info.json`. The preview banner then shows the PR title and a button «Endringsinfo» / “Change info” with:
 
 - the PR description, branch, commit, author and build time, plus a link to the PR (from `gh pr view`; without a working `gh` only the commit message is shown),
 - the changesets the PR adds (level and summary, see `releases.md`),
