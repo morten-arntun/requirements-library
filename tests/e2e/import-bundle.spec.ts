@@ -45,6 +45,14 @@ test('requirements and packages as drafts for review', async ({ page }) => {
   // Same file again: new drafts, no conflicts
   await page.getByTestId('io-import-input').setInputFiles(fixturePath)
   await expect(page.getByTestId('io-import-preview').getByRole('button', { name: 'Import…' })).toBeEnabled()
+  // Second time: the subject areas exist, the preview says so, and duplicate warnings are grouped and named by title
+  await expect(page.getByTestId('bundle-map-status').first()).toContainText('Uses: existing')
+  const preview = page.getByTestId('bundle-preview')
+  await preview.locator('summary').first().click()
+  await expect(preview.getByTestId('bundle-preview-area').first()).toContainText('existing subject area')
+  const warnings = page.getByRole('region', { name: 'Warnings' })
+  await expect(warnings).toContainText('«BACnet device instance numbers»')
+  await expect(warnings).not.toContainText(/[0-9a-f]{8}-[0-9a-f]{4}-/)
 })
 
 test('restore refuses a backup of another library and offers taking requirements instead', async ({ page }) => {

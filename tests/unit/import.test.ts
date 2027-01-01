@@ -316,7 +316,10 @@ describe('review warnings', () => {
     d.requirementVersions[2].obligation = 'shall'
     const p = plan(toBackupText(d))
     expect(p.ok).toBe(true)
-    expect(p.warnings).toContainEqual(expect.objectContaining({ path: '/requirementVersions/2/title', code: 'import.duplicateTitle', params: expect.objectContaining({ others: 'NFK-SD-0001' }) }))
+    expect(p.warnings).toContainEqual(expect.objectContaining({ path: '/requirementVersions/2/title', code: 'import.duplicateTitle', params: expect.objectContaining({ others: expect.stringMatching(/^NFK-SD-0001 «.+»$/) }) }))
+    // Never a raw ID, even for drafts without a code
+    for (const w of p.warnings.filter((w) => w.code === 'import.duplicateTitle' || w.code === 'import.identicalContent'))
+      expect(String(w.params.others) + String(w.params.name)).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}-/)
     expect(p.warnings).toContainEqual(expect.objectContaining({ path: '/requirementVersions/2/text', code: 'import.identicalContent' }))
   })
   it('does not warn about titles for an unrelated library import', () => {

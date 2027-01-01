@@ -8,10 +8,11 @@ import type { MessageKey } from '../../i18n'
 import { useLibrary } from '../storage/LibraryContext'
 import { ImportPreview } from './ImportPreview'
 import { upgradeEntries } from '../../import-export/formatCatalogue'
-import { SCHEMA_VERSION } from '../../core/models'
+import { SCHEMA_VERSION, type LibraryData } from '../../core/models'
 import { useExport } from './useExport'
 import { getAuthor } from '../settings/author'
 import { newId, nowUtc } from '../../core/time'
+import { BundlePreview, SubjectMapStatus } from './BundlePreview'
 import { NEW_SUBJECT, type BundleContents, type BundleMode, type BundleSelection, type NewLibrary } from '../../import-export/bundle'
 import { LIBRARY_PREFIX_PATTERN } from '../../modules/requirements'
 
@@ -46,6 +47,7 @@ export function ImportPanel() {
   const [contents, setContents] = useState<BundleContents>()
   const [selection, setSelection] = useState<BundleSelection>({})
   const [subjectMap, setSubjectMap] = useState<Record<string, string>>({})
+  const [bundlePreview, setBundlePreview] = useState<LibraryData>()
   const [newLib, setNewLib] = useState<NewLibrary>({ name: '', prefix: '', organization: '' })
   const newLibValid = newLib.name.trim().length > 0 && LIBRARY_PREFIX_PATTERN.test(newLib.prefix.trim().toUpperCase())
   type Sel = { what: What; mode: BundleMode; selection: BundleSelection; subjectMap: Record<string, string>; newLib: NewLibrary }
@@ -62,7 +64,7 @@ export function ImportPanel() {
             const suggested = suggestSubjectMap(d, data)
             const map = { ...suggested, ...sel.subjectMap }
             if (Object.keys(suggested).some((k) => !(k in sel.subjectMap))) setSubjectMap(map)
-            return toBundle(d, {
+            const result = toBundle(d, {
               mode: sel.mode,
               existing: data,
               author: author ?? { name: t('bundle.unknownAuthor') },
@@ -72,6 +74,8 @@ export function ImportPanel() {
               subjectMap: map,
               ...(!data && sel.newLib.name.trim() && LIBRARY_PREFIX_PATTERN.test(sel.newLib.prefix.trim().toUpperCase()) ? { newLibrary: sel.newLib } : {}),
             })
+            setBundlePreview(result)
+            return result
           }
         : undefined
     const opts = { validator: ajvValidator, existing: data, config, restoreQuarantine, transform }
@@ -417,10 +421,12 @@ export function ImportPanel() {
                           <option key={c.id} value={c.id}>{c.subjectPrefix ? `${c.subjectPrefix} – ` : ''}{c.name}</option>
                         ))}
                       </select>
+                      <SubjectMapStatus target={subjectMap[x.id]} prefix={x.subjectPrefix} name={x.name} local={data?.categories ?? []} />
                     </label>
                   ))}
                 </fieldset>
               )}
+              {bundlePreview && current.plan.ok && <BundlePreview bundle={bundlePreview} contents={contents} local={data?.categories ?? []} />}
             </div>
           )}
           {current.plan.ok ? (
