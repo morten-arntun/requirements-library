@@ -50,11 +50,9 @@ test('requirements and packages as drafts for review', async ({ page }) => {
   const preview = page.getByTestId('bundle-preview')
   await preview.locator('summary').first().click()
   await expect(preview.getByTestId('bundle-preview-area').first()).toContainText('existing subject area')
-  const group = page.getByTestId('issue-group').filter({ hasText: 'Possible duplicates: same title' })
-  await expect(group).toBeVisible()
-  await group.locator('summary').click()
-  await expect(group).toContainText('«')
-  await expect(group).not.toContainText(/[0-9a-f]{8}-[0-9a-f]{4}-/)
+  const warnings = page.getByRole('region', { name: 'Warnings' })
+  await expect(warnings).toContainText('«BACnet device instance numbers»')
+  await expect(warnings).not.toContainText(/[0-9a-f]{8}-[0-9a-f]{4}-/)
 })
 
 test('restore refuses a backup of another library and offers taking requirements instead', async ({ page }) => {
