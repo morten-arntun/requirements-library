@@ -40,7 +40,13 @@ Copy this checklist into each implementation PR. Merge only after review and the
 
 ## Open steps
 
-None. Add new steps here with an acceptance check.
+### Self-hosting with Docker
+
+Same static build served by Caddy in a container, published to GHCR on each release. No backend; data stays in the browser. See [docker.md](docker.md).
+
+- [x] Dockerfile (Node build, Caddy runtime, non-root, read-only), Caddyfile with CSP and security headers, `docker-compose.yml` with optional HTTPS profile.
+- [x] Image workflow: build on PRs touching Docker files; push `<version>` and `latest` (amd64, arm64) on release or manual run.
+- [ ] Acceptance: after the first release with the image, make the GHCR package public, run `docker compose up -d` on a clean host, check headers, export/import and linked library file over HTTPS.
 
 ## Possible later features
 
@@ -55,3 +61,4 @@ Open questions that need a decision before more work is done in the area. Record
 
 - **Keep export per fagområde?** The per-subject ZIP (one file per subject area and per package, with a manifest and checksums) only pays off with a Git data repository (`requirements-data`): small diffs per subject, fewer conflicts, CI errors pointing to one file, and single files that can be picked out. For one editor using a linked library file or complete backups, sharing export plus backup is enough. *If kept:* merge single-file import (PR 43). *If removed:* remove the export and set import, close PR 43, and keep `validate:files` for backups only. Decide when it is clear whether changes will be reviewed per subject in the data repository.
 - **Selective import («Velg innhold»).** Instead of choosing between «Fullt bibliotek» and «Krav og kravpakker», show what the source contains (subject areas with requirement counts, packages and versions, projects) and let the user tick what to import, with «Velg alt» as a full restore. Dependencies are added automatically and shown as «Tas med fordi …»: a package version brings its requirement versions; a requirement brings all its versions, its subject area and categories with their parents; a project brings its baselines, their package versions and requirements; relations come along only when both requirements do. Requirements needed by a selected package cannot be left out. Then «Som de er» / «Aktive krav som Utkast» and the usual preview and all-or-nothing conflict checks. Estimated one medium PR (a pure selection function with tests and a selection step in the import panel). Decide after the first real import, together with the per-fagområde question above.
+- **Projects follow requirement packages only.** Today a project is notified both of newer requirement versions and of newer package versions. If it accepts a newer requirement directly, the later package version shows up as a change with nothing to decide. Proposal: (1) projects are notified only through newer published package versions; withdrawn requirements get a badge until the package is revised; (2) every published requirement should be in at least one package, as a soft rule with a «Ikke i noen kravpakke» filter and a warning on publish; (3) after publishing a requirement revision, offer «Oppdater kravpakker som bruker kravet?», which creates or updates package drafts with the new version; (4) baselines that already accepted a requirement directly treat the same version in a new package version as handled, so no empty review is needed. Projects never change packages. Build when the double notifications get in the way in real projects.

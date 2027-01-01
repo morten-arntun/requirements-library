@@ -1,7 +1,7 @@
 {
   "name": "requirements-library",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.4.0",
   "type": "module",
   "scripts": {
     "generate": "tsx scripts/generate.ts",
@@ -21,8 +21,7 @@
     "pr:rm": "node scripts/local-pr.mjs rm",
     "pr:rm-all": "node scripts/local-pr.mjs rm-all",
     "changeset": "changeset",
-    "release:version": "changeset version && UPDATE_FIXTURES=1 vitest run tests/unit/fixture-version.test.ts",
-    "release:tag": "changeset git-tag"
+    "release:version": "changeset version && UPDATE_FIXTURES=1 vitest run tests/unit/fixture-version.test.ts"
   },
   "dependencies": {
     "dexie": "^4.4.7",
@@ -53,5 +52,6 @@
     "typescript": "~7.1.2",
     "vite": "^8.4.5",
     "vitest": "^5.1.2"
-  }
+  },
+  "license": "MIT"
 }

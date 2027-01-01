@@ -1,6 +1,6 @@
 # Requirements Library
 
-A local-first web app for writing, revising and packaging requirements. Everything runs in the browser: data is stored in IndexedDB and moved in and out as validated JSON files (backup, sharing, per-subject, package and manifest). There is no server, login or network access at runtime; the app is a static site hosted on GitHub Pages under a strict Content Security Policy.
+A local-first web app for writing, revising and packaging requirements. Everything runs in the browser: data is stored in IndexedDB and moved in and out as validated JSON files (backup, sharing, per-subject, package and manifest). There is no server, login or network access at runtime; the app is a static site hosted on GitHub Pages under a strict Content Security Policy, and can also be self-hosted with Docker (see below).
 
 Built with Vite, React, TypeScript, Tailwind CSS, Dexie and Ajv (precompiled validators, no `eval`).
 
@@ -17,6 +17,42 @@ This repository is public. Never commit real requirement data (backups, exports,
 - To restore or move to another PC, open Import/eksport and import a backup file. The app validates the file, shows a preview of what will be added or changed and asks for confirmation. A file that is invalid or conflicts with published history is rejected as a whole and nothing is changed.
 - "Eksporter for deling" (Export for sharing) can remove author names and source references; it does not count as a backup.
 - Prosjekter (Projects): create a project, take one or more published requirement packages into use («Ta i bruk») and the exact versions are frozen as baseline 1. When the library changes later, the project shows «Endringer i biblioteket»; start a change review, decide each item with Godta, Avvis or Avvik (always with a comment) and publish the next baseline. «Eksporter prosjektfil» downloads a read-only file with the baseline and the requirement versions it uses; «Åpne prosjektfil» shows such a file without changing the library and warns «Endret utenfor appen» if its content hash no longer matches.
+
+## Self-hosting with Docker
+
+Requirements stay in each browser; the container only serves the static app. Details: [docs/docker.md](docs/docker.md).
+
+Run the latest release:
+
+```sh
+docker run -d --name kravbibliotek --restart unless-stopped -p 8080:8080 \
+  --read-only --tmpfs /tmp ghcr.io/morten-arntun/requirements-library:latest
+```
+
+Open http://localhost:8080.
+
+With Compose (copy `docker-compose.yml`, optionally set `KRAV_VERSION=0.4.0` and `KRAV_PORT` in `.env`):
+
+```sh
+docker compose up -d
+```
+
+HTTPS for other machines (needed for the linked library file outside `localhost`): copy `docker/Caddyfile.https`, set `SITE_ADDRESS` (a public DNS name for Let's Encrypt, or a LAN name with `tls internal`), then:
+
+```sh
+SITE_ADDRESS=krav.example.no docker compose --profile https up -d
+```
+
+Update:
+
+```sh
+docker compose pull && docker compose up -d
+```
+
+Notes:
+
+- Each address (GitHub Pages, localhost, your own name) has its own browser storage. Move a library with backup export and import, or use the same linked library file.
+- Build locally instead: `docker build -t kravbibliotek .` (Podman works too).
 
 ## Development
 

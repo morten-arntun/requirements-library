@@ -1,6 +1,13 @@
 import type { requirementsEn } from './requirements.en'
 
 export const requirementsNbNO: { readonly [K in keyof typeof requirementsEn]: string } = {
+  'start.title': 'Kom i gang',
+  'start.create.title': 'Start med egne krav',
+  'start.create.text': 'Gi biblioteket et navn og et prefiks for krav-ID-ene, og skriv inn navnet ditt. Deretter legger du til fagområder og krav.',
+  'start.create.action': 'Fyll ut skjemaet',
+  'start.import.title': 'Importer fil eller URL',
+  'start.import.text': 'Har du en sikkerhetskopi, en delingsfil eller en kravpakke fra andre? Importer den fra fil eller URL.',
+  'start.import.action': 'Gå til import',
   'req.firstRun.title': 'Opprett kravbiblioteket',
   'req.firstRun.intro': 'Dataene lagres bare i denne nettleseren. Eksporter en sikkerhetskopi jevnlig.',
   'req.firstRun.create': 'Opprett bibliotek',

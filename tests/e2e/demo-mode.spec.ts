@@ -10,16 +10,16 @@ test.beforeEach(async ({ page }) => {
   })
 })
 
-async function libraryTab(page: Page) {
-  await page.goto('./#/settings')
-  await page.getByRole('tab', { name: 'Library' }).click()
-  return page.getByTestId('demo-mode-panel')
+/** Production: the demo starts from the empty library page («Prøv med demodata»). */
+async function startButton(page: Page) {
+  await page.goto('./#/library')
+  return page.getByTestId('demo-panel').getByRole('button', { name: 'Load demo library' })
 }
 
-test('demo mode: start from Settings › Library, banner on every screen, demo data, leave again', async ({ page }) => {
-  const panel = await libraryTab(page)
+test('demo mode: start from the empty library page, banner on every screen, demo data, leave again', async ({ page }) => {
+  const start = await startButton(page)
   await expect(page.getByTestId('demo-banner')).toHaveCount(0)
-  await panel.getByRole('button', { name: 'Start demo mode' }).click()
+  await start.click()
 
   const banner = page.getByTestId('demo-banner')
   await expect(banner).toContainText('Demo mode')
@@ -39,17 +39,19 @@ test('demo mode: start from Settings › Library, banner on every screen, demo d
   await page.getByTestId('demo-banner').getByRole('button', { name: 'Leave demo mode' }).click()
   await page.getByRole('dialog', { name: 'Leave demo mode?' }).getByRole('button', { name: 'Leave demo mode' }).click()
   await expect(page.getByTestId('demo-banner')).toHaveCount(0)
-  const again = await libraryTab(page)
-  await expect(again.getByRole('button', { name: 'Start demo mode' })).toBeEnabled()
+  await expect(await startButton(page)).toBeEnabled()
 })
 
-test('demo mode is unavailable while a library is connected', async ({ page }) => {
+test('no demo start once a library exists, and no demo tools in Settings', async ({ page }) => {
   await page.goto('./#/import-export')
   await page.getByTestId('io-import-input').setInputFiles(fixture)
   await page.getByTestId('io-import-preview').getByRole('button', { name: 'Import…' }).click()
   await page.getByRole('dialog', { name: 'Import this file?' }).getByRole('button', { name: 'Import', exact: true }).click()
   await expect(page.getByText(/^Imported /)).toBeVisible()
-  const panel = await libraryTab(page)
-  await expect(panel.getByRole('button', { name: 'Start demo mode' })).toBeDisabled()
-  await expect(panel).toContainText('Not available while a library is connected')
+  await page.goto('./#/library')
+  await expect(page.getByTestId('demo-panel')).toHaveCount(0)
+  await page.goto('./#/settings')
+  await page.getByRole('tab', { name: 'Library' }).click()
+  await expect(page.getByTestId('demo-mode-panel')).toHaveCount(0)
+  await expect(page.getByTestId('preview-reset')).toHaveCount(0)
 })
