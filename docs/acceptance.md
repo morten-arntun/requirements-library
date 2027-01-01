@@ -84,7 +84,7 @@ These automated checks are mandatory for every schema release. Use synthetic fix
 - The app works under a CSP without `unsafe-eval`.
 - The validator does not change imported values; JSON Schema and generated TypeScript types match.
 - The same test set gives consistent results in the app and in any GitHub Actions validation.
-- Per-subject export does not duplicate requirements and has a documented manifest/file structure.
+- Import and export use single JSON files only; a ZIP or a former per-subject file is refused with a clear message.
 - No requirement data leaves the browser without explicit user action.
 - Local use is independent of GitHub.
 - Every UI string exists in both `en` and `nb-NO`; a missing `nb-NO` key fails the build. Switching language changes the UI without changing library data or exports.

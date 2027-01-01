@@ -50,7 +50,7 @@ export function ImportPanel() {
   const newLibValid = newLib.name.trim().length > 0 && LIBRARY_PREFIX_PATTERN.test(newLib.prefix.trim().toUpperCase())
   type Sel = { what: What; mode: BundleMode; selection: BundleSelection; subjectMap: Record<string, string>; newLib: NewLibrary }
   const plan = async (file: File, restoreQuarantine = quarantine, sel: Sel = { what, mode, selection, subjectMap, newLib }) => {
-    const [{ planImportFile, planImportZip }, { ajvValidator }, { toBundle, bundleContents, suggestSubjectMap }] = await Promise.all([
+    const [{ planImportFile }, { ajvValidator }, { toBundle, bundleContents, suggestSubjectMap }] = await Promise.all([
       import('../../import-export/importJson'),
       import('../../core/validation/ajvValidator'),
       import('../../import-export/bundle'),
@@ -75,7 +75,7 @@ export function ImportPanel() {
           }
         : undefined
     const opts = { validator: ajvValidator, existing: data, config, restoreQuarantine, transform }
-    return /\.zip$/i.test(file.name) || file.type === 'application/zip' ? planImportZip(file, opts) : planImportFile(file, opts)
+    return planImportFile(file, opts)
   }
 
   const onFile = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -201,7 +201,6 @@ export function ImportPanel() {
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-neutral-700">{t('io.import.help', { maxMB: formatNumber(config.maxImportFileSizeMB) })}</p>
-      <p className="text-xs text-neutral-700">{t('io.import.zipHint')}</p>
       <fieldset className="flex flex-col gap-1.5 text-sm" data-testid="import-what">
         <legend className="mb-1 font-medium text-neutral-900">{t('bundle.what')}</legend>
         {(['library', 'bundle'] as const).map((w) => (
@@ -232,7 +231,7 @@ export function ImportPanel() {
         <input
           id={inputId}
           type="file"
-          accept=".json,application/json,.zip,application/zip"
+          accept=".json,application/json"
           className="peer sr-only"
           onChange={onFile}
           disabled={busy}

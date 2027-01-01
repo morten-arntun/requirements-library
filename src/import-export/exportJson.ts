@@ -83,9 +83,25 @@ export function exportSharing(data: LibraryData, opts: SharingOptions = {}): str
   return serialize(canonicalDocument(header(data, 'sharing', opts, fields), redactLibrary(data, opts)))
 }
 
-/** File name, e.g. NFK-backup-2026-12-27.json. `at` is an ISO timestamp or Date (UTC date used). */
+/** Lowercase ASCII for file names: æ→ae, ø→o, å→a, other characters → «-», at most `max` characters. */
+export function fileSlug(s: string, max = 40): string {
+  const ascii = s.toLowerCase().replace(/æ/g, 'ae').replace(/[øö]/g, 'o').replace(/[åä]/g, 'a').normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+  return ascii.replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, max).replace(/-+$/g, '')
+}
+
+const KIND_NAME = { backup: 'sikkerhetskopi', sharing: 'deling' } as const
+
+/**
+ * File name `<organisation>-<library>-<type>-<YYYY-MM-DD-HHMM>.json` in local time, e.g.
+ * bergen-kommune-sd-krav-sikkerhetskopi-2027-01-01-1301.json. The organisation is left out when
+ * missing; the prefix is used when the name gives no usable characters. Only a hint for people:
+ * the import reads the type from the file, never from its name.
+ */
 export function exportFileName(data: Pick<LibraryData, 'library'>, kind: 'backup' | 'sharing', at: string | Date = new Date()): string {
-  const iso = typeof at === 'string' ? at : nowUtc(at)
-  const prefix = data.library.prefix.replace(/[^A-Za-z0-9-]/g, '') || 'library'
-  return `${prefix}-${kind}-${iso.slice(0, 10)}.json`
+  const d = typeof at === 'string' ? new Date(at) : at
+  const p = (n: number) => String(n).padStart(2, '0')
+  const stamp = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`
+  const lib = fileSlug(data.library.name) || fileSlug(data.library.prefix) || 'kravbibliotek'
+  const org = data.library.organization ? fileSlug(data.library.organization) : ''
+  return [org, lib, KIND_NAME[kind], stamp].filter(Boolean).join('-') + '.json'
 }

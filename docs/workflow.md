@@ -35,7 +35,7 @@ Package versions are versioned exactly like requirements; there is no manual loc
 2. Create, edit and revise requirements in the app; drafts are saved locally automatically.
 3. Publish a revision with a mandatory revision comment.
 4. Export a complete JSON backup and store the file in a suitable place (e.g. OneDrive/SharePoint if approved).
-5. Optionally export per-subject JSON files for GitHub and upload them manually.
+5. Optionally keep the linked library file in a Git working copy and commit it ([git-sync.md](git-sync.md)).
 
 ## Mandatory File Validation
 
