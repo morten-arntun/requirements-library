@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://reqlib.invalid/schemas/1.5/manifest.schema.json",
+  "$id": "https://reqlib.invalid/schemas/1.6/manifest.schema.json",
   "title": "Manifest content",
   "type": "object",
   "required": [

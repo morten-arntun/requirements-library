@@ -1,0 +1,321 @@
+{
+  "schemaVersion": "1.5",
+  "header": {
+    "fileType": "project",
+    "createdAt": "2026-11-03T09:00:00Z",
+    "generator": {
+      "name": "requirements-library",
+      "version": "0.5.0"
+    },
+    "libraryId": "3f0c0000-1a2b-4c3d-8e4f-000000000001",
+    "title": "P-2027 New school",
+    "redacted": false,
+    "readOnly": true,
+    "contentHash": "sha256:64806d31676531a133b0538c8f34ccbff4d858248cc0c95a76a2ae3c7137eedd"
+  },
+  "library": {
+    "id": "3f0c0000-1a2b-4c3d-8e4f-000000000001",
+    "name": "Demo facility library",
+    "prefix": "DEMO",
+    "createdAt": "2026-11-01T08:00:00Z",
+    "lastChange": "2026-11-01T08:01:00Z"
+  },
+  "categories": [
+    {
+      "id": "3f0c0000-1a2b-4c3d-8e4f-000000000002",
+      "name": "General",
+      "subjectPrefix": "GEN",
+      "nextSequenceNumber": 2,
+      "description": "General requirements",
+      "lastChange": "2026-11-01T08:02:00Z"
+    },
+    {
+      "id": "3f0c0000-1a2b-4c3d-8e4f-000000000004",
+      "name": "OT security",
+      "subjectPrefix": "OTS",
+      "nextSequenceNumber": 5,
+      "description": "OT security requirements",
+      "lastChange": "2026-11-01T08:02:00Z"
+    },
+    {
+      "id": "3f0c0000-1a2b-4c3d-8e4f-000000000006",
+      "name": "Network",
+      "parentId": "3f0c0000-1a2b-4c3d-8e4f-000000000004",
+      "lastChange": "2026-11-01T08:02:00Z"
+    },
+    {
+      "id": "3f0c0000-1a2b-4c3d-8e4f-000000000007",
+      "name": "Firewalls",
+      "parentId": "3f0c0000-1a2b-4c3d-8e4f-000000000006",
+      "lastChange": "2026-11-01T08:02:00Z"
+    }
+  ],
+  "requirements": [
+    {
+      "id": "3f0c0000-1a2b-4c3d-8e4f-000000000008",
+      "code": "DEMO-GEN-0001",
+      "primarySubjectAreaId": "3f0c0000-1a2b-4c3d-8e4f-000000000002",
+      "createdAt": "2026-11-01T08:10:00Z",
+      "lastChange": "2026-11-01T08:13:00Z"
+    },
+    {
+      "id": "3f0c0000-1a2b-4c3d-8e4f-00000000000e",
+      "code": "DEMO-OTS-0001",
+      "primarySubjectAreaId": "3f0c0000-1a2b-4c3d-8e4f-000000000004",
+      "categoryIds": [
+        "3f0c0000-1a2b-4c3d-8e4f-000000000006",
+        "3f0c0000-1a2b-4c3d-8e4f-000000000007"
+      ],
+      "createdAt": "2026-11-01T08:18:00Z",
+      "lastChange": "2026-11-01T08:23:00Z"
+    },
+    {
+      "id": "3f0c0000-1a2b-4c3d-8e4f-000000000012",
+      "code": "DEMO-OTS-0002",
+      "primarySubjectAreaId": "3f0c0000-1a2b-4c3d-8e4f-000000000004",
+      "lifecycle": [
+        {
+          "status": "withdrawn",
+          "comment": "Superseded for now.",
+          "author": {
+            "name": "Ola Testesen",
+            "title": "Security architect"
+          },
+          "at": "2026-11-01T11:20:00Z"
+        },
+        {
+          "status": "active",
+          "comment": "Reinstated after review.\nSee meeting notes.",
+          "author": {
+            "title": "Security architect"
+          },
+          "at": "2026-11-01T11:30:00Z"
+        }
+      ],
+      "createdAt": "2026-11-01T08:24:00Z",
+      "lastChange": "2026-11-01T11:30:00Z"
+    }
+  ],
+  "requirementVersions": [
+    {
+      "id": "3f0c0000-1a2b-4c3d-8e4f-000000000009",
+      "requirementId": "3f0c0000-1a2b-4c3d-8e4f-000000000008",
+      "versionNumber": 1,
+      "status": "published",
+      "title": "Documentation language",
+      "text": "All documentation shall be delivered in Norwegian or English.",
+      "obligation": "shall",
+      "sourceReference": "https://intranet.example.invalid/spec/0008",
+      "author": {
+        "name": "Ola Testesen",
+        "title": "Security architect"
+      },
+      "revisionComment": "First publication",
+      "createdAt": "2026-11-01T08:10:00Z",
+      "publishedAt": "2026-11-01T08:11:00Z",
+      "lastChange": "2026-11-01T08:11:00Z"
+    },
+    {
+      "id": "3f0c0000-1a2b-4c3d-8e4f-00000000000f",
+      "requirementId": "3f0c0000-1a2b-4c3d-8e4f-00000000000e",
+      "versionNumber": 1,
+      "status": "published",
+      "title": "Segmented control network",
+      "text": "The control network shall be segmented from the office network.\n\nZones shall follow IEC 62443.",
+      "obligation": "shall",
+      "sourceReference": "https://intranet.example.invalid/spec/000e",
+      "author": {
+        "name": "Ola Testesen",
+        "title": "Security architect"
+      },
+      "revisionComment": "First publication",
+      "createdAt": "2026-11-01T08:18:00Z",
+      "publishedAt": "2026-11-01T08:19:00Z",
+      "lastChange": "2026-11-01T08:19:00Z"
+    },
+    {
+      "id": "3f0c0000-1a2b-4c3d-8e4f-000000000013",
+      "requirementId": "3f0c0000-1a2b-4c3d-8e4f-000000000012",
+      "versionNumber": 1,
+      "status": "published",
+      "title": "Remote access logging",
+      "text": "All remote access sessions shall be logged.",
+      "obligation": "shall",
+      "sourceReference": "https://intranet.example.invalid/spec/0012",
+      "author": {
+        "name": "Ola Testesen",
+        "title": "Security architect"
+      },
+      "revisionComment": "First publication",
+      "createdAt": "2026-11-01T08:24:00Z",
+      "publishedAt": "2026-11-01T08:25:00Z",
+      "lastChange": "2026-11-01T08:25:00Z"
+    }
+  ],
+  "packages": [
+    {
+      "id": "3f0c0000-1a2b-4c3d-8e4f-000000000018",
+      "code": "DEMO-TENDER-1",
+      "name": "Tender package",
+      "description": "Package for a made-up tender.",
+      "createdAt": "2026-11-01T13:00:00Z",
+      "lastChange": "2026-11-01T13:20:00Z"
+    }
+  ],
+  "packageVersions": [
+    {
+      "id": "3f0c0000-1a2b-4c3d-8e4f-00000000001a",
+      "packageId": "3f0c0000-1a2b-4c3d-8e4f-000000000018",
+      "versionNumber": 1,
+      "status": "published",
+      "items": [
+        {
+          "kind": "section",
+          "title": "General",
+          "children": [
+            {
+              "kind": "requirement",
+              "requirementVersionId": "3f0c0000-1a2b-4c3d-8e4f-000000000009"
+            }
+          ]
+        },
+        {
+          "kind": "section",
+          "title": "Security",
+          "children": [
+            {
+              "kind": "section",
+              "title": "Network",
+              "children": [
+                {
+                  "kind": "section",
+                  "title": "Segmentation",
+                  "children": [
+                    {
+                      "kind": "requirement",
+                      "requirementVersionId": "3f0c0000-1a2b-4c3d-8e4f-00000000000f"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "kind": "requirement",
+              "requirementVersionId": "3f0c0000-1a2b-4c3d-8e4f-000000000013"
+            }
+          ]
+        }
+      ],
+      "author": {
+        "name": "Ola Testesen",
+        "title": "Security architect"
+      },
+      "revisionComment": "Issued for tender",
+      "createdAt": "2026-11-01T13:00:00Z",
+      "publishedAt": "2026-11-01T13:10:00Z",
+      "lastChange": "2026-11-01T13:10:00Z"
+    }
+  ],
+  "projects": [
+    {
+      "id": "3f0c0000-1a2b-4c3d-8e4f-000000000101",
+      "code": "P-2027",
+      "name": "New school",
+      "description": "Made-up project.",
+      "createdAt": "2026-11-02T08:00:00Z",
+      "lastChange": "2026-11-02T08:00:00Z"
+    }
+  ],
+  "projectBaselines": [
+    {
+      "id": "3f0c0000-1a2b-4c3d-8e4f-000000000102",
+      "projectId": "3f0c0000-1a2b-4c3d-8e4f-000000000101",
+      "versionNumber": 1,
+      "status": "published",
+      "packageVersionIds": [
+        "3f0c0000-1a2b-4c3d-8e4f-00000000001a"
+      ],
+      "entries": [
+        {
+          "requirementId": "3f0c0000-1a2b-4c3d-8e4f-000000000008",
+          "requirementVersionId": "3f0c0000-1a2b-4c3d-8e4f-000000000009",
+          "sourcePackageVersionIds": [
+            "3f0c0000-1a2b-4c3d-8e4f-00000000001a"
+          ]
+        },
+        {
+          "requirementId": "3f0c0000-1a2b-4c3d-8e4f-00000000000e",
+          "requirementVersionId": "3f0c0000-1a2b-4c3d-8e4f-00000000000f",
+          "sourcePackageVersionIds": [
+            "3f0c0000-1a2b-4c3d-8e4f-00000000001a"
+          ]
+        },
+        {
+          "requirementId": "3f0c0000-1a2b-4c3d-8e4f-000000000012",
+          "requirementVersionId": "3f0c0000-1a2b-4c3d-8e4f-000000000013",
+          "sourcePackageVersionIds": [
+            "3f0c0000-1a2b-4c3d-8e4f-00000000001a"
+          ],
+          "deviation": {
+            "text": "Firewall logs are kept for 90 days.",
+            "comment": "Agreed with the owner",
+            "author": {
+              "name": "Per Prosjekt",
+              "title": "Project manager"
+            },
+            "at": "2026-11-02T08:40:00Z"
+          }
+        }
+      ],
+      "items": [
+        {
+          "id": "3f0c0000-1a2b-4c3d-8e4f-000000000111",
+          "type": "added",
+          "requirementId": "3f0c0000-1a2b-4c3d-8e4f-000000000008",
+          "toVersionId": "3f0c0000-1a2b-4c3d-8e4f-000000000009",
+          "decision": "accept",
+          "comment": "Taken into use",
+          "author": {
+            "name": "Per Prosjekt",
+            "title": "Project manager"
+          },
+          "decidedAt": "2026-11-02T08:30:00Z"
+        },
+        {
+          "id": "3f0c0000-1a2b-4c3d-8e4f-000000000112",
+          "type": "added",
+          "requirementId": "3f0c0000-1a2b-4c3d-8e4f-00000000000e",
+          "toVersionId": "3f0c0000-1a2b-4c3d-8e4f-00000000000f",
+          "decision": "accept",
+          "comment": "Taken into use",
+          "author": {
+            "name": "Per Prosjekt",
+            "title": "Project manager"
+          },
+          "decidedAt": "2026-11-02T08:30:00Z"
+        },
+        {
+          "id": "3f0c0000-1a2b-4c3d-8e4f-000000000113",
+          "type": "added",
+          "requirementId": "3f0c0000-1a2b-4c3d-8e4f-000000000012",
+          "toVersionId": "3f0c0000-1a2b-4c3d-8e4f-000000000013",
+          "decision": "accept",
+          "comment": "Taken into use",
+          "author": {
+            "name": "Per Prosjekt",
+            "title": "Project manager"
+          },
+          "decidedAt": "2026-11-02T08:30:00Z"
+        }
+      ],
+      "author": {
+        "name": "Per Prosjekt",
+        "title": "Project manager"
+      },
+      "revisionComment": "Baseline for tender",
+      "createdAt": "2026-11-02T08:00:00Z",
+      "publishedAt": "2026-11-02T09:00:00Z",
+      "lastChange": "2026-11-02T09:00:00Z"
+    }
+  ]
+}
