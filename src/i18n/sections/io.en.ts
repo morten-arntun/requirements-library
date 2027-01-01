@@ -10,7 +10,7 @@ export const ioEn = {
   'io.export.noLibrary': 'There is nothing to export yet.',
   'io.export.failed': 'The export failed: {message}',
   'io.export.sharingHelp':
-    'A file for sharing with others. You can remove author names and source references, for example internal links.',
+    'A file to send to others, who can take requirements and packages from it. You can remove author names and source references, for example internal links. It cannot restore your library.',
   'io.export.sharingOptions': 'Options',
   'io.export.sharingNotBackup': 'A sharing file is not a backup and does not update "Last exported".',
   'io.export.sharingButton': 'Export for sharing',

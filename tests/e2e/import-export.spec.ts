@@ -57,7 +57,7 @@ test('import a complete backup, keep it after reload and export it byte-identica
     page.waitForEvent('download'),
     page.getByRole('button', { name: 'Export complete backup', exact: true }).click(),
   ])
-  expect(download.suggestedFilename()).toMatch(/^NFK-backup-\d{4}-\d{2}-\d{2}\.json$/)
+  expect(download.suggestedFilename()).toMatch(/-sikkerhetskopi-\d{4}-\d{2}-\d{2}-\d{4}\.json$/)
   const exported = readFileSync(await download.path(), 'utf8')
   expect(normalise(exported)).toBe(normalise(readFileSync(fixture, 'utf8')))
   await expect(status).toContainText(/Changes since export\s*No/)
@@ -87,7 +87,7 @@ test('per-subject ZIP exports a manifest set and imports into an empty browser; 
   await page.getByRole('dialog', { name: 'Import this file?' }).getByRole('button', { name: 'Import', exact: true }).click()
   await expect(page.getByText(/^Imported /)).toBeVisible()
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('io-export-set').click()])
-  expect(download.suggestedFilename()).toMatch(/subjects.*\.zip$/)
+  expect(download.suggestedFilename()).toMatch(/fagomrader.*\.zip$/)
   const zipPath = await download.path()
   const files = unzipSync(new Uint8Array(readFileSync(zipPath)))
   expect(Object.keys(files)).toContain('manifest.json')

@@ -132,7 +132,7 @@ export function SubjectSetExportSection() {
       const files = await exportSubjectSet(data)
       // Fixed timestamps keep the ZIP byte-identical for identical data.
       const zip = zipSync(Object.fromEntries(files.map((f) => [f.path, [strToU8(f.text), { mtime: new Date('2026-01-01T00:00:00Z') }]])))
-      const name = exportFileName(data, 'backup', nowUtc()).replace(/backup/, 'subjects').replace(/\.json$/, '.zip')
+      const name = exportFileName(data, 'backup', nowUtc()).replace(/sikkerhetskopi/, 'fagomrader').replace(/\.json$/, '.zip')
       downloadBlob(name, new Blob([zip as BlobPart], { type: 'application/zip' }))
       setMsg({ tone: 'ok', text: t('io.export.setDone', { file: name, n: files.length }) })
     } catch (e) {
