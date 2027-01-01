@@ -79,7 +79,7 @@ export function documentChildren(nodes: DocNode[], t: Translate, figures: Readon
 }
 
 export interface DocxInput {
-  pkg: Package; pv: PackageVersion; doc: DocNode[]; t: Translate; figures?: ReadonlyMap<string, FigureImage>; status: string; language: string
+  pkg: Package; pv: PackageVersion; organization?: string; doc: DocNode[]; t: Translate; figures?: ReadonlyMap<string, FigureImage>; status: string; language: string
 }
 
 export const packageDocx = (input: DocxInput): Promise<Blob> => Packer.toBlob(packageDocument(input))
@@ -90,10 +90,13 @@ export function packageDocument(input: DocxInput): Document {
     new Paragraph({ children: [new TextRun({ text: pkg.code, color: '555555' })] }),
     new Paragraph({ text: pkg.name, heading: HeadingLevel.TITLE }),
     new Paragraph({ children: [new TextRun(`${t('pkg.versionLabel', { n: pv.versionNumber })} – ${status}`)], spacing: { after: 200 } }),
+    ...(input.organization || pv.responsibleUnit
+      ? [new Paragraph({ children: [new TextRun([input.organization, pv.responsibleUnit && `${t('pkg.meta.unit')}: ${pv.responsibleUnit}`].filter(Boolean).join(' · '))], spacing: { after: 200 } })]
+      : []),
     ...(pkg.description ? [new Paragraph({ children: runs(pkg.description), spacing: { after: 200 } })] : []),
   ]
   return new Document({
-    creator: 'Specfolio',
+    creator: input.organization ?? 'Specfolio',
     title: `${pkg.code} ${pkg.name}`,
     description: t('pkg.versionLabel', { n: pv.versionNumber }),
     styles: { default: { document: { run: { font: 'Calibri', size: 22, language: { value: language } } } } },

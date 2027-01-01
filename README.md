@@ -1,22 +1,34 @@
-# Requirements Library
+# Kravbibliotek (Requirements Library)
 
-A local-first web app for writing, revising and packaging requirements. Everything runs in the browser: data is stored in IndexedDB and moved in and out as validated JSON files (backup, sharing, per-subject, package and manifest). There is no server, login or network access at runtime; the app is a static site hosted on GitHub Pages under a strict Content Security Policy, and can also be self-hosted with Docker (see below).
+**[Open the app](https://morten-arntun.github.io/requirements-library/)** · Beta · [Release notes](CHANGELOG.md) · [Report a problem](https://github.com/morten-arntun/requirements-library/issues)
 
-Built with Vite, React, TypeScript, Tailwind CSS, Dexie and Ajv (precompiled validators, no `eval`).
+A local-first web app for writing, reviewing and packaging requirements, made for building automation. Everything runs in your browser: no server, no login, no tracking.
 
-## Real Data Does Not Belong Here
+![The library with demo data](docs/images/library.png)
 
-This repository is public. Never commit real requirement data (backups, exports, per-subject files) to it. Real data belongs in the private `requirements-data` repository; see [docs/data-repo-ci.md](docs/data-repo-ci.md) for how that repository validates its files against the schemas here. Test fixtures in `tests/fixtures/` contain made-up data only.
+> **Beta.** Export a complete backup often (Import/eksport → «Eksporter komplett sikkerhetskopi»). The file format may still change; older backups are migrated on import.
 
-## Using the App
+## Get Started
 
-- The app opens in Norwegian (Bokmål). Switch to English with the "Språk" selector in the header; the choice is remembered in this browser and does not change your data or exports.
-- On first run, create your library on the Bibliotek (Library) page and enter your name and title under Innstillinger (Settings) (the author is free text, stored only in this browser).
-- Your data lives only in this browser's IndexedDB, on this PC and in this browser profile. Nothing is sent to a server. Clearing site data, IT policy or the browser itself can delete it, and it is not a backup.
-- Export a complete backup regularly (Import/eksport → "Eksporter komplett sikkerhetskopi"). The header shows when you last exported and warns about unexported changes. Keep backups in the private data repository or another safe place, never in this repository.
-- To restore or move to another PC, open Import/eksport and import a backup file. The app validates the file, shows a preview of what will be added or changed and asks for confirmation. A file that is invalid or conflicts with published history is rejected as a whole and nothing is changed.
-- "Eksporter for deling" (Export for sharing) can remove author names and source references; it does not count as a backup.
-- Prosjekter (Projects): create a project, take one or more published requirement packages into use («Ta i bruk») and the exact versions are frozen as baseline 1. When the library changes later, the project shows «Endringer i biblioteket»; start a change review, decide each item with Godta, Avvis or Avvik (always with a comment) and publish the next baseline. «Eksporter prosjektfil» downloads a read-only file with the baseline and the requirement versions it uses; «Åpne prosjektfil» shows such a file without changing the library and warns «Endret utenfor appen» if its content hash no longer matches.
+1. Open the app. It starts in Norwegian; switch to English with «Språk» at the top.
+2. On the empty library page, pick one:
+   - **Start with your own requirements:** enter a library name, an ID prefix (e.g. `NFK`) and your name, then add subject areas and requirements.
+   - **Try demo mode:** «Last inn demobibliotek» opens a demo library in separate storage. Leave it from the banner; your real library is never touched.
+   - **Import a file or URL:** a backup, a shared file or a requirement package from someone else.
+3. New and changed requirements are drafts. Approve them in «Gjennomgang», collect them in «Kravpakker», and take packages into use in «Prosjekter».
+
+Answers to common questions are under Innstillinger → «Hjelp». What is stored, and where, is under «Personvern og lagring».
+
+## Your Data
+
+- Data lives only in this browser (IndexedDB), on this PC and in this browser profile. Clearing site data, another browser or IT policy means the library is gone unless you have a backup.
+- To move to another PC, export a complete backup and import it there. You see a preview before anything changes.
+- Optionally link the library to a file on disk (Innstillinger → Bibliotek), for example in a synced folder. This needs Chrome or Edge; Brave turns the File System Access API off.
+- «Eksporter for deling» can remove author names and source references. It is not a backup.
+
+## Reporting Problems
+
+Open an [issue](https://github.com/morten-arntun/requirements-library/issues) with steps, browser and date. **Never attach real requirement data**; this repository is public. Use the demo library to reproduce problems when possible.
 
 ## Self-hosting with Docker
 
@@ -56,6 +68,11 @@ Notes:
 
 ## Development
 
+**Real data does not belong here.** Never commit real requirement data (backups, exports, per-subject files). It belongs in the private `requirements-data` repository; see [docs/data-repo-ci.md](docs/data-repo-ci.md). Tests and examples use synthetic fixtures.
+
+Built with Vite, React, TypeScript, Tailwind CSS, Dexie and Ajv (precompiled validators, no `eval`).
+
+
 Requires Node.js LTS.
 
 ```bash
@@ -74,7 +91,10 @@ npm run validate:files -- <paths or globs>   # validate exchange JSON files
 
 CI (`.github/workflows/ci.yml`) runs all checks on every pull request and on `main`, and requires a changeset in each PR. Pushes to `main` deploy `dist/` to GitHub Pages (`.github/workflows/pages.yml`). Versions and releases are managed with Changesets; see [docs/releases.md](docs/releases.md). Release notes are in [CHANGELOG.md](CHANGELOG.md).
 
-**Testing a PR:** `npm run pr:try -- <n>` builds the PR locally in its own folder and port; `npm run pr:rm -- <n>` removes it. See [docs/pr-previews.md](docs/pr-previews.md).
+**Testing a PR:** `npm run pr:try -- <n>` builds the PR locally in its own folder and port (`http://localhost:<4000+n>/pr-preview/pr-<n>/`); `npm run pr:rm -- <n>` removes it, `npm run pr:rm-all` removes every local PR build. See [docs/pr-previews.md](docs/pr-previews.md).
+
+- `pr:try` stops before installing when less than 1 GB is free in the temp folder (`/tmp` is in RAM on Fedora). Free space with `npm run pr:rm-all`, or change the limit with `PR_MIN_FREE_MB=<MB>`.
+- It stops if the build produced no `dist/index.html`, and deletes `node_modules` after building, so each PR build keeps only `dist/` and the source (a few MB). A rerun installs again.
 
 ## Specification
 
@@ -83,3 +103,7 @@ The master specification is in [docs/](docs/README.md): goals and principles (`s
 ## Configuration
 
 [config.md](config.md) holds the app settings (import limits, requirement text lengths, default and available UI languages) in a JSON block. The block is read and validated against `schemas/config.schema.json` at build time, and the build fails if it is invalid. To change a setting, edit the value in `config.md`, commit, and let the Pages workflow rebuild and redeploy; there is no runtime configuration.
+
+## License
+
+[MIT](LICENSE)

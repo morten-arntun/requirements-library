@@ -244,6 +244,8 @@ export const requirementsNbNO: { readonly [K in keyof typeof requirementsEn]: st
   'settings.author.save': 'Lagre forfatter',
   'settings.author.required': 'Skriv inn navn eller tittel',
   'settings.author.notSet': 'Ingen forfatter angitt',
+  'settings.library.organization': 'Organisasjon/utgiver (valgfritt)',
+  'settings.library.organizationHint': 'Organisasjonen som eier biblioteket, f.eks. «Bergen kommune, Etat for bygg og eiendom». Tas med i eksporter.',
   'settings.tab.areas': 'Fagområder og kategorier',
   'settings.tab.library': 'Bibliotek',
   'settings.tab.author': 'Forfatter',
