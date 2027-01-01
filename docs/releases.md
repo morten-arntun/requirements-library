@@ -28,7 +28,7 @@ Write the summary in Norwegian, from the user's point of view. One file per PR, 
 | **patch** | Bug fix, text, styling or performance change without new behaviour |
 | **empty** | Only docs, tests or CI |
 
-A file format change is always at least **minor**. While the version is `0.x`, Changesets treats **major** as the next minor (0.3 → 0.4). Version 1.0.0 is set by hand with a major changeset when the app is taken into real use.
+A file format change is always at least **minor**. While the version is `0.x`, mark breaking changes as **minor** and describe the break in the summary: Changesets turns a **major** changeset into 1.0.0, also from 0.x. Use a major changeset only for the release that should become 1.0.0, when the app is taken into real use.
 
 ## Release: merge «Versjon: ny utgivelse»
 
