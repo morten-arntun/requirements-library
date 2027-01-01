@@ -49,7 +49,7 @@ export const NEW_SUBJECT = 'new'
 /** What the source offers, for the check boxes in the preview. Counts published content only. */
 export interface BundleContents {
   library: { name: string; organization?: string }
-  packages: { id: string; code: string; name: string; requirements: number }[]
+  packages: { id: string; code: string; name: string; requirements: number; subjectIds: string[] }[]
   subjects: { id: string; name: string; subjectPrefix?: string; requirements: number }[]
 }
 
@@ -113,17 +113,21 @@ function selected(doc: LibraryDocument, sel: BundleSelection | undefined): Libra
   }
 }
 
-/** Packages and subject areas the source offers (published content only). */
-export function bundleContents(source: LibraryDocument): BundleContents {
+/** Packages and subject areas the source offers (published content only; as drafts, withdrawn requirements are not counted). */
+export function bundleContents(source: LibraryDocument, mode: BundleMode = 'asIs'): BundleContents {
   const doc = publishedOnly(source)
+  const counted = (r: Requirement) => mode === 'asIs' || isActive(r)
+  const reqById = new Map(doc.requirements.map((r) => [r.id, r]))
   const owner = new Map(doc.requirementVersions.map((v) => [v.id, v.requirementId]))
   const packages = doc.packages.map((p) => {
-    const reqs = new Set(doc.packageVersions.filter((v) => v.packageId === p.id).flatMap((v) => refsOf(v.items).map((r) => owner.get(r))))
-    return { id: p.id, code: p.code, name: p.name, requirements: reqs.size }
+    const reqs = [...new Set(doc.packageVersions.filter((v) => v.packageId === p.id).flatMap((v) => refsOf(v.items).map((r) => owner.get(r))))]
+      .map((id) => reqById.get(id ?? ''))
+      .filter((r): r is Requirement => !!r && counted(r))
+    return { id: p.id, code: p.code, name: p.name, requirements: reqs.length, subjectIds: [...new Set(reqs.map((r) => topArea(doc, r.primarySubjectAreaId)))] }
   })
   const subjects = doc.categories
     .filter((c) => !c.parentId)
-    .map((c) => ({ id: c.id, name: c.name, subjectPrefix: c.subjectPrefix, requirements: doc.requirements.filter((r) => topArea(doc, r.primarySubjectAreaId) === c.id).length }))
+    .map((c) => ({ id: c.id, name: c.name, subjectPrefix: c.subjectPrefix, requirements: doc.requirements.filter((r) => counted(r) && topArea(doc, r.primarySubjectAreaId) === c.id).length }))
   return { library: { name: source.library.name, ...(source.library.organization ? { organization: source.library.organization } : {}) }, packages, subjects }
 }
 

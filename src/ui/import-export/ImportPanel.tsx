@@ -58,7 +58,7 @@ export function ImportPanel() {
     const transform =
       sel.what === 'bundle'
         ? (d: Parameters<typeof toBundle>[0]) => {
-            setContents(bundleContents(d))
+            setContents(bundleContents(d, sel.mode))
             const suggested = suggestSubjectMap(d, data)
             const map = { ...suggested, ...sel.subjectMap }
             if (Object.keys(suggested).some((k) => !(k in sel.subjectMap))) setSubjectMap(map)
@@ -379,11 +379,16 @@ export function ImportPanel() {
                   <Button size="sm" onClick={() => setAll(true)} disabled={busy}>{t('doc.selectAll')}</Button>
                   <Button size="sm" onClick={() => setAll(false)} disabled={busy}>{t('doc.selectNone')}</Button>
                 </div>
+                {current.plan.ok && current.plan.result && (
+                  <p className="mt-1 rounded border border-accent-200 bg-accent-50 px-2 py-1 font-medium text-accent-900" role="status" data-testid="bundle-total">
+                    {t('bundle.total', { requirements: formatNumber(current.plan.summary.requirements.new + current.plan.summary.requirements.changed + current.plan.summary.requirements.identical), packages: formatNumber(current.plan.summary.packages.new + current.plan.summary.packages.changed + current.plan.summary.packages.identical) })}
+                  </p>
+                )}
                 {contents.packages.length > 0 && <p className="mt-1 text-xs font-semibold uppercase text-neutral-700">{t('bundle.select.packages')}</p>}
                 {contents.packages.map((p) => (
                   <label key={p.id} className="inline-flex items-center gap-2">
                     <input type="checkbox" className="size-4" checked={isOn('packageIds', p.id)} disabled={busy} onChange={(e) => toggle('packageIds', p.id, e.target.checked)} />
-                    <span><span className="font-mono text-xs">{p.code}</span> {p.name} <span className="text-xs text-neutral-700">({t('bundle.count', { n: formatNumber(p.requirements) })})</span></span>
+                    <span><span className="font-mono text-xs">{p.code}</span> {p.name} <span className="text-xs text-neutral-700">({t('bundle.count', { n: formatNumber(p.requirements) })}{p.subjectIds.length ? `, ${p.subjectIds.map((id) => contents.subjects.find((x) => x.id === id)?.subjectPrefix ?? '').filter(Boolean).join(', ')}` : ''})</span></span>
                   </label>
                 ))}
                 {contents.subjects.length > 0 && <p className="mt-1 text-xs font-semibold uppercase text-neutral-700">{t('bundle.select.subjects')}</p>}

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { ajvValidator } from '../../src/core/validation/ajvValidator'
-import { toBundle } from '../../src/import-export/bundle'
+import { bundleContents, toBundle } from '../../src/import-export/bundle'
 import { planImport } from '../../src/import-export/importJson'
 import type { LibraryDocument } from '../../src/core/models'
 
@@ -88,5 +88,22 @@ describe('«Hent krav fra andre»: selection, published only, subject mapping an
     const imported = p.result!.requirements.filter((r) => !local.requirements.some((x) => x.id === r.id))
     expect(imported.length).toBeGreaterThan(0)
     expect(imported.every((r) => r.primarySubjectAreaId === b.id)).toBe(true)
+  })
+})
+
+describe('bundle contents and counts', () => {
+  it('counts as drafts skip withdrawn requirements, and packages list the subject areas they pull in', async () => {
+    const { buildDemoLibrary } = await import('../../src/demo/demoLibrary')
+    const d = buildDemoLibrary()
+    const doc = { ...d, header: { fileType: 'backup', libraryId: d.library.id } } as unknown as LibraryDocument
+    const asIs = bundleContents(doc, 'asIs')
+    const drafts = bundleContents(doc, 'drafts')
+    const ot = (c: typeof asIs) => c.subjects.find((x) => x.subjectPrefix === 'OT')!.requirements
+    expect(ot(drafts)).toBeLessThanOrEqual(ot(asIs))
+    for (const s of drafts.subjects) {
+      const only = toBundle(doc, { mode: 'drafts', author, now: '2027-01-01T00:00:00Z', newId, selection: { packageIds: [], subjectIds: [s.id] } })
+      expect(only.requirements.length).toBe(s.requirements)
+    }
+    expect(drafts.packages.every((p) => p.subjectIds.length > 0)).toBe(true)
   })
 })
