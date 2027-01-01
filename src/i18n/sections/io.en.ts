@@ -32,7 +32,7 @@ export const ioEn = {
   'bundle.what.library': "Complete library (restore)",
   'bundle.what.library.help': "A backup with everything, including projects.",
   'bundle.what.bundle': "Requirements and packages",
-  'bundle.what.bundle.help': "Requirements and packages from a backup, sharing file or subject ZIP, also from another library. Projects are not imported.",
+  'bundle.what.bundle.help': "Requirements and packages from a backup or sharing file, also from another library. Projects are not imported.",
   'bundle.mode.drafts': "Active requirements as drafts for review",
   'bundle.mode.drafts.help': "Each active requirement becomes a new draft (Utkast) without a code, with the latest published text. Withdrawn requirements are skipped. Packages become draft packages with the same sections; add the requirements to them after publishing.",
   'bundle.mode.asIs': "As they are",

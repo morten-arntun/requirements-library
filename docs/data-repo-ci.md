@@ -1,6 +1,6 @@
 # Validating the Private Data Repository
 
-Requirement data (backups and per-subject exports) lives in the private `requirements-data` repository, never in this public app repository. That repository can validate its JSON files on every push and pull request by checking out this repository and running its validator.
+Requirement data (a backup, a sharing file or the linked library file) lives in the private `requirements-data` repository, never in this public app repository. That repository can validate its JSON files on every push and pull request by checking out this repository and running its validator.
 
 ## Validator
 
@@ -8,9 +8,8 @@ Requirement data (backups and per-subject exports) lives in the private `require
 npm run validate:files -- <paths, directories or globs...>
 ```
 
-- **Schema:** validates each file against `schemas/document.schema.json` with the app's own precompiled validator (`src/core/validation/ajvValidator.ts`: Draft 2020-12, `strict`, `allErrors`, no data mutation), so paths and error codes are identical to the import preview in the app. All exchange file types are covered: `backup`, `sharing`, `subject`, `package` and `manifest` (selected by `header.fileType`).
+- **Schema:** validates each file against `schemas/document.schema.json` with the app's own precompiled validator (`src/core/validation/ajvValidator.ts`: Draft 2020-12, `strict`, `allErrors`, no data mutation), so paths and error codes are identical to the import preview in the app. Accepted file types: `backup`, `sharing` and `project` (selected by `header.fileType`). `subject`, `package` and `manifest` files from the former per-subject ZIP export are refused with `import.unsupportedFileType`; replace them with one backup or sharing file.
 - **Domain checks:** for `backup` and `sharing` files that pass the schema, all checks from `src/core/validation/validateDomain.ts` also run (unique IDs and codes, references, version history, revision comments, lifecycle, limits from `config.md`). Domain warnings (for example long texts) are printed but do not fail the file.
-- `subject` and `package` files get schema validation. A `manifest` additionally checks its whole set (listed files next to it, checksums, file types, library) and runs the domain checks on the combined library, reported as `manifest.json (complete set)`.
 - Messages are the English texts from the app's language pack. Each issue is printed with a JSON Pointer to the failing value, for example `/requirements/1/code  domain.duplicateCode: Requirement code NFK-SD-0001 is used more than once`. Warnings are prefixed with `warning`. In GitHub Actions, errors and warnings are also shown as annotations on the file.
 - Relative paths and globs are resolved against the directory `npm` was started from. A directory means all `*.json` files below it. Quote globs so the shell does not expand them.
 - The validator needs the generated files (`npm run generate`: precompiled validators, types, config). It runs the generator itself when they are missing or older than `schemas/` or `config.md`, so `npm ci` followed by `validate:files` is enough.
@@ -77,5 +76,5 @@ jobs:
 Notes:
 
 - `npm run --prefix app` runs from the workspace root, so paths and annotations are relative to the data repository.
-- Every changed `*.json` file is treated as an exchange file. Keep other JSON files (editor settings etc.) out of the repository, or narrow the pathspec, for example `-- 'subjects/*.json' manifest.json`.
-- To validate the whole repository, run `npm run --prefix app validate:files -- subjects manifest.json` (adjust to the actual layout) instead of `.`, which would also include the `app/` checkout.
+- Every changed `*.json` file is treated as an exchange file. Keep other JSON files (editor settings etc.) out of the repository, or narrow the pathspec, for example `-- library.json`.
+- To validate the whole repository, run `npm run --prefix app validate:files -- library.json` (adjust to the actual file name) instead of `.`, which would also include the `app/` checkout.

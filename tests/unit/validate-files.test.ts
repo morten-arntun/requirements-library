@@ -110,3 +110,11 @@ describe('validate-files CLI', () => {
     expect(r.stdout).toContain('/requirements/0/code  schema.pattern')
   })
 })
+
+it('refuses per-subject, package and manifest files from the former ZIP export, like the browser import', () => {
+  for (const fileType of ['subject', 'package', 'manifest']) {
+    const doc = read('valid/backup-full.json')
+    doc.header.fileType = fileType
+    expect(planImport(JSON.stringify(doc), { validator: ajvValidator }).issues).toContainEqual(expect.objectContaining({ code: 'import.unsupportedFileType' }))
+  }
+})

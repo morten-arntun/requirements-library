@@ -56,5 +56,6 @@ export async function fetchImportFile(input: string, maxBytes: number, fetcher: 
   } else parts.push(new Uint8Array(await res.arrayBuffer()))
   const name = decodeURIComponent(url.pathname.split('/').filter(Boolean).at(-1) ?? 'import.json')
   const zip = /\.zip$/i.test(name) || (res.headers.get('content-type') ?? '').includes('zip')
+  // A ZIP is passed on marked as such and refused by the import (JSON only).
   return new File(parts as BlobPart[], name, { type: zip ? 'application/zip' : 'application/json' })
 }

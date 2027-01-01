@@ -1,5 +1,5 @@
 /**
- * Validate exchange JSON files (backup, sharing, subject, package, project, manifest).
+ * Validate exchange JSON files (backup, sharing, project). Per-subject, package and manifest files are refused.
  * Older formats are validated both before and after each migration, as on import.
  *
  *   npm run validate:files -- <paths or globs...>
@@ -109,22 +109,14 @@ export async function createFileValidator() {
     if (m.from) issues.push(toFileIssue({ path: '/schemaVersion', code: 'import.migrated',
       params: { from: m.from, to: data.schemaVersion }, severity: 'warning' }))
     const fileType = String(((data as Data).header as Data | undefined)?.fileType ?? '')
+    // Per-subject, package and manifest files from the former ZIP export are no longer accepted (JSON only: backup, sharing, project).
+    if (['subject', 'package', 'manifest'].includes(fileType))
+      return [...issues, toFileIssue({ path: '/header/fileType', code: 'import.unsupportedFileType', params: { fileType }, severity: 'error' })]
     if (!DOMAIN_CHECKED_FILE_TYPES.includes(fileType)) return issues
     return [...issues, ...validateDomain(data as never, config).map(toFileIssue)]
   }
 
-  /** Per-subject set from a manifest path: files next to it, checksums, then full domain checks on the combination. */
-  const set = async (manifestFile: string): Promise<FileIssue[]> => {
-    const { combineSubjectSet } = await load<typeof import('../src/import-export/subjectSet')>('src/import-export/subjectSet.ts')
-    const dir = dirname(manifestFile)
-    const files = new Map<string, string>()
-    for (const f of readdirSync(dir, { recursive: true, encoding: 'utf8' })) if (f.endsWith('.json')) files.set(f.split('\\').join('/'), readFileSync(join(dir, f), 'utf8'))
-    const r = await combineSubjectSet(files)
-    if (!r.ok) return r.issues.map((i) => ({ path: '/' + i.path, code: i.code, params: { path: i.path }, severity: 'error' as const, message: translate('en', i.code, { path: i.path }) }))
-    return file(r.document)
-  }
-
-  return { schema, file, set }
+  return { schema, file }
 }
 
 /** Ajv reports `missingProperty`; the message templates use `{property}`. */
@@ -185,17 +177,6 @@ async function main() {
       const label = i.severity === 'error' ? '' : 'warning '
       console.log(`      ${label}${i.path}  ${i.code}: ${i.message}`)
       if (gha) console.log(`::${i.severity} file=${shown},title=${i.code}::${i.path} ${i.message}`)
-    }
-    // A manifest also checks its whole set: listed files, checksums, and domain rules on the combined library.
-    if (fileType === 'manifest' && !errors.length) {
-      const setIssues = await validator.set(file)
-      const setErrors = setIssues.filter((i) => i.severity === 'error')
-      if (setErrors.length) failed++
-      console.log(`${setErrors.length ? 'FAIL' : 'ok  '}  ${shown} (complete set)`)
-      for (const i of setIssues) {
-        console.log(`      ${i.severity === 'error' ? '' : 'warning '}${i.path}  ${i.code}: ${i.message}`)
-        if (gha) console.log(`::${i.severity} file=${shown},title=${i.code}::${i.path} ${i.message}`)
-      }
     }
   }
 

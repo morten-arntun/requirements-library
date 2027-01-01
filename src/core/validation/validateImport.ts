@@ -90,6 +90,10 @@ export function validateImport(input: ImportInput, opts: ImportValidationOptions
     if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed))
       return { issues: [error('/', 'import.notAnObject')] }
 
+    // Files from the former per-subject export are refused by type before schema checks, so the message is clear.
+    const rawType = ((parsed as { header?: { fileType?: unknown } }).header?.fileType ?? '') as string
+    if (['subject', 'package', 'manifest'].includes(rawType)) return { issues: [error('/header/fileType', 'import.unsupportedFileType', { fileType: rawType })] }
+
     // 3-4. Check limits and validate the original and every migration target.
     const migrated = migrateDocument(parsed as Record<string, unknown>, opts.validator, cfg.maxImportObjects)
     if (!migrated.ok) return { issues: migrated.issues, compatibility: migrated.compatibility }

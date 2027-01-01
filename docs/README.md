@@ -12,7 +12,7 @@ Permanent schema policy: [compatibility and migration](file-formats.md#versionin
 | `workflow.md` | Revisions, packages, local workflow, import validation pipeline |
 | `ui.md` | Screens, actions, table builder, localisation (`en`, `nb-NO`) |
 | `svg.md` | Static SVG import, sanitisation, review, safe rendering and immutable history |
-| `export.md` | Backup, sharing and per-subject export, generated captions, GitHub integration |
+| `export.md` | Backup and sharing export (JSON only), generated captions, GitHub integration |
 | `projects.md` | Project module (approved, implemented): baselines, change review, read-only project file |
 | `acceptance.md` | Acceptance criteria and release checks |
 | `privacy.md` | Privacy and storage page, no telemetry, consent |
