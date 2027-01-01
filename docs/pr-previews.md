@@ -1,6 +1,6 @@
 # Pull request previews
 
-**Status: local only.** PR builds run on your own machine (`scripts/local-pr.mjs`). Nothing is published, and the GitHub Pages site serves only production from `main`. Hosted previews were tried and removed (PR #15–#17) to keep the production site untouched and maintenance low. App side: `src/core/environment.ts` and the banner in `AppShell.tsx`. This is the delivery policy for the application, not a JSON format.
+**Status: local only.** PR builds run on your own machine (`scripts/local-pr.mjs`). Nothing is published, and the GitHub Pages site serves only production from `main`. Hosted previews were tried and removed (PR #15–#17) to keep the production site untouched and maintenance low. App side: `src/environment.ts` and the banner in `AppShell.tsx`. This is the delivery policy for the application, not a JSON format.
 
 ## Commands
 

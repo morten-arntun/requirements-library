@@ -5,7 +5,7 @@
  * reopened unchanged. Saving, discarding or a newer stored draft removes the copy.
  */
 import { useEffect, useState } from 'react'
-import { storageKey } from '../../core/environment'
+import { storageKey } from '../../environment'
 
 export interface Recovery<T> {
   versionId: string

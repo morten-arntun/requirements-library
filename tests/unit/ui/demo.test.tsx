@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import App from '../../../src/App'
 import { MemoryRepository } from '../../../src/storage/memoryRepository'
 import { buildDemoLibrary } from '../../../src/demo/demoLibrary'
-import { DEMO_MODE_KEY } from '../../../src/core/environment'
+import { DEMO_MODE_KEY } from '../../../src/environment'
 
 beforeEach(() => { localStorage.clear(); window.location.hash = '#/library' })
 afterEach(cleanup)

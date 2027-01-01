@@ -1,4 +1,4 @@
-import { ENVIRONMENT } from '../../core/environment'
+import { ENVIRONMENT } from '../../environment'
 import { formatDate } from '../../core/time'
 import type { MessageKey } from '../../i18n'
 import { Button, Panel } from '../components'

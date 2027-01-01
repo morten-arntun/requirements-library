@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
-import { resolveEnvironment, storageKey, storageNamespace } from '../../src/core/environment'
+import { resolveEnvironment, storageKey, storageNamespace } from '../../src/environment'
 import { I18nProvider } from '../../src/ui/i18n/I18nProvider'
 import { PreviewBanner } from '../../src/ui/layout/AppShell'
 

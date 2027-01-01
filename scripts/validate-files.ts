@@ -84,7 +84,7 @@ export async function createFileValidator() {
     load<typeof import('../src/core/validation/issues')>('src/core/validation/issues.ts'),
     load<typeof import('../src/i18n')>('src/i18n/index.ts'),
     load<typeof import('../src/config.generated')>('src/config.generated.ts'),
-    load<typeof import('../src/import-export/migrate')>('src/import-export/migrate.ts'),
+    load<typeof import('../src/core/format/migrate')>('src/core/format/migrate.ts'),
   ])
 
   type AppIssue = { path: string; code: string; params: Record<string, unknown>; severity: 'error' | 'warning' }

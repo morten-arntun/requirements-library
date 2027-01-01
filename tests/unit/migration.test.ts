@@ -6,11 +6,11 @@ import { describe, expect, it } from 'vitest'
 import { ajvValidator } from '../../src/core/validation/ajvValidator'
 import { exportBackup, exportSharing } from '../../src/import-export/exportJson'
 import { planImport } from '../../src/import-export/importJson'
-import { createMigrator, MIGRATABLE_SCHEMA_VERSIONS, migrateDocument, migratePackageVersion } from '../../src/import-export/migrate'
+import { createMigrator, MIGRATABLE_SCHEMA_VERSIONS, migrateDocument, migratePackageVersion } from '../../src/core/format/migrate'
 import { createIndexedDbRepository } from '../../src/storage/indexeddb'
 import { STORES_V1 } from '../../src/storage/indexeddb/db'
 import { fixturesDir, readDoc, readRaw } from './helpers/fixtures'
-import { classifyFormat } from '../../src/import-export/migrate'
+import { classifyFormat } from '../../src/core/format/migrate'
 
 describe('schema compatibility', () => {
   const supported = ['1.0', '1.2', '1.4']

@@ -4,7 +4,7 @@
  * preview and Settings. Texts are message keys; never stored in exported data.
  */
 import type { MessageKey } from '../i18n'
-import { SUPPORTED_FORMATS } from './migrate'
+import { SUPPORTED_FORMATS } from '../core/format/migrate'
 
 export interface FormatEntry {
   version: string

@@ -146,7 +146,7 @@ Migration changes representation only. Preserve IDs, codes, wording, obligations
 
 ### Implementation baseline: format 1.6
 
-The current file format is **1.6** (`schemas/*.schema.json`; transitions in `src/import-export/migrate.ts`). This is the single place the docs state it. Browser import and CLI validation check the original and every target against precompiled schemas. Archived contracts live in `schemas/1.0/` to `schemas/1.5/`. Open 1.1 to 1.5 read-only projects against their original contract and hash. No storage rewrite or engineering revision is needed for absent optional methods or blocks.
+The current file format is **1.6** (`schemas/*.schema.json`; transitions in `src/core/format/migrate.ts`). This is the single place the docs state it. Browser import and CLI validation check the original and every target against precompiled schemas. Archived contracts live in `schemas/1.0/` to `schemas/1.5/`. Open 1.1 to 1.5 read-only projects against their original contract and hash. No storage rewrite or engineering revision is needed for absent optional methods or blocks.
 
 | From → to | Changes |
 | --- | --- |

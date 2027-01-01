@@ -1,5 +1,14 @@
 import { LIBRARY_COLLECTIONS, type LibraryData } from './models'
-import type { ChangeSet, CollectionName } from '../storage/repository'
+
+type Collections = Omit<LibraryData, 'library'>
+export type CollectionName = keyof Collections
+
+/** A set of upserts and deletes applied atomically. Produced by commands, applied by storage. */
+export interface ChangeSet {
+  library?: LibraryData['library']
+  upsert?: { [K in CollectionName]?: Collections[K] }
+  delete?: { [K in CollectionName]?: string[] }
+}
 
 const COLLECTIONS: readonly CollectionName[] = LIBRARY_COLLECTIONS
 

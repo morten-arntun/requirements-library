@@ -11,7 +11,7 @@ import { useOps } from './useOps'
 
 import { GENERATOR, SCHEMA_VERSION } from '../../core/models'
 import { formatHistory } from '../../import-export/formatCatalogue'
-import { SUPPORTED_FORMATS } from '../../import-export/migrate'
+import { SUPPORTED_FORMATS } from '../../core/format/migrate'
 import { FormatNotes } from '../import-export/FormatNotes'
 
 /** Application version, file formats and full schema history from the offline catalogue. */

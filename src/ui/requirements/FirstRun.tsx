@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { createLibrary } from '../../modules/requirements'
-import { ENVIRONMENT, startDemoMode } from '../../core/environment'
+import { ENVIRONMENT, startDemoMode } from '../../environment'
 import { Button, PageHeader, Panel, TextField } from '../components'
 import { useI18n } from '../i18n/I18nContext'
 import { routeHref } from '../routing'

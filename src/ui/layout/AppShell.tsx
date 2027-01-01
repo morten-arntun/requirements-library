@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import type { Language } from '../../core/models'
-import { ENVIRONMENT, type Environment } from '../../core/environment'
+import { ENVIRONMENT, type Environment } from '../../environment'
 import { DemoBanner } from '../demo/DemoMode'
 import { LinkedFileBanner } from '../storage/LinkedFilePanel'
 import { PreviewInfoButton, usePreviewInfo } from './PreviewInfo'

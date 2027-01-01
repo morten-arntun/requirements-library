@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { FORMAT_CATALOGUE, formatHistory, upgradeEntries, upgradePath } from '../../src/import-export/formatCatalogue'
-import { SUPPORTED_FORMATS } from '../../src/import-export/migrate'
+import { SUPPORTED_FORMATS } from '../../src/core/format/migrate'
 import { en } from '../../src/i18n/en'
 import { nbNO } from '../../src/i18n/nb-NO'
 

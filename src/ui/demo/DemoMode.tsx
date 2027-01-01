@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ENVIRONMENT, endDemoMode, type Environment } from '../../core/environment'
+import { ENVIRONMENT, endDemoMode, type Environment } from '../../environment'
 import { Button, ConfirmDialog } from '../components'
 import { useI18n } from '../i18n/I18nContext'
 import { useAuthor } from '../settings/author'

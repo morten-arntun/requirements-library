@@ -1,6 +1,6 @@
 import { config } from '../config.generated'
 import type { Language } from '../core/models'
-import { storageKey } from '../core/environment'
+import { storageKey } from '../environment'
 import { en, type LanguagePack, type MessageKey } from './en'
 import { nbNO } from './nb-NO'
 
