@@ -239,6 +239,8 @@ export const requirementsEn = {
   'settings.author.save': 'Save author',
   'settings.author.required': 'Enter a name or a title',
   'settings.author.notSet': 'No author set',
+  'settings.library.organization': 'Organisation/publisher (optional)',
+  'settings.library.organizationHint': 'The organisation that owns the library, e.g. «Bergen kommune, Etat for bygg og eiendom». Included in exports.',
   'settings.tab.areas': 'Subject areas and categories',
   'settings.tab.library': 'Library',
   'settings.tab.author': 'Author',

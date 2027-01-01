@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://reqlib.invalid/schemas/1.4/requirement.schema.json",
+  "$id": "https://reqlib.invalid/schemas/1.5/requirement.schema.json",
   "title": "Requirement",
   "description": "Identity, classification and lifecycle of a requirement (ReqIF SpecObject). Content lives in RequirementVersion.",
   "type": "object",

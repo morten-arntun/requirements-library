@@ -35,6 +35,8 @@ export const packagesNbNO: { readonly [K in keyof typeof packagesEn]: string } =
   'pkg.notFoundTitle': 'Fant ikke kravpakken',
   'pkg.notFound': 'Det finnes ingen kravpakke med denne ID-en i biblioteket.',
   'pkg.version.select': 'Pakkeversjon',
+  'pkg.meta.unit': 'Ansvarlig enhet',
+  'pkg.meta.unitPlaceholder': 'F.eks. Eiendom, IKT eller Brann',
   'pkg.meta.author': 'Forfatter',
   'pkg.meta.created': 'Opprettet',
   'pkg.meta.publishedAt': 'Publisert',
