@@ -282,7 +282,11 @@ function reviewWarnings(imported: LibraryData, merged: LibraryData, existing: Li
 
   // Same title / identical content on different requirements (current versions, combined library)
   const latest = latestVersions(merged.requirementVersions)
-  const codeOf = new Map(merged.requirements.map((r) => [r.id, r.code ?? r.id]))
+  // Name requirements by code and title, never by ID: drafts have no code yet.
+  const codeOf = new Map(merged.requirements.map((r) => {
+    const title = latest.get(r.id)?.title
+    return [r.id, r.code ? (title ? `${r.code} «${title}»` : r.code) : `«${title ?? r.id}»`]
+  }))
   const byTitle = new Map<string, string[]>()
   const byContent = new Map<string, string[]>()
   for (const [reqId, v] of latest) {
@@ -297,9 +301,9 @@ function reviewWarnings(imported: LibraryData, merged: LibraryData, existing: Li
     if (i === undefined) continue // only report for objects in the file
     const others = (list: string[] | undefined) => (list ?? []).filter((id) => id !== reqId).map((id) => codeOf.get(id))
     const sameTitle = others(byTitle.get(norm(v.title)))
-    if (sameTitle.length) out.push(warning(`/requirementVersions/${i}/title`, 'import.duplicateTitle', { title: v.title, others: sameTitle.join(', ') }))
+    if (sameTitle.length) out.push(warning(`/requirementVersions/${i}/title`, 'import.duplicateTitle', { name: codeOf.get(reqId) ?? '', title: v.title, others: sameTitle.join(', ') }))
     const sameText = others(byContent.get(norm(v.text) + '\u0000' + v.obligation))
-    if (sameText.length) out.push(warning(`/requirementVersions/${i}/text`, 'import.identicalContent', { others: sameText.join(', ') }))
+    if (sameText.length) out.push(warning(`/requirementVersions/${i}/text`, 'import.identicalContent', { name: codeOf.get(reqId) ?? '', others: sameText.join(', ') }))
   }
 
   // Codes with a different library prefix than the local library
