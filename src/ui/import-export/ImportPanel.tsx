@@ -12,7 +12,8 @@ import { SCHEMA_VERSION } from '../../core/models'
 import { useExport } from './useExport'
 import { getAuthor } from '../settings/author'
 import { newId, nowUtc } from '../../core/time'
-import type { BundleMode } from '../../import-export/bundle'
+import { NEW_SUBJECT, type BundleContents, type BundleMode, type BundleSelection, type NewLibrary } from '../../import-export/bundle'
+import { LIBRARY_PREFIX_PATTERN } from '../../modules/requirements'
 
 type What = 'library' | 'bundle'
 
@@ -41,15 +42,37 @@ export function ImportPanel() {
   const [mode, setMode] = useState<BundleMode>('drafts')
   const [url, setUrl] = useState('')
   const author = getAuthor()
-  const plan = async (file: File, restoreQuarantine = quarantine, sel: { what: What; mode: BundleMode } = { what, mode }) => {
-    const [{ planImportFile, planImportZip }, { ajvValidator }, { toBundle }] = await Promise.all([
+  // «Hent krav fra andre»: what the source offers, the choice, the subject mapping and (without a library) the new library.
+  const [contents, setContents] = useState<BundleContents>()
+  const [selection, setSelection] = useState<BundleSelection>({})
+  const [subjectMap, setSubjectMap] = useState<Record<string, string>>({})
+  const [newLib, setNewLib] = useState<NewLibrary>({ name: '', prefix: '', organization: '' })
+  const newLibValid = newLib.name.trim().length > 0 && LIBRARY_PREFIX_PATTERN.test(newLib.prefix.trim().toUpperCase())
+  type Sel = { what: What; mode: BundleMode; selection: BundleSelection; subjectMap: Record<string, string>; newLib: NewLibrary }
+  const plan = async (file: File, restoreQuarantine = quarantine, sel: Sel = { what, mode, selection, subjectMap, newLib }) => {
+    const [{ planImportFile, planImportZip }, { ajvValidator }, { toBundle, bundleContents, suggestSubjectMap }] = await Promise.all([
       import('../../import-export/importJson'),
       import('../../core/validation/ajvValidator'),
       import('../../import-export/bundle'),
     ])
     const transform =
       sel.what === 'bundle'
-        ? (d: Parameters<typeof toBundle>[0]) => toBundle(d, { mode: sel.mode, existing: data, author: author ?? { name: t('bundle.unknownAuthor') }, now: nowUtc(), newId })
+        ? (d: Parameters<typeof toBundle>[0]) => {
+            setContents(bundleContents(d))
+            const suggested = suggestSubjectMap(d, data)
+            const map = { ...suggested, ...sel.subjectMap }
+            if (Object.keys(suggested).some((k) => !(k in sel.subjectMap))) setSubjectMap(map)
+            return toBundle(d, {
+              mode: sel.mode,
+              existing: data,
+              author: author ?? { name: t('bundle.unknownAuthor') },
+              now: nowUtc(),
+              newId,
+              selection: sel.selection,
+              subjectMap: map,
+              ...(!data && sel.newLib.name.trim() && LIBRARY_PREFIX_PATTERN.test(sel.newLib.prefix.trim().toUpperCase()) ? { newLibrary: sel.newLib } : {}),
+            })
+          }
         : undefined
     const opts = { validator: ajvValidator, existing: data, config, restoreQuarantine, transform }
     return /\.zip$/i.test(file.name) || file.type === 'application/zip' ? planImportZip(file, opts) : planImportFile(file, opts)
@@ -74,20 +97,36 @@ export function ImportPanel() {
     }
   }
 
-  const reselect = async (sel: { what: What; mode: BundleMode }) => {
+  const reselect = async (change: Partial<Sel>) => {
+    const sel: Sel = { what, mode, selection, subjectMap, newLib, ...change }
     setWhat(sel.what)
     setMode(sel.mode)
+    setSelection(sel.selection)
+    setSubjectMap(sel.subjectMap)
+    setNewLib(sel.newLib)
     if (phase.kind === 'preview') setPhase({ kind: 'preview', file: phase.file, plan: await plan(phase.file, quarantine, sel) })
   }
+  const allIds = (key: 'packageIds' | 'subjectIds') => (key === 'packageIds' ? (contents?.packages ?? []).map((p) => p.id) : (contents?.subjects ?? []).map((x) => x.id))
+  const toggle = (key: 'packageIds' | 'subjectIds', id: string, on: boolean) => {
+    const other = key === 'packageIds' ? 'subjectIds' : 'packageIds'
+    const cur = selection[key] ?? allIds(key)
+    void reselect({ selection: { [other]: selection[other] ?? allIds(other), [key]: on ? [...new Set([...cur, id])] : cur.filter((x) => x !== id) } })
+  }
+  const setAll = (on: boolean) => void reselect({ selection: on ? {} : { packageIds: [], subjectIds: [] } })
+  const isOn = (key: 'packageIds' | 'subjectIds', id: string) => (selection[key] ? selection[key]!.includes(id) : true)
 
   const start = async (file: File) => {
+    setContents(undefined)
+    setSelection({})
+    setSubjectMap({})
     setBackupFile(undefined)
     setBackupError(undefined)
     setQuarantine(false)
     setAcknowledged(false)
     setPhase({ kind: 'reading', fileName: file.name })
     try {
-      setPhase({ kind: 'preview', file, plan: await plan(file, false) })
+      // A new file starts with a fresh choice; state set above is not visible in this closure yet.
+      setPhase({ kind: 'preview', file, plan: await plan(file, false, { what, mode, selection: {}, subjectMap: {}, newLib }) })
     } catch (err) {
       setPhase({ kind: 'failed', fileName: file.name, message: err instanceof Error ? err.message : String(err) })
     }
@@ -135,6 +174,9 @@ export function ImportPanel() {
   }
 
   const reset = () => {
+    setContents(undefined)
+    setSelection({})
+    setSubjectMap({})
     setQuarantine(false)
     setAcknowledged(false)
     setPhase({ kind: 'idle' })
@@ -147,6 +189,14 @@ export function ImportPanel() {
   const upgrading = current?.plan.ok && current.plan.compatibility?.state === 'upgrade_available'
   const reviews = upgrading && current ? upgradeEntries(current.plan.compatibility!.source).filter((e) => e.review) : []
   const needsAck = reviews.length > 0 && !acknowledged
+  // «Gjenopprett mitt bibliotek» takes only this library's own, complete backup.
+  const header = current?.plan.header
+  const restoreBlock: MessageKey | undefined =
+    what !== 'library' || !header ? undefined
+    : header.fileType === 'sharing' || header.redacted ? 'bundle.block.sharing'
+    : data && header.libraryId !== data.library.id ? 'bundle.block.otherLibrary'
+    : undefined
+  const importBlocked = Boolean(restoreBlock) || (what === 'bundle' && !data && !newLibValid)
 
   return (
     <div className="flex flex-col gap-4">
@@ -289,6 +339,86 @@ export function ImportPanel() {
               </label>
             </div>
           )}
+          {what === 'library' && restoreBlock && (
+            <div role="alert" className="mb-3 flex flex-col gap-2 rounded border border-amber-400 bg-amber-50 p-3 text-sm text-amber-950" data-testid="restore-block">
+              <p className="font-medium">{t(restoreBlock)}</p>
+              <div>
+                <Button onClick={() => void reselect({ what: 'bundle' })}>{t('bundle.useOthers')}</Button>
+              </div>
+            </div>
+          )}
+          {what === 'bundle' && contents && (
+            <div className="mb-3 flex min-w-0 flex-col gap-3 rounded border border-neutral-300 bg-neutral-50 p-3 text-sm" data-testid="bundle-choices">
+              <p>{t('bundle.source', { source: [contents.library.organization, contents.library.name].filter(Boolean).join(' · ') })}</p>
+              {!data && (
+                <fieldset className="flex flex-col gap-2" data-testid="bundle-new-library">
+                  <legend className="font-medium text-neutral-900">{t('bundle.newLibrary')}</legend>
+                  <p className="text-xs text-neutral-700">{t('bundle.newLibrary.help')}</p>
+                  <div className="grid min-w-0 gap-2">
+                    {(['name', 'prefix', 'organization'] as const).map((k) => (
+                      <label key={k} className="flex flex-col gap-1">
+                        <span className="text-xs font-medium">{t(k === 'name' ? 'settings.library.name' : k === 'prefix' ? 'settings.library.prefix' : 'settings.library.organization')}</span>
+                        <input
+                          className="h-8 w-full min-w-0 rounded border border-neutral-300 bg-white px-2 text-sm text-neutral-900"
+                          value={newLib[k] ?? ''}
+                          maxLength={k === 'prefix' ? 10 : undefined}
+                          onChange={(e) => setNewLib({ ...newLib, [k]: k === 'prefix' ? e.target.value.toUpperCase() : e.target.value })}
+                          onBlur={() => void reselect({})}
+                          data-testid={`bundle-new-${k}`}
+                        />
+                      </label>
+                    ))}
+                  </div>
+                  {!newLibValid && <p className="text-xs font-medium text-amber-900">{t('bundle.newLibrary.required')}</p>}
+                </fieldset>
+              )}
+              <fieldset className="flex flex-col gap-1" data-testid="bundle-select">
+                <legend className="font-medium text-neutral-900">{t('bundle.select')}</legend>
+                <p className="text-xs text-neutral-700">{t('bundle.select.help')}</p>
+                <div className="flex gap-2">
+                  <Button size="sm" onClick={() => setAll(true)} disabled={busy}>{t('doc.selectAll')}</Button>
+                  <Button size="sm" onClick={() => setAll(false)} disabled={busy}>{t('doc.selectNone')}</Button>
+                </div>
+                {contents.packages.length > 0 && <p className="mt-1 text-xs font-semibold uppercase text-neutral-700">{t('bundle.select.packages')}</p>}
+                {contents.packages.map((p) => (
+                  <label key={p.id} className="inline-flex items-center gap-2">
+                    <input type="checkbox" className="size-4" checked={isOn('packageIds', p.id)} disabled={busy} onChange={(e) => toggle('packageIds', p.id, e.target.checked)} />
+                    <span><span className="font-mono text-xs">{p.code}</span> {p.name} <span className="text-xs text-neutral-700">({t('bundle.count', { n: formatNumber(p.requirements) })})</span></span>
+                  </label>
+                ))}
+                {contents.subjects.length > 0 && <p className="mt-1 text-xs font-semibold uppercase text-neutral-700">{t('bundle.select.subjects')}</p>}
+                {contents.subjects.map((x) => (
+                  <label key={x.id} className="inline-flex items-center gap-2">
+                    <input type="checkbox" className="size-4" checked={isOn('subjectIds', x.id)} disabled={busy} onChange={(e) => toggle('subjectIds', x.id, e.target.checked)} />
+                    <span>{x.subjectPrefix && <span className="font-mono text-xs">{x.subjectPrefix} </span>}{x.name} <span className="text-xs text-neutral-700">({t('bundle.count', { n: formatNumber(x.requirements) })})</span></span>
+                  </label>
+                ))}
+              </fieldset>
+              {mode === 'drafts' && contents.subjects.some((x) => isOn('subjectIds', x.id)) && (
+                <fieldset className="flex flex-col gap-1" data-testid="bundle-map">
+                  <legend className="font-medium text-neutral-900">{t('bundle.map')}</legend>
+                  <p className="text-xs text-neutral-700">{t('bundle.map.help')}</p>
+                  {contents.subjects.map((x) => (
+                    <label key={x.id} className="flex min-w-0 flex-col gap-1">
+                      <span>{x.subjectPrefix && <span className="font-mono text-xs">{x.subjectPrefix} </span>}{x.name}</span>
+                      <select
+                        className="h-8 w-full min-w-0 rounded border border-neutral-300 bg-white px-2 text-sm text-neutral-900"
+                        value={subjectMap[x.id] ?? NEW_SUBJECT}
+                        disabled={busy}
+                        onChange={(e) => void reselect({ subjectMap: { ...subjectMap, [x.id]: e.target.value } })}
+                        aria-label={t('bundle.map.target', { name: x.name })}
+                      >
+                        <option value={NEW_SUBJECT}>{t('bundle.map.new', { prefix: x.subjectPrefix ?? '' })}</option>
+                        {(data?.categories ?? []).filter((c) => !c.parentId).map((c) => (
+                          <option key={c.id} value={c.id}>{c.subjectPrefix ? `${c.subjectPrefix} – ` : ''}{c.name}</option>
+                        ))}
+                      </select>
+                    </label>
+                  ))}
+                </fieldset>
+              )}
+            </div>
+          )}
           {current.plan.ok ? (
             <div className="flex flex-col gap-3">
               {data && (
@@ -314,7 +444,7 @@ export function ImportPanel() {
                 </label>
               )}
               <div className="flex flex-wrap gap-2">
-                <Button variant="primary" onClick={() => setConfirmOpen(true)} disabled={busy || needsAck}>
+                <Button variant="primary" onClick={() => setConfirmOpen(true)} disabled={busy || needsAck || importBlocked}>
                   {upgrading ? t('format.importUpgrade') : t('io.import.importButton')}
                 </Button>
                 <Button onClick={reset} disabled={busy}>

@@ -1,7 +1,10 @@
 /**
- * «Krav og kravpakker» import (docs/workflow.md "Importing requirements and packages").
- * Turns a validated backup, sharing file or subject set into the document that is planned
- * and previewed like any other import. Projects and baselines are never taken along.
+ * «Hent krav fra andre» import (docs/workflow.md "Importing requirements and packages").
+ * Turns a validated backup or sharing file into the document that is planned and previewed
+ * like any other import. Projects, baselines and the source's drafts are never taken along;
+ * only published versions are. `selection` limits the content to chosen packages and subject
+ * areas (with every requirement a chosen package needs), `subjectMap` maps the source's subject
+ * areas to local ones, and `newLibrary` creates this library when the browser has none.
  *
  * - `asIs`: requirements and packages keep their IDs, codes, versions and history.
  * - `drafts`: every active requirement becomes a new draft (new ID, no code, version 1) with the
@@ -15,22 +18,144 @@ import type { Author, Category, LibraryData, LibraryDocument, PackageNode, Relat
 
 export type BundleMode = 'asIs' | 'drafts'
 
+export interface BundleSelection {
+  /** Source package IDs to take; undefined = all. */
+  packageIds?: readonly string[]
+  /** Source subject area IDs whose requirements to take; undefined = all. */
+  subjectIds?: readonly string[]
+}
+
+export interface NewLibrary {
+  name: string
+  prefix: string
+  organization?: string
+}
+
 export interface BundleOptions {
   mode: BundleMode
   existing?: LibraryData
   author: Author
   now: string
   newId: () => string
+  selection?: BundleSelection
+  /** «Bare siste versjon»: source subject area ID → local subject area ID, or NEW_SUBJECT to add it. */
+  subjectMap?: Readonly<Record<string, string>>
+  /** Required when there is no library in this browser: the library the content is taken into. */
+  newLibrary?: NewLibrary
+}
+
+export const NEW_SUBJECT = 'new'
+
+/** What the source offers, for the check boxes in the preview. Counts published content only. */
+export interface BundleContents {
+  library: { name: string; organization?: string }
+  packages: { id: string; code: string; name: string; requirements: number }[]
+  subjects: { id: string; name: string; subjectPrefix?: string; requirements: number }[]
 }
 
 const isActive = (r: Requirement) => (r.lifecycle?.at(-1)?.status ?? 'active') === 'active'
 const latest = <T extends { versionNumber: number; status: string }>(vs: T[]) =>
   [...vs].sort((a, b) => b.versionNumber - a.versionNumber).find((v) => v.status === 'published') ?? [...vs].sort((a, b) => b.versionNumber - a.versionNumber)[0]
 
-export function toBundle(doc: LibraryDocument, opts: BundleOptions): LibraryDocument {
+/** Only published versions; requirements and packages without one are left out. */
+function publishedOnly(doc: LibraryDocument): LibraryDocument {
+  const requirementVersions = doc.requirementVersions.filter((v) => v.status === 'published')
+  const withVersion = new Set(requirementVersions.map((v) => v.requirementId))
+  const packageVersions = doc.packageVersions.filter((v) => v.status === 'published')
+  const withPackageVersion = new Set(packageVersions.map((v) => v.packageId))
+  const requirements = doc.requirements.filter((r) => withVersion.has(r.id))
+  const ids = new Set(requirements.map((r) => r.id))
+  return {
+    ...doc,
+    requirements,
+    requirementVersions,
+    relations: doc.relations.filter((r) => ids.has(r.sourceRequirementId) && ids.has(r.targetRequirementId)),
+    packages: doc.packages.filter((p) => withPackageVersion.has(p.id)),
+    packageVersions,
+  }
+}
+
+const refsOf = (items: PackageNode[]): string[] => items.flatMap((n) => (n.kind === 'section' ? refsOf(n.children) : [n.requirementVersionId]))
+const topArea = (doc: Pick<LibraryDocument, 'categories'>, id: string): string => {
+  const c = doc.categories.find((x) => x.id === id)
+  return c?.parentId ? topArea(doc, c.parentId) : id
+}
+
+/** Limit to the selection: chosen subject areas plus every requirement a chosen package references. */
+function selected(doc: LibraryDocument, sel: BundleSelection | undefined): LibraryDocument {
+  if (!sel || (!sel.packageIds && !sel.subjectIds)) return doc
+  const pkgIds = new Set(sel.packageIds ?? doc.packages.map((p) => p.id))
+  const subjIds = new Set(sel.subjectIds ?? [])
+  const packages = doc.packages.filter((p) => pkgIds.has(p.id))
+  const packageVersions = doc.packageVersions.filter((v) => pkgIds.has(v.packageId))
+  const versionOwner = new Map(doc.requirementVersions.map((v) => [v.id, v.requirementId]))
+  const reqIds = new Set<string>()
+  for (const v of packageVersions) for (const ref of refsOf(v.items)) reqIds.add(versionOwner.get(ref) ?? '')
+  for (const r of doc.requirements) if (subjIds.has(topArea(doc, r.primarySubjectAreaId))) reqIds.add(r.id)
+  const requirements = doc.requirements.filter((r) => reqIds.has(r.id))
+  // Categories in use, with their parents.
+  const used = new Set<string>()
+  const addCat = (id: string | undefined) => {
+    if (!id || used.has(id)) return
+    used.add(id)
+    addCat(doc.categories.find((c) => c.id === id)?.parentId)
+  }
+  for (const r of requirements) [r.primarySubjectAreaId, ...(r.categoryIds ?? [])].forEach(addCat)
+  subjIds.forEach(addCat)
+  return {
+    ...doc,
+    categories: doc.categories.filter((c) => used.has(c.id)),
+    requirements,
+    requirementVersions: doc.requirementVersions.filter((v) => reqIds.has(v.requirementId)),
+    relations: doc.relations.filter((r) => reqIds.has(r.sourceRequirementId) && reqIds.has(r.targetRequirementId)),
+    packages,
+    packageVersions,
+  }
+}
+
+/** Packages and subject areas the source offers (published content only). */
+export function bundleContents(source: LibraryDocument): BundleContents {
+  const doc = publishedOnly(source)
+  const owner = new Map(doc.requirementVersions.map((v) => [v.id, v.requirementId]))
+  const packages = doc.packages.map((p) => {
+    const reqs = new Set(doc.packageVersions.filter((v) => v.packageId === p.id).flatMap((v) => refsOf(v.items).map((r) => owner.get(r))))
+    return { id: p.id, code: p.code, name: p.name, requirements: reqs.size }
+  })
+  const subjects = doc.categories
+    .filter((c) => !c.parentId)
+    .map((c) => ({ id: c.id, name: c.name, subjectPrefix: c.subjectPrefix, requirements: doc.requirements.filter((r) => topArea(doc, r.primarySubjectAreaId) === c.id).length }))
+  return { library: { name: source.library.name, ...(source.library.organization ? { organization: source.library.organization } : {}) }, packages, subjects }
+}
+
+/** Default subject area mapping for «Bare siste versjon»: same ID, subject prefix or name, otherwise a new area. */
+export function suggestSubjectMap(source: LibraryDocument, existing?: LibraryData): Record<string, string> {
+  const local = (existing?.categories ?? []).filter((c) => !c.parentId)
+  return Object.fromEntries(
+    source.categories
+      .filter((c) => !c.parentId)
+      .map((c) => [c.id, (local.find((l) => l.id === c.id) ?? (c.subjectPrefix ? local.find((l) => l.subjectPrefix === c.subjectPrefix) : undefined) ?? local.find((l) => l.name === c.name))?.id ?? NEW_SUBJECT]),
+  )
+}
+
+export function toBundle(source: LibraryDocument, opts: BundleOptions): LibraryDocument {
+  const doc = selected(publishedOnly(source), opts.selection)
   const base = { ...doc, projects: [], projectBaselines: [] }
   if (opts.existing) base.library = opts.existing.library
+  else if (opts.newLibrary) {
+    const { name, prefix, organization } = opts.newLibrary
+    base.library = {
+      id: opts.newId(),
+      name: name.trim(),
+      prefix: prefix.trim().toUpperCase(),
+      ...(organization?.trim() ? { organization: organization.trim() } : {}),
+      createdAt: opts.now,
+      lastChange: opts.now,
+    }
+  }
   base.header = { ...doc.header, fileType: 'backup', libraryId: base.library.id, title: base.library.name }
+  // The result is this library's content, not the sender's sharing file.
+  base.header = { ...base.header, redacted: false }
+  delete (base.header as { redactedFields?: unknown }).redactedFields
   if (opts.mode === 'asIs') return base
   const { existing, author, now, newId } = opts
 
@@ -44,14 +169,19 @@ export function toBundle(doc: LibraryDocument, opts: BundleOptions): LibraryDocu
     if (hit) return hit
     const c = byId.get(id)!
     const parent = c.parentId ? mapCat(c.parentId) : undefined
+    const mapped = !c.parentId ? opts.subjectMap?.[c.id] : undefined
     const same =
+      mapped === NEW_SUBJECT ? undefined :
+      mapped ? local.find((l) => l.id === mapped) :
       local.find((l) => l.id === c.id) ??
       (c.subjectPrefix ? local.find((l) => l.subjectPrefix === c.subjectPrefix) : undefined) ??
       local.find((l) => l.name === c.name && l.parentId === parent)
     if (same) catMap.set(id, same.id)
     else {
-      catMap.set(id, c.id)
-      categories.push({ ...c, parentId: parent })
+      // A new area keeps the source ID unless that ID is already a local area (e.g. chosen «Opprett nytt» on a re-import).
+      const nid = local.some((l) => l.id === c.id) ? newId() : c.id
+      catMap.set(id, nid)
+      categories.push({ ...c, id: nid, parentId: parent })
     }
     return catMap.get(id)!
   }
