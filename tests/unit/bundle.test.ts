@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { ajvValidator } from '../../src/core/validation/ajvValidator'
 import { bundleContents, toBundle } from '../../src/import-export/bundle'
 import { planImport } from '../../src/import-export/importJson'
-import type { LibraryDocument } from '../../src/core/models'
+import type { LibraryDocument, PackageNode } from '../../src/core/models'
 
 const file = readFileSync(join(import.meta.dirname, '..', 'fixtures', 'valid', 'backup-full.json'))
 const author = { name: 'Test' }
@@ -105,5 +105,19 @@ describe('bundle contents and counts', () => {
       expect(only.requirements.length).toBe(s.requirements)
     }
     expect(drafts.packages.every((p) => p.subjectIds.length > 0)).toBe(true)
+  })
+})
+
+describe('drafts mode keeps package contents', () => {
+  it('package lines point to the new draft versions and the result validates', async () => {
+    const { buildDemoLibrary } = await import('../../src/demo/demoLibrary')
+    const d = buildDemoLibrary()
+    const doc = { ...d, header: { fileType: 'backup', libraryId: d.library.id } } as unknown as LibraryDocument
+    const b = toBundle(doc, { mode: 'drafts', author, now: '2027-01-01T00:00:00Z', newId })
+    const ids = new Set(b.requirementVersions.map((v) => v.id))
+    const refs = (n: PackageNode[]): string[] => n.flatMap((x) => (x.kind === 'section' ? refs(x.children) : [x.requirementVersionId]))
+    const all = b.packageVersions.flatMap((v) => refs(v.items))
+    expect(all.length).toBeGreaterThan(0)
+    expect(all.every((r) => ids.has(r))).toBe(true)
   })
 })

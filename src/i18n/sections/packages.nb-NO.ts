@@ -160,6 +160,7 @@ export const packagesNbNO: { readonly [K in keyof typeof packagesEn]: string } =
   'pkg.error.titleRequired': 'Seksjonstittel er påkrevd.',
   'pkg.error.commentRequired': 'Revisjonskommentar er påkrevd.',
   'pkg.error.emptyPackage': 'Legg til minst ett krav før du publiserer.',
+  'pkg.error.draftRequirements': '{count} krav i pakken er fortsatt utkast. Godkjenn dem i Gjennomgang før du publiserer pakken.',
   'pkg.error.draftExists': 'Kravpakken har allerede et utkast. Det kan bare finnes ett utkast om gangen.',
   'pkg.error.noPublishedVersion': 'Pakken har ingen publisert versjon.',
   'pkg.error.noDraft': 'Pakken har ikke noe utkast.',

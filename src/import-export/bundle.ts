@@ -9,9 +9,9 @@
  * - `asIs`: requirements and packages keep their IDs, codes, versions and history.
  * - `drafts`: every active requirement becomes a new draft (new ID, no code, version 1) with the
  *   content of its latest published version, ready for review and publishing in this library.
- *   Withdrawn requirements are skipped. Packages become new draft packages with the same sections;
- *   requirement lines are left out, because a package may only reference published versions
- *   (domain.packageReferencesDraft). Add the requirements again after publishing them.
+ *   Withdrawn requirements are skipped. Packages become new draft packages with the same sections and
+ *   requirement lines, pointing to the new drafts. A draft package may reference draft versions;
+ *   it can only be published once all its requirements are published (domain.packageReferencesDraft).
  *   Subject areas are matched to local ones by subject prefix or name.
  */
 import type { Author, Category, LibraryData, LibraryDocument, PackageNode, Relation, Requirement, RequirementVersion } from '../core/models'
@@ -248,7 +248,7 @@ export function toBundle(source: LibraryDocument, opts: BundleOptions): LibraryD
       lastChange: now,
     }))
 
-  const mapItems = (items: PackageNode[]): PackageNode[] => items.flatMap((n): PackageNode[] => (n.kind === 'section' ? [{ ...n, children: mapItems(n.children) }] : []))
+  const mapItems = (items: PackageNode[]): PackageNode[] => items.flatMap((n): PackageNode[] => (n.kind === 'section' ? [{ ...n, children: mapItems(n.children) }] : verMap.has(n.requirementVersionId) ? [{ ...n, requirementVersionId: verMap.get(n.requirementVersionId)! }] : []))
   const packages: LibraryData['packages'] = []
   const packageVersions: LibraryData['packageVersions'] = []
   const usedCodes = new Set((existing?.packages ?? []).map((p) => p.code))

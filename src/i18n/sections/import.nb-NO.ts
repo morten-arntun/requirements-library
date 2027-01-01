@@ -19,7 +19,7 @@ export const importNbNO: { readonly [K in keyof typeof importEn]: string } = {
   'validation.domain.duplicateCode': 'Kravkoden {code} er brukt mer enn én gang',
   'validation.domain.duplicatePackageCode': 'Pakkekoden {code} er brukt mer enn én gang',
   'validation.domain.sectionTooDeep': 'Seksjoner kan være nestet i maks {max} nivåer',
-  'validation.domain.packageReferencesDraft': 'En pakke kan bare referere til publiserte kravversjoner',
+  'validation.domain.packageReferencesDraft': 'En publisert pakke kan bare referere til publiserte kravversjoner. Godkjenn kravene først.',
   'validation.domain.duplicatePackageEntry': 'Kravversjonen forekommer mer enn én gang i denne pakkeversjonen',
   'validation.domain.relationSelfReference': 'En relasjon kan ikke peke til sitt eget kildekrav',
   'validation.domain.duplicateVersionNumber': 'Versjonsnummer {versionNumber} er brukt mer enn én gang',
