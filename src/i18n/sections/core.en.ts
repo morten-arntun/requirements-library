@@ -126,7 +126,7 @@ export const coreEn = {
   'help.backup.q': 'How do I make a backup?',
   'help.backup.a': 'Go to Import/export and choose «Export complete backup». The header shows when you last exported. Back up regularly, especially before larger changes and during beta testing.',
   'help.fileTypes.q': 'What is the difference between a backup and a sharing file?',
-  'help.fileTypes.a': 'A backup holds everything in your library, with history and projects, and is what you use to restore or move to another PC. A sharing file is for others: they can take requirements and packages from it, but it may lack author names and source references and cannot restore a library. The file name shows the type, e.g. …-sikkerhetskopi-2027-01-01-1301.json or …-deling-….json.',
+  'help.fileTypes.a': 'A backup holds everything in your library, with history and projects, and is what you use to restore or move to another PC. A sharing file is for others: they can take requirements and packages from it, but it never has drafts, has projects only if you choose, may lack author names and source references and cannot restore a library. The file name shows the type, e.g. …-sikkerhetskopi-2027-01-01-1301.json or …-deling-….json.',
   'help.move.q': 'How do I move the library to another PC or browser?',
   'help.move.a': 'Export a complete backup and import the file on the new machine under Import/export. You get a preview before anything changes. Alternatively, both can use the same linked library file.',
   'help.linked.q': 'What is a linked library file?',

@@ -36,8 +36,10 @@ For an SVG named “Prinsippskisse”, the automatic caption “Figur 2 – Prin
 
 - **Author:** include name and title (default), or anonymise so that only title/role is exported.
 - **Source references:** include (default) or omit, for security reasons (e.g. internal SharePoint URLs).
+- **Projects:** left out (default) or included with «Ta med prosjekter». Since 1.6.
+- **Drafts:** never included. Draft requirement and package versions are removed, together with requirements and packages that have no published version and relations to them. Since 1.6.
 
-An export where anything is anonymised or omitted is marked `"redacted": true` with a list of affected fields. Such a file is a **sharing file, not a complete backup**, and the app warns if it is imported as a restore.
+An export where anything is anonymised or omitted is marked `"redacted": true` with a list of affected fields (`author.name`, `sourceReference`, `drafts`, `projects`). Such a file is a **sharing file, not a complete backup**, and the app warns if it is imported as a restore.
 
 **C. Per-subject export: removed (0.6).** The former «Eksporter per fagområde (ZIP)» wrote one file per subject area and package plus a `manifest.json`. It was removed with the ZIP import: import and export use single JSON files only (a complete backup or a sharing file). Reasons: loose files could miss requirement versions a package needs, ZIP adds unpacking risks (size, paths) and code, and selecting content is done on import instead («Hent krav fra andre» with check boxes). For Git, keep the linked library file in a working copy ([git-sync.md](git-sync.md)); a linked folder with one file per subject area is a possible later feature. The file types `subject`, `package` and `manifest` stay in the schema for old files, but the app and `validate:files` refuse them.
 

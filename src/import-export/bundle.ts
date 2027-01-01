@@ -141,6 +141,20 @@ export function suggestSubjectMap(source: LibraryDocument, existing?: LibraryDat
   )
 }
 
+/** «Opprinnelse»: where a requirement came from. An origin set by an earlier import is kept. */
+function originOf(src: LibraryDocument, r: Requirement, versionNumber: number | undefined, now: string): NonNullable<Requirement['origin']> {
+  if (r.origin) return r.origin
+  return {
+    libraryId: src.library.id,
+    libraryName: src.library.name,
+    ...(src.library.organization ? { organization: src.library.organization } : {}),
+    requirementId: r.id,
+    ...(r.code ? { code: r.code } : {}),
+    ...(versionNumber ? { versionNumber } : {}),
+    importedAt: now,
+  }
+}
+
 export function toBundle(source: LibraryDocument, opts: BundleOptions): LibraryDocument {
   const doc = selected(publishedOnly(source), opts.selection)
   const base = { ...doc, projects: [], projectBaselines: [] }
@@ -160,7 +174,14 @@ export function toBundle(source: LibraryDocument, opts: BundleOptions): LibraryD
   // The result is this library's content, not the sender's sharing file.
   base.header = { ...base.header, redacted: false }
   delete (base.header as { redactedFields?: unknown }).redactedFields
-  if (opts.mode === 'asIs') return base
+  if (opts.mode === 'asIs') {
+    if (opts.existing?.library.id === source.library.id) return base
+    const newest = new Map<string, number>()
+    for (const v of doc.requirementVersions) newest.set(v.requirementId, Math.max(newest.get(v.requirementId) ?? 0, v.versionNumber))
+    const known = new Map((opts.existing?.requirements ?? []).map((r) => [r.id, r.origin]))
+    // A re-import keeps the origin already stored, so unchanged requirements stay identical.
+    return { ...base, requirements: doc.requirements.map((r) => ({ ...r, origin: known.get(r.id) ?? originOf(source, r, newest.get(r.id), opts.now) })) }
+  }
   const { existing, author, now, newId } = opts
 
   // Subject areas and categories: reuse local ones where possible.
@@ -217,6 +238,7 @@ export function toBundle(source: LibraryDocument, opts: BundleOptions): LibraryD
       id,
       primarySubjectAreaId: catMap.get(r.primarySubjectAreaId) ?? r.primarySubjectAreaId,
       ...(r.categoryIds?.length ? { categoryIds: r.categoryIds.map((c) => catMap.get(c) ?? c) } : {}),
+      origin: originOf(source, r, v.versionNumber, now),
       createdAt: now,
       lastChange: now,
     } as Requirement)

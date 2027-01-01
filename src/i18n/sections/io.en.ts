@@ -110,6 +110,8 @@ export const ioEn = {
   'io.header.comment': 'Comment',
   'io.redactedField.author': 'Author names',
   'io.redactedField.sourceReference': 'Source references',
+  'io.redactedField.drafts': 'Drafts',
+  'io.redactedField.projects': 'Projects',
 
   'io.fileType.backup': 'Complete backup',
   'io.fileType.sharing': 'Sharing file',

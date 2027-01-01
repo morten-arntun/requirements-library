@@ -57,8 +57,21 @@ function Meta({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
+/** «Opprinnelse»: the library a requirement was fetched from, with its code there and the import date. */
+export function OriginNote({ origin }: { origin: Requirement['origin'] }) {
+  const { t } = useI18n()
+  if (!origin) return null
+  const from = [origin.libraryName, origin.organization].filter(Boolean).join(', ')
+  return (
+    <p className="text-sm text-neutral-700" data-testid="requirement-origin">
+      <span className="font-medium text-neutral-800">{t('req.field.origin')}:</span>{' '}
+      {t(origin.code ? 'req.origin.withCode' : 'req.origin.text', { from, code: origin.code ?? '', n: origin.versionNumber ?? '', date: formatDate(origin.importedAt) })}
+    </p>
+  )
+}
+
 /** One requirement version. `display` follows the shared «Vis» setting (lists, «Gjennomgang»); the requirement page shows everything. */
-export function VersionView({ version, display }: { version: RequirementVersion; display?: boolean }) {
+export function VersionView({ version, display, origin }: { version: RequirementVersion; display?: boolean; origin?: Requirement['origin'] }) {
   const { t } = useI18n()
   return (
     <div className="flex flex-col gap-3">
@@ -82,6 +95,7 @@ export function VersionView({ version, display }: { version: RequirementVersion;
           </Meta>
         )}
       </dl>
+      <OriginNote origin={origin} />
       {!display && <Blocks version={version} />}
     </div>
   )
@@ -480,9 +494,10 @@ export function RequirementDetail({
                   {t('req.pinned.compare', { from: pinnedVersion.versionNumber, to: published.versionNumber })}
                 </Button>
               </div>
-              <VersionView version={pinnedVersion} />
+              <VersionView version={pinnedVersion} origin={requirement.origin} />
             </Panel>
           )}
+          {!published && <OriginNote origin={requirement.origin} />}
           {draft && (
             <Panel title={t('req.draft.title', { n: draft.versionNumber })}>
               <DraftEditor key={draft.id} requirement={requirement} draft={draft} onDirtyChange={setDraftDirty} />
@@ -493,7 +508,7 @@ export function RequirementDetail({
               {published ? (
                 <>
                   <p className="mb-3 text-xs text-neutral-700">{t('req.published.readOnly')}</p>
-                  <VersionView version={published} />
+                  <VersionView version={published} origin={requirement.origin} />
                 </>
               ) : (
                 <p className="text-sm text-neutral-700">{t('req.published.none')}</p>

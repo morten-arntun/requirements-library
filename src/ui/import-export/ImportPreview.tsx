@@ -95,7 +95,7 @@ export function ImportPreview({ fileName, plan, children }: { fileName: string; 
               <>
                 <Badge tone="warning">{t('label.yes')}</Badge>
                 {(h.redactedFields ?? []).map((f) => (
-                  <Badge key={f}>{t(f === 'author.name' ? 'io.redactedField.author' : 'io.redactedField.sourceReference')}</Badge>
+                  <Badge key={f}>{t(({ 'author.name': 'io.redactedField.author', sourceReference: 'io.redactedField.sourceReference', drafts: 'io.redactedField.drafts', projects: 'io.redactedField.projects' } as const)[f])}</Badge>
                 ))}
               </>
             ) : (

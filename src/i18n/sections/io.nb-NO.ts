@@ -111,6 +111,8 @@ export const ioNbNO: { readonly [K in keyof typeof ioEn]: string } = {
   'io.header.comment': 'Kommentar',
   'io.redactedField.author': 'Forfatternavn',
   'io.redactedField.sourceReference': 'Kildehenvisninger',
+  'io.redactedField.drafts': 'Utkast',
+  'io.redactedField.projects': 'Prosjekter',
 
   'io.fileType.backup': 'Komplett sikkerhetskopi',
   'io.fileType.sharing': 'Delingsfil',
