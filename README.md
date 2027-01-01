@@ -91,7 +91,10 @@ npm run validate:files -- <paths or globs>   # validate exchange JSON files
 
 CI (`.github/workflows/ci.yml`) runs all checks on every pull request and on `main`, and requires a changeset in each PR. Pushes to `main` deploy `dist/` to GitHub Pages (`.github/workflows/pages.yml`). Versions and releases are managed with Changesets; see [docs/releases.md](docs/releases.md). Release notes are in [CHANGELOG.md](CHANGELOG.md).
 
-**Testing a PR:** `npm run pr:try -- <n>` builds the PR locally in its own folder and port; `npm run pr:rm -- <n>` removes it. See [docs/pr-previews.md](docs/pr-previews.md).
+**Testing a PR:** `npm run pr:try -- <n>` builds the PR locally in its own folder and port (`http://localhost:<4000+n>/pr-preview/pr-<n>/`); `npm run pr:rm -- <n>` removes it, `npm run pr:rm-all` removes every local PR build. See [docs/pr-previews.md](docs/pr-previews.md).
+
+- `pr:try` stops before installing when less than 1 GB is free in the temp folder (`/tmp` is in RAM on Fedora). Free space with `npm run pr:rm-all`, or change the limit with `PR_MIN_FREE_MB=<MB>`.
+- It stops if the build produced no `dist/index.html`, and deletes `node_modules` after building, so each PR build keeps only `dist/` and the source (a few MB). A rerun installs again.
 
 ## Specification
 
