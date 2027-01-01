@@ -1,5 +1,7 @@
 /** Owner: requirements agent (keys: req.*, settings.*). */
 export const requirementsEn = {
+  'start.help': 'Questions about storage, backups or demo mode?',
+  'start.helpLink': 'See Help',
   'start.title': 'Get started',
   'start.create.title': 'Start with your own requirements',
   'start.create.text': 'Give the library a name and a prefix for requirement IDs, and enter your name. Then add subject areas and requirements.',
@@ -239,6 +241,8 @@ export const requirementsEn = {
   'settings.author.save': 'Save author',
   'settings.author.required': 'Enter a name or a title',
   'settings.author.notSet': 'No author set',
+  'settings.library.organization': 'Organisation/publisher (optional)',
+  'settings.library.organizationHint': 'The organisation that owns the library, e.g. «Bergen kommune, Etat for bygg og eiendom». Included in exports.',
   'settings.tab.areas': 'Subject areas and categories',
   'settings.tab.library': 'Library',
   'settings.tab.author': 'Author',

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://reqlib.invalid/schemas/1.4/library.schema.json",
+  "$id": "https://reqlib.invalid/schemas/1.5/library.schema.json",
   "title": "Library",
   "type": "object",
   "required": [
@@ -22,6 +22,10 @@
     "prefix": {
       "$ref": "common.schema.json#/$defs/libraryPrefix",
       "description": "Library prefix used in new requirement codes."
+    },
+    "organization": {
+      "$ref": "common.schema.json#/$defs/singleLine",
+      "description": "Optional organisation or publisher that owns the library (1.5)."
     },
     "description": {
       "$ref": "common.schema.json#/$defs/plainText",

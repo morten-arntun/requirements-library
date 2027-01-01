@@ -47,6 +47,7 @@ The root object, one per library (ReqIF `ReqIFContent` owner).
 | `id` | uuid | yes | Permanent |
 | `name` | string | yes | Single line |
 | `prefix` | string | yes | `^[A-Z][A-Z0-9]{1,9}$`, e.g. `NFK`. Set by an administrator |
+| `organization` | string | no | Since 1.5. Organisation or publisher that owns the library («Organisasjon/utgiver»), single line. Shown in package documents and Word export; kept in sharing exports |
 | `description` | string | no | |
 | `createdAt` | date-time | yes | |
 | `lastChange` | date-time | yes | ReqIF `lastChange` |
@@ -171,6 +172,7 @@ A versioned, hierarchical list of exact requirement versions (ReqIF `Specificati
 | `status` | `draft` / `published` | yes | Since 1.1 (was `draft` / `locked` in 1.0) |
 | `items` | `PackageNode[]` | yes | Ordered tree, may be empty in a draft; a published version is never empty |
 | `author` | `Author` | yes | |
+| `responsibleUnit` | string | no | Since 1.5. «Ansvarlig enhet», single line. Edited in the draft, frozen when published, copied into the next revision. Empty means the library's organisation is responsible |
 | `revisionComment` | string | when published | Non-empty |
 | `createdAt` | date-time | yes | |
 | `publishedAt` | date-time | when published | Forbidden on drafts. Was `lockedAt` in 1.0 |

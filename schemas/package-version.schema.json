@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://reqlib.invalid/schemas/1.4/package-version.schema.json",
+  "$id": "https://reqlib.invalid/schemas/1.5/package-version.schema.json",
   "title": "PackageVersion",
   "description": "Ordered tree of references to exact requirement versions (ReqIF Specification/SpecHierarchy). Immutable once published.",
   "type": "object",
@@ -38,6 +38,10 @@
     },
     "author": {
       "$ref": "common.schema.json#/$defs/author"
+    },
+    "responsibleUnit": {
+      "$ref": "common.schema.json#/$defs/singleLine",
+      "description": "Optional responsible unit for this package version; frozen when published (1.5)."
     },
     "revisionComment": {
       "$ref": "common.schema.json#/$defs/plainText"

@@ -21,6 +21,7 @@ export const FORMAT_CATALOGUE: readonly FormatEntry[] = [
   { version: '1.2', title: 'format.1_2.title', features: 'format.1_2.features', format: 'format.1_2.format', data: 'format.1_2.data' },
   { version: '1.3', title: 'format.1_3.title', features: 'format.1_3.features', format: 'format.1_3.format', data: 'format.1_3.data' },
   { version: '1.4', title: 'format.1_4.title', features: 'format.1_4.features', format: 'format.1_4.format', data: 'format.1_4.data' },
+  { version: '1.5', title: 'format.1_5.title', features: 'format.1_5.features', format: 'format.1_5.format', data: 'format.1_5.data' },
 ]
 
 /** Targets after `source` through the current format, newest first. Uses transition order, not string sorting. */
