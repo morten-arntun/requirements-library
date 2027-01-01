@@ -76,13 +76,14 @@ export function SharingExportSection() {
   const { canExport, exportSharingFile } = useExport()
   const [anonymiseAuthor, setAnonymiseAuthor] = useState(false)
   const [omitSourceReferences, setOmitSourceReferences] = useState(false)
+  const [includeProjects, setIncludeProjects] = useState(false)
   const [msg, setMsg] = useState<Msg>()
   const redacted = anonymiseAuthor || omitSourceReferences
 
   const run = () => {
     setMsg(undefined)
     try {
-      const name = exportSharingFile({ anonymiseAuthor, omitSourceReferences })
+      const name = exportSharingFile({ anonymiseAuthor, omitSourceReferences, includeProjects })
       if (name) setMsg({ tone: 'ok', text: t('io.export.sharingDone', { file: name }) })
     } catch (e) {
       setMsg({ tone: 'error', text: e instanceof FigureExportError ? t('svg.export.blocked', { items: e.items.join(', ') }) : t('io.export.failed', { message: e instanceof Error ? e.message : String(e) }) })
@@ -99,7 +100,9 @@ export function SharingExportSection() {
         <legend className="mb-1 text-sm font-medium text-neutral-800">{t('io.export.sharingOptions')}</legend>
         <Checkbox label={t('export.anonymiseAuthor')} checked={anonymiseAuthor} onChange={setAnonymiseAuthor} />
         <Checkbox label={t('export.omitSourceReferences')} checked={omitSourceReferences} onChange={setOmitSourceReferences} />
+        <Checkbox label={t('io.export.includeProjects')} checked={includeProjects} onChange={setIncludeProjects} />
       </fieldset>
+      <p className="text-sm text-neutral-700" data-testid="sharing-excludes">{t(includeProjects ? 'io.export.sharingExcludesDrafts' : 'io.export.sharingExcludes')}</p>
       <p className="rounded border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950">
         {redacted ? t('export.redactedNotice') : t('io.export.sharingNotBackup')}
       </p>

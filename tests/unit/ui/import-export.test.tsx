@@ -177,7 +177,7 @@ describe('export for sharing', () => {
     const [file] = await downloaded()
     expect(file.name).toMatch(/-deling-\d{4}-\d{2}-\d{2}-\d{4}\.json$/)
     const doc = JSON.parse(file.text)
-    expect(doc.header).toMatchObject({ fileType: 'sharing', redacted: true, redactedFields: ['author.name', 'sourceReference'] })
+    expect(doc.header).toMatchObject({ fileType: 'sharing', redacted: true, redactedFields: ['author.name', 'drafts', 'sourceReference'] })
     expect(file.text).not.toContain('Kari Nordmann')
     for (const v of doc.requirementVersions) expect(v).not.toHaveProperty('sourceReference')
     expect(file.text).not.toContain('"name": "Kari')

@@ -11,6 +11,9 @@ export const ioEn = {
   'io.export.failed': 'The export failed: {message}',
   'io.export.sharingHelp':
     'A file to send to others, who can take requirements and packages from it. You can remove author names and source references, for example internal links. It cannot restore your library.',
+  'io.export.includeProjects': 'Include projects',
+  'io.export.sharingExcludes': 'Drafts and projects are left out. Only published requirements and packages are shared.',
+  'io.export.sharingExcludesDrafts': 'Drafts are left out. Projects are included, with their baselines.',
   'io.export.sharingOptions': 'Options',
   'io.export.sharingNotBackup': 'A sharing file is not a backup and does not update "Last exported".',
   'io.export.sharingButton': 'Export for sharing',

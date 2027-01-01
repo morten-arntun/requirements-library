@@ -13,7 +13,7 @@ import type {
 } from './generated'
 
 export type FileType = 'backup' | 'sharing' | 'subject' | 'package' | 'project' | 'manifest'
-export type RedactableField = 'author.name' | 'sourceReference'
+export type RedactableField = 'author.name' | 'sourceReference' | 'drafts' | 'projects'
 
 /** Exchange file header (inspired by ReqIF REQ-IF-HEADER). */
 export interface DocumentHeader {

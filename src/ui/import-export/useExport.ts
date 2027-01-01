@@ -9,6 +9,7 @@ import { downloadTextFile } from './download'
 export interface SharingChoice {
   anonymiseAuthor: boolean
   omitSourceReferences: boolean
+  includeProjects: boolean
 }
 
 /** Export actions. Only the complete backup updates "last exported". */
