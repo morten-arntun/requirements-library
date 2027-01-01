@@ -3,7 +3,7 @@ import { Panel } from '../components'
 import { useI18n } from '../i18n/I18nContext'
 
 /** Questions in «Hjelp». Keys: help.<id>.q and help.<id>.a. */
-const FAQ = ['where', 'backup', 'move', 'linked', 'drafts', 'packages', 'projects', 'share', 'demo', 'login'] as const
+const FAQ = ['where', 'backup', 'move', 'linked', 'git', 'drafts', 'packages', 'projects', 'share', 'demo', 'login'] as const
 
 /** Settings › «Hjelp»: short FAQ for testers and new users. */
 export function HelpSettings() {

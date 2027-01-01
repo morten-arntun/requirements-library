@@ -130,6 +130,8 @@ export const coreNbNO: { readonly [K in keyof typeof coreEn]: string } = {
   'help.move.a': 'Eksporter en komplett sikkerhetskopi, og importer filen på den nye maskinen under Import/eksport. Du får se en forhåndsvisning før noe endres. Alternativt kan begge peke til samme koblede bibliotekfil.',
   'help.linked.q': 'Hva er en koblet bibliotekfil?',
   'help.linked.a': 'Biblioteket kan kobles til en fil på disk (Innstillinger › Bibliotek), for eksempel i en synkronisert mappe. Appen lagrer til filen og leser endringer derfra. Det krever en nettleser med File System Access API (Chrome eller Edge) og HTTPS eller localhost. Brave slår dette av som standard.',
+  'help.git.q': 'Kan jeg ha historikk og synk med Git?',
+  'help.git.a': 'Ja, uten at appen kjenner til Git. Klon et privat datarepo (f.eks. requirements-data) på PC-en, og koble biblioteket til en fil i den mappen (Innstillinger › Bibliotek). Etter en runde i Gjennomgang committer og pusher du filen med Git eller GitHub Desktop. På en annen PC: pull først, så leser appen endringene fra filen. Appen lagrer aldri passord eller tokens. La bare én person publisere per fagområde, så kravnumrene ikke kolliderer. Se docs/git-sync.md.',
   'help.drafts.q': 'Hva er utkast og Gjennomgang?',
   'help.drafts.a': 'Nye og endrede krav er utkast til de publiseres. Gjennomgang viser alle utkast i kø, slik at du kan lese, godkjenne (publisere), sette på vent eller forkaste dem. Hver publisering blir en ny versjon med historikk.',
   'help.packages.q': 'Hva er en kravpakke?',

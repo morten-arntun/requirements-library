@@ -21,6 +21,7 @@ Permanent schema policy: [compatibility and migration](file-formats.md#versionin
 | `implementation-roadmap.md` | Status table and open steps only |
 | `pr-previews.md` | Local PR test builds and preview storage policy |
 | `data-repo-ci.md` | Validating the private `requirements-data` repository |
+| `git-sync.md` | History and sync with Git through the linked library file (no Git in the app) |
 | `decisions.md` | Technology stack, module structure, validator choice |
 | `changelog.md` | Specification history. Not needed for implementation work |
 | `archive/` | Superseded reviews, e.g. the MVP review against spec 0.9 |
