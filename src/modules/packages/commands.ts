@@ -243,6 +243,8 @@ export function publishPackageVersion(
   const comment = cleanText(revisionComment)
   if (!comment) return fail('pkg.error.commentRequired', {}, '/revisionComment')
   if (referencedVersionIds(pv).length === 0) return fail('pkg.error.emptyPackage')
+  const drafts = referencedVersionIds(pv).filter((id) => data.requirementVersions.find((v) => v.id === id)?.status !== 'published')
+  if (drafts.length) return fail('pkg.error.draftRequirements', { count: drafts.length })
   const pkg = findPackage(data, pv.packageId)
   const published: PackageVersion = { ...pv, status: 'published', author, revisionComment: comment, publishedAt: now, lastChange: now }
   return {

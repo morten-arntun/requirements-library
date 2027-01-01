@@ -18,7 +18,7 @@ export const importEn = {
   'validation.domain.duplicateCode': 'Requirement code {code} is used more than once',
   'validation.domain.duplicatePackageCode': 'Package code {code} is used more than once',
   'validation.domain.sectionTooDeep': 'Sections can be nested at most {max} levels',
-  'validation.domain.packageReferencesDraft': 'A package can only reference published requirement versions',
+  'validation.domain.packageReferencesDraft': 'A published package can only reference published requirement versions. Approve the requirements first.',
   'validation.domain.duplicatePackageEntry': 'The requirement version appears more than once in this package version',
   'validation.domain.relationSelfReference': 'A relation cannot point to its own source requirement',
   'validation.domain.duplicateVersionNumber': 'Version number {versionNumber} is used more than once',

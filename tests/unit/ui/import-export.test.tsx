@@ -285,8 +285,18 @@ describe('import JSON', () => {
     expect(within(warnings).getByText('/header')).toBeTruthy()
     expect(within(preview).getByText('Sharing file')).toBeTruthy()
     expect(within(preview).getByText('Author names')).toBeTruthy()
-    await user.click(within(preview).getByRole('button', { name: 'Import…' }))
-    expect(within(screen.getByRole('dialog')).getByText(/Do not use it as a restore/)).toBeTruthy()
+    // «Restore my library» refuses a sharing file and offers «Take requirements from others».
+    expect(within(preview).getByTestId('restore-block').textContent).toContain('This is a sharing file, not a backup')
+    expect((within(preview).getByRole('button', { name: 'Import…' }) as HTMLButtonElement).disabled).toBe(true)
+    await user.click(within(preview).getByRole('button', { name: 'Use «Take requirements from others»' }))
+    const choices = await screen.findByTestId('bundle-choices')
+    // No library in this browser: a name and prefix of your own are required first.
+    expect(within(choices).getByTestId('bundle-new-library')).toBeTruthy()
+    expect((screen.getByRole('button', { name: 'Import…' }) as HTMLButtonElement).disabled).toBe(true)
+    await user.type(within(choices).getByTestId('bundle-new-name'), 'Mitt bibliotek')
+    await user.type(within(choices).getByTestId('bundle-new-prefix'), 'mb')
+    await user.tab()
+    await waitFor(() => expect((screen.getByRole('button', { name: 'Import…' }) as HTMLButtonElement).disabled).toBe(false))
   })
 
   it('offers a backup export before importing over an existing library', async () => {
