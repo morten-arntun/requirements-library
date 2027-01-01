@@ -64,12 +64,13 @@ describe('preview banner', () => {
 })
 
 describe('demo mode', () => {
-  it('uses its own namespace in a production build with the demo flag, never in a preview', () => {
+  it('uses its own namespace with the demo flag, also in a preview', () => {
     const demo = resolveEnvironment({}, '/requirements-library/', true)
     expect(demo).toEqual({ kind: 'demo', namespace: 'reqlib-demo' })
     expect(storageKey('author', demo)).toBe('reqlib-demo.author')
     expect(resolveEnvironment({}, '/requirements-library/', false).kind).toBe('production')
     const preview = resolveEnvironment({ pr: '14', commit: 'abcdef1234567890' }, '/requirements-library/pr-preview/pr-14/', true)
-    expect(preview.kind).toBe('preview')
+    expect(preview).toEqual({ kind: 'demo', namespace: 'reqlib-preview-14-demo' })
+    expect(resolveEnvironment({ pr: '14', commit: 'abcdef1234567890' }, '/requirements-library/pr-preview/pr-14/', false).kind).toBe('preview')
   })
 })

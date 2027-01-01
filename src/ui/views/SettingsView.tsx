@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { EmptyState, PageHeader, cx } from '../components'
 import { useI18n } from '../i18n/I18nContext'
 import { routeHref } from '../routing'
+import { HelpSettings } from '../settings/HelpSettings'
 import { PrivacySettings } from '../settings/PrivacySettings'
 import { ThemeSettings } from '../settings/ThemeSettings'
 import { LinkedFilePanel } from '../storage/LinkedFilePanel'
@@ -10,7 +11,7 @@ import { AuthorSettings, FormatSettings, LibrarySettings } from '../requirements
 import { SubjectAreasManager } from '../requirements/SubjectAreasManager'
 import { useLibrary } from '../storage/LibraryContext'
 
-type Tab = 'areas' | 'library' | 'author' | 'appearance' | 'formats' | 'privacy'
+type Tab = 'areas' | 'library' | 'author' | 'appearance' | 'formats' | 'privacy' | 'help'
 
 export function SettingsView() {
   const { t } = useI18n()
@@ -23,6 +24,7 @@ export function SettingsView() {
     { id: 'appearance', label: t('theme.title') },
     { id: 'formats', label: t('format.settings.title') },
     { id: 'privacy', label: t('privacy.title') },
+    { id: 'help', label: t('help.title') },
   ]
 
   return (
@@ -71,6 +73,10 @@ export function SettingsView() {
             ) : tab === 'privacy' ? (
               <div className="max-w-5xl">
                 <PrivacySettings />
+              </div>
+            ) : tab === 'help' ? (
+              <div className="max-w-3xl">
+                <HelpSettings />
               </div>
             ) : tab === 'formats' ? (
               <div className="max-w-5xl">
