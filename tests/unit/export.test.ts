@@ -5,7 +5,7 @@ import type { LibraryData } from '../../src/core/models'
 import { ajvValidator } from '../../src/core/validation/ajvValidator'
 import { validateDomain } from '../../src/core/validation/validateDomain'
 import { KEY_ORDER } from '../../src/import-export/canonical'
-import { exportBackup, exportFileName, exportSharing } from '../../src/import-export/exportJson'
+import { exportBackup, exportFileName, exportSharing, fileSlug } from '../../src/import-export/exportJson'
 import { planImport } from '../../src/import-export/importJson'
 import { clone, libraryFrom, readRaw } from './helpers/fixtures'
 
@@ -180,8 +180,15 @@ describe('sharing export', () => {
 describe('file names', () => {
   it('uses prefix, kind and UTC date', () => {
     const d = libraryFrom()
-    expect(exportFileName(d, 'backup', '2026-12-27T23:30:00Z')).toBe('NFK-backup-2026-12-27.json')
-    expect(exportFileName(d, 'sharing', new Date('2026-01-02T00:00:00Z'))).toBe('NFK-sharing-2026-01-02.json')
+    const at = new Date(2027, 0, 1, 13, 1)
+    const slug = fileSlug(d.library.name)
+    expect(exportFileName(d, 'backup', at)).toBe(`${slug}-sikkerhetskopi-2027-01-01-1301.json`)
+    expect(exportFileName(d, 'sharing', at)).toBe(`${slug}-deling-2027-01-01-1301.json`)
+    const org = { library: { ...d.library, name: 'SD-krav', organization: 'Bergen kommune, Etat for bygg og eiendom' } }
+    expect(exportFileName(org, 'backup', at)).toBe('bergen-kommune-etat-for-bygg-og-eiendom-sd-krav-sikkerhetskopi-2027-01-01-1301.json')
+    expect(fileSlug('Ærlig Øst Å/B   ')).toBe('aerlig-ost-a-b')
+    expect(fileSlug('x'.repeat(60))).toHaveLength(40)
+    expect(exportFileName({ library: { ...d.library, name: '***' } }, 'backup', at)).toMatch(new RegExp(`^${d.library.prefix.toLowerCase()}-sikkerhetskopi-`))
   })
 })
 

@@ -11,7 +11,7 @@ export const ioNbNO: { readonly [K in keyof typeof ioEn]: string } = {
   'io.export.noLibrary': 'Det er ingenting å eksportere ennå.',
   'io.export.failed': 'Eksporten mislyktes: {message}',
   'io.export.sharingHelp':
-    'En fil for deling med andre. Du kan fjerne forfatternavn og kildehenvisninger, for eksempel interne lenker.',
+    'En fil å sende til andre, som kan hente krav og kravpakker fra den. Du kan fjerne forfatternavn og kildehenvisninger, for eksempel interne lenker. Den kan ikke brukes til å gjenopprette ditt bibliotek.',
   'io.export.sharingOptions': 'Valg',
   'io.export.sharingNotBackup': 'En delingsfil er ikke en sikkerhetskopi og oppdaterer ikke «Sist eksportert».',
   'io.export.sharingButton': 'Eksporter for deling',

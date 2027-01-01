@@ -30,6 +30,8 @@ For an SVG named “Prinsippskisse”, the automatic caption “Figur 2 – Prin
 
 **A. Complete backup:** One JSON file with library, categories, all requirements and versions, revision comments, packages and package versions. Used for restoring and moving between PCs. A complete backup is always taken without redaction.
 
+**File names.** `<organisation>-<library>-<type>-<YYYY-MM-DD-HHMM>.json` in local time, e.g. `bergen-kommune-sd-krav-sikkerhetskopi-2027-01-01-1301.json` or `…-deling-….json`. Lowercase ASCII (æ→ae, ø→o, å→a), other characters become «-», organisation and library name at most 40 characters each; the organisation is left out when not set. The name is a hint for people only: import reads the type from the file header. The linked library file keeps the name the user chose.
+
 **B. Sharing export:** The user can choose:
 
 - **Author:** include name and title (default), or anonymise so that only title/role is exported.

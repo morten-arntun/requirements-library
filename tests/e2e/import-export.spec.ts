@@ -56,7 +56,7 @@ test('import a complete backup, keep it after reload and export it byte-identica
     page.waitForEvent('download'),
     page.getByRole('button', { name: 'Export complete backup', exact: true }).click(),
   ])
-  expect(download.suggestedFilename()).toMatch(/^NFK-backup-\d{4}-\d{2}-\d{2}\.json$/)
+  expect(download.suggestedFilename()).toMatch(/-sikkerhetskopi-\d{4}-\d{2}-\d{2}-\d{4}\.json$/)
   const exported = readFileSync(await download.path(), 'utf8')
   expect(normalise(exported)).toBe(normalise(readFileSync(fixture, 'utf8')))
   await expect(status).toContainText(/Changes since export\s*No/)

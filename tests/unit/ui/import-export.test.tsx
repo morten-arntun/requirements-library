@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../../../src/App'
 import type { LibraryData } from '../../../src/core/models'
 import { canonicalLibrary } from '../../../src/import-export/canonical'
-import { exportBackup } from '../../../src/import-export/exportJson'
+import { exportBackup, exportFileName } from '../../../src/import-export/exportJson'
 import { MemoryRepository } from '../../../src/storage/memoryRepository'
 import { libraryFrom, readDoc, readRaw } from '../helpers/fixtures'
 
@@ -147,7 +147,7 @@ describe('export complete backup', () => {
     const [file] = await downloaded()
     const createdAt = JSON.parse(file.text).header.createdAt as string
     expect(file.text).toBe(exportBackup(data, { createdAt }))
-    expect(file.name).toBe(`NFK-backup-${createdAt.slice(0, 10)}.json`)
+    expect(file.name).toBe(exportFileName(data, 'backup', createdAt))
     const s = await repo.getStatus()
     expect(s.lastExportedAt).toBe(createdAt)
     expect(s.changedSinceExport).toBe(false)
@@ -175,7 +175,7 @@ describe('export for sharing', () => {
     await user.click(screen.getByRole('button', { name: 'Export for sharing' }))
 
     const [file] = await downloaded()
-    expect(file.name).toMatch(/^NFK-sharing-\d{4}-\d{2}-\d{2}\.json$/)
+    expect(file.name).toMatch(/-deling-\d{4}-\d{2}-\d{2}-\d{4}\.json$/)
     const doc = JSON.parse(file.text)
     expect(doc.header).toMatchObject({ fileType: 'sharing', redacted: true, redactedFields: ['author.name', 'sourceReference'] })
     expect(file.text).not.toContain('Kari Nordmann')
