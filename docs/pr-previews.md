@@ -8,7 +8,7 @@ Run from a clone of this repository. Each PR gets its own folder `<tmp>/reqlib-p
 
 | Command | Effect |
 | --- | --- |
-| `npm run pr:try -- <n>` | Fetch the PR head, install, build and serve it at `http://localhost:<4000+n>/pr-preview/pr-<n>/`. Rerun to update to the latest commit. Stop with Ctrl+C. |
+| `npm run pr:try -- <n>` | Fetch the PR head, install, build and serve it at `http://localhost:<4000+n>/pr-preview/pr-<n>/`. Rerun to update to the latest commit. Stop with Ctrl+C. Stops before installing when less than 1 GB is free in the temp folder (`PR_MIN_FREE_MB` changes the limit), and stops if the build produced no `dist/index.html`. After building it deletes `node_modules` and build caches, so each build keeps only `dist/` and the source (a few MB); a rerun installs again. |
 | `npm run pr:rm -- <n>` | Remove the local build of PR `<n>`. |
 | `npm run pr:rm-all` | Remove every local PR build. |
 

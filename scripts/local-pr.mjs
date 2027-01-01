@@ -5,7 +5,7 @@
 //   npm run pr:rm-all        remove every local PR build
 import { execFileSync } from 'node:child_process'
 import { createServer } from 'node:http'
-import { existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, statfsSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { extname, join, normalize } from 'node:path'
 
@@ -13,6 +13,23 @@ const ROOT = join(tmpdir(), 'reqlib-pr')
 const run = (cmd, args, opts = {}) => execFileSync(cmd, args, { stdio: 'inherit', ...opts })
 const out = (cmd, args) => execFileSync(cmd, args, { encoding: 'utf8' }).trim()
 const dirOf = (n) => join(ROOT, `pr-${n}`)
+// One build needs about 250 MB (node_modules and dist). Stop before npm ci with less than this free.
+const MIN_FREE_MB = Number(process.env.PR_MIN_FREE_MB ?? 1024)
+
+/** Free space check before installing: a full /tmp (tmpfs on Fedora) leaves empty files behind and a broken build. */
+function checkSpace() {
+  mkdirSync(ROOT, { recursive: true })
+  const { bavail, bsize } = statfsSync(ROOT)
+  const freeMb = Math.floor((bavail * bsize) / 2 ** 20)
+  if (freeMb >= MIN_FREE_MB) return console.log(`Free space in ${ROOT}: ${freeMb} MB`)
+  const builds = readdirSync(ROOT).filter((d) => /^pr-\d+$/.test(d))
+  fail(
+    `Not enough space in ${ROOT}: ${freeMb} MB free, needs at least ${MIN_FREE_MB} MB.\n` +
+      (builds.length ? `${builds.length} local PR builds exist: ${builds.join(', ')}.\n` : '') +
+      'Free space with: npm run pr:rm-all   (or npm run pr:rm -- <n>)\n' +
+      'Change the limit with PR_MIN_FREE_MB=<MB>.',
+  )
+}
 
 function prNumber(arg) {
   if (!/^[1-9]\d{0,6}$/.test(arg ?? '')) fail('Give a PR number, for example: npm run pr:try -- 23')
@@ -37,6 +54,7 @@ function remove(n) {
 
 function tryPr(n) {
   const dir = dirOf(n)
+  checkSpace()
   run('git', ['fetch', '--quiet', 'origin', `pull/${n}/head`])
   const sha = out('git', ['rev-parse', 'FETCH_HEAD'])
   if (existsSync(join(dir, '.git'))) run('git', ['-C', dir, 'checkout', '--quiet', '--detach', sha])
@@ -50,7 +68,10 @@ function tryPr(n) {
     cwd: dir,
     env: { ...process.env, VITE_PREVIEW_PR: n, VITE_PREVIEW_COMMIT: sha },
   })
+  if (!existsSync(join(dir, 'dist', 'index.html')))
+    fail(`PR ${n}: the build produced no dist/index.html. Check free space, then run: npm run pr:rm -- ${n} && npm run pr:try -- ${n}`)
   writePreviewInfo(n, sha, dir)
+  cleanUp(n, dir)
   serve(n, join(dir, 'dist'))
 }
 
@@ -99,6 +120,15 @@ function writePreviewInfo(n, sha, dir) {
   }
   writeFileSync(join(dir, 'dist', 'preview-info.json'), JSON.stringify(info, null, 2))
   console.log(`PR ${n}: ${info.title}`)
+}
+
+/**
+ * After a build only dist/ is served. Remove node_modules (~250 MB) and build caches; the worktree
+ * source stays (a few MB) so a rerun can check out the next commit. A rerun installs again with npm ci.
+ */
+function cleanUp(n, dir) {
+  for (const p of ['node_modules', 'test-results', 'playwright-report', 'tsconfig.tsbuildinfo']) rmSync(join(dir, p), { recursive: true, force: true })
+  console.log(`PR ${n}: removed node_modules and build caches`)
 }
 
 const TYPES = {
