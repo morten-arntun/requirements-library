@@ -34,6 +34,8 @@ export const packagesEn = {
   'pkg.notFoundTitle': 'Package not found',
   'pkg.notFound': 'No package with this ID exists in the library.',
   'pkg.version.select': 'Package version',
+  'pkg.meta.unit': 'Responsible unit',
+  'pkg.meta.unitPlaceholder': 'E.g. Property, IT or Fire',
   'pkg.meta.author': 'Author',
   'pkg.meta.created': 'Created',
   'pkg.meta.publishedAt': 'Published',

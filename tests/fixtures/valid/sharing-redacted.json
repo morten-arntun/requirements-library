@@ -1,11 +1,11 @@
 {
-  "schemaVersion": "1.4",
+  "schemaVersion": "1.5",
   "header": {
     "fileType": "sharing",
     "createdAt": "2026-12-27T19:08:00Z",
     "generator": {
       "name": "requirements-library",
-      "version": "0.4.0"
+      "version": "0.5.0"
     },
     "libraryId": "550e8400-e29b-41d4-a716-446655440000",
     "title": "Example OT requirements library",

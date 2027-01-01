@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://reqlib.invalid/schemas/1.4/manifest.schema.json",
+  "title": "Manifest content",
+  "type": "object",
+  "required": [
+    "files"
+  ],
+  "properties": {
+    "files": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "path",
+          "fileType",
+          "checksum"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9/_.-]*\\.json$"
+          },
+          "fileType": {
+            "enum": [
+              "subject",
+              "package"
+            ]
+          },
+          "checksum": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          }
+        },
+        "unevaluatedProperties": false
+      }
+    }
+  }
+}

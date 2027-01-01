@@ -125,7 +125,7 @@ export function PackageDocument({ id, versionNumber }: { id: string; versionNumb
       const figures = new Map<string, Awaited<ReturnType<typeof rasteriseSvg>>>()
       for (const v of versionsIn(doc)) for (const b of v.contentBlocks ?? []) if (b.type === 'illustration' && !figures.has(b.id)) figures.set(b.id, await rasteriseSvg(b.content))
       const status = pv.status === 'published' && pv.publishedAt ? `${t('status.published')} ${formatDate(pv.publishedAt)}` : t('doc.draftNotice')
-      const blob = await packageDocx({ pkg, pv, doc, t: t as never, figures, status, language })
+      const blob = await packageDocx({ pkg, pv, doc, organization: data.library.organization, t: t as never, figures, status, language })
       const file = `${pkg.code}-v${pv.versionNumber}.docx`
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
@@ -182,6 +182,11 @@ export function PackageDocument({ id, versionNumber }: { id: string; versionNumb
             {t('pkg.versionLabel', { n: pv.versionNumber })} –{' '}
             {pv.status === 'published' && pv.publishedAt ? `${t('status.published')} ${formatDate(pv.publishedAt)}` : t('doc.draftNotice')}
           </p>
+          {(data.library.organization || pv.responsibleUnit) && (
+            <p className="text-sm text-neutral-700" data-testid="doc-owner">
+              {[data.library.organization, pv.responsibleUnit && `${t('pkg.meta.unit')}: ${pv.responsibleUnit}`].filter(Boolean).join(' · ')}
+            </p>
+          )}
           {pkg.description && <p className="mt-2 text-sm whitespace-pre-wrap">{pkg.description}</p>}
           {hasBlocks(doc) && <p className="mt-2 text-xs text-neutral-700">{t('req.block.help')}</p>}
         </header>

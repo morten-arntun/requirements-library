@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://reqlib.invalid/schemas/1.4/config.schema.json",
+  "title": "App configuration (config.md JSON block)",
+  "type": "object",
+  "required": [
+    "maxImportFileSizeMB",
+    "maxImportObjects",
+    "maxRequirementTextLength",
+    "warnRequirementTextLength",
+    "defaultLanguage",
+    "availableLanguages"
+  ],
+  "properties": {
+    "maxImportFileSizeMB": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 500
+    },
+    "maxImportObjects": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "maxRequirementTextLength": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "warnRequirementTextLength": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "defaultLanguage": {
+      "$ref": "#/$defs/language"
+    },
+    "availableLanguages": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/language"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    }
+  },
+  "unevaluatedProperties": false,
+  "$defs": {
+    "language": {
+      "enum": [
+        "nb-NO",
+        "en"
+      ]
+    }
+  }
+}

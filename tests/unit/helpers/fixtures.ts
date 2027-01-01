@@ -21,7 +21,7 @@ export const clone = <T>(v: T): T => structuredClone(v)
 /** Wrap data into a backup document string. */
 export function toBackupText(data: LibraryData): string {
   const doc = {
-    schemaVersion: '1.4',
+    schemaVersion: '1.5',
     header: {
       fileType: 'backup',
       createdAt: '2026-12-27T19:08:00Z',

@@ -88,14 +88,15 @@ export function LibrarySettings({ data }: { data: LibraryData }) {
   const { run, issues, busy } = useOps()
   const [name, setName] = useState(data.library.name)
   const [prefix, setPrefix] = useState(data.library.prefix)
+  const [organization, setOrganization] = useState(data.library.organization ?? '')
   const [confirm, setConfirm] = useState(false)
   const [saved, setSaved] = useState(false)
   const prefixChanged = prefix.trim() !== data.library.prefix
-  const dirty = name !== data.library.name || prefixChanged
+  const dirty = name !== data.library.name || prefixChanged || organization.trim() !== (data.library.organization ?? '')
 
   const save = async () => {
     setConfirm(false)
-    const r = await run((d, ctx) => updateLibrary(d, { name, prefix: prefix.trim(), description: d.library.description }, ctx))
+    const r = await run((d, ctx) => updateLibrary(d, { name, prefix: prefix.trim(), organization, description: d.library.description }, ctx))
     setSaved(Boolean(r))
   }
 
@@ -120,6 +121,13 @@ export function LibrarySettings({ data }: { data: LibraryData }) {
             onChange={(e) => (setPrefix(e.target.value.toUpperCase()), setSaved(false))}
           />
         </div>
+        <TextField
+          label={t('settings.library.organization')}
+          hint={t('settings.library.organizationHint')}
+          value={organization}
+          onChange={(e) => (setOrganization(e.target.value), setSaved(false))}
+          autoComplete="organization"
+        />
         <IssueList issues={issues} />
         <div className="flex flex-wrap items-center gap-3">
           <Button type="submit" variant="primary" disabled={!dirty || busy}>
