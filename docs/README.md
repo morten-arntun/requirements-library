@@ -19,6 +19,7 @@ Permanent schema policy: [compatibility and migration](file-formats.md#versionin
 | `releases.md` | Versions, changesets and releases |
 | `docker.md` | Self-hosting with Docker: image, headers, publishing |
 | `implementation-roadmap.md` | Status table and open steps only |
+| `organization-architecture.md` | Design note: three modules, manifest and shared core for organizations |
 | `pr-previews.md` | Local PR test builds and preview storage policy |
 | `data-repo-ci.md` | Validating the private `requirements-data` repository |
 | `git-sync.md` | History and sync with Git through the linked library file (no Git in the app) |
