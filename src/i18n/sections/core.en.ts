@@ -129,6 +129,8 @@ export const coreEn = {
   'help.move.a': 'Export a complete backup and import the file on the new machine under Import/export. You get a preview before anything changes. Alternatively, both can use the same linked library file.',
   'help.linked.q': 'What is a linked library file?',
   'help.linked.a': 'The library can be linked to a file on disk (Settings › Library), for example in a synced folder. The app saves to the file and reads changes from it. It needs a browser with the File System Access API (Chrome or Edge) and HTTPS or localhost. Brave turns this off by default.',
+  'help.git.q': 'Can I keep history and sync with Git?',
+  'help.git.a': 'Yes, without the app knowing about Git. Clone a private data repository (e.g. requirements-data) on the PC and link the library to a file in that folder (Settings › Library). After a round in Review, commit and push the file with Git or GitHub Desktop. On another PC: pull first, and the app reads the changes from the file. The app never stores passwords or tokens. Let only one person publish per subject area so requirement numbers do not collide. See docs/git-sync.md.',
   'help.drafts.q': 'What are drafts and Review?',
   'help.drafts.a': 'New and changed requirements are drafts until published. Review lists all drafts in a queue so you can read, approve (publish), hold or discard them. Each publication becomes a new version with history.',
   'help.packages.q': 'What is a requirement package?',
