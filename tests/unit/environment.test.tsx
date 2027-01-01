@@ -41,6 +41,22 @@ describe('preview banner', () => {
     render(<I18nProvider initialLanguage={lang}><PreviewBanner environment={preview} /></I18nProvider>)
     expect(screen.getByTestId('preview-banner').textContent).toBe(text)
   })
+  it('shows the build title and «Endringsinfo» with description, changesets and changelog from preview-info.json', async () => {
+    const info = { pr: 14, commit: 'abcdef1234', title: 'Koblet bibliotekfil', description: 'Synk via fil.', changesets: [{ level: 'minor', summary: 'Ny fil-synk.' }], commits: [{ hash: 'abcdef1', subject: 'Add sync' }], changelog: '# requirements-library\n\n## 0.3.0' }
+    const orig = globalThis.fetch
+    globalThis.fetch = (async () => new Response(JSON.stringify(info))) as typeof fetch
+    try {
+      render(<I18nProvider initialLanguage="nb-NO"><PreviewBanner environment={preview} /></I18nProvider>)
+      expect(await screen.findByText('Koblet bibliotekfil')).toBeTruthy()
+      screen.getByTestId('preview-info-open').click()
+      const dialog = await screen.findByTestId('preview-info')
+      expect(dialog.textContent).toContain('Synk via fil.')
+      expect(dialog.textContent).toContain('Ny fil-synk.')
+      expect(dialog.textContent).toContain('## 0.3.0')
+    } finally {
+      globalThis.fetch = orig
+    }
+  })
   it('is absent in production', () => {
     const { container } = render(<I18nProvider initialLanguage="en"><PreviewBanner environment={resolveEnvironment({}, '/')} /></I18nProvider>)
     expect(container.textContent).toBe('')
@@ -48,12 +64,13 @@ describe('preview banner', () => {
 })
 
 describe('demo mode', () => {
-  it('uses its own namespace in a production build with the demo flag, never in a preview', () => {
+  it('uses its own namespace with the demo flag, also in a preview', () => {
     const demo = resolveEnvironment({}, '/requirements-library/', true)
     expect(demo).toEqual({ kind: 'demo', namespace: 'reqlib-demo' })
     expect(storageKey('author', demo)).toBe('reqlib-demo.author')
     expect(resolveEnvironment({}, '/requirements-library/', false).kind).toBe('production')
     const preview = resolveEnvironment({ pr: '14', commit: 'abcdef1234567890' }, '/requirements-library/pr-preview/pr-14/', true)
-    expect(preview.kind).toBe('preview')
+    expect(preview).toEqual({ kind: 'demo', namespace: 'reqlib-preview-14-demo' })
+    expect(resolveEnvironment({ pr: '14', commit: 'abcdef1234567890' }, '/requirements-library/pr-preview/pr-14/', false).kind).toBe('preview')
   })
 })

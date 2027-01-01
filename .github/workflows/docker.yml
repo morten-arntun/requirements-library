@@ -1,0 +1,57 @@
+name: Docker
+
+# Builds the container image. On release (called from release.yml) or manual run: push to GHCR
+# as ghcr.io/morten-arntun/requirements-library:<version> and :latest. On PRs: build only.
+# See docs/docker.md.
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Versjon uten v (f.eks. 0.4.0). Bygges fra taggen v<versjon>."
+        type: string
+        required: true
+  pull_request:
+    paths:
+      [
+        "Dockerfile",
+        "docker/**",
+        ".dockerignore",
+        "docker-compose.yml",
+        ".github/workflows/docker.yml",
+      ]
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.version && format('v{0}', inputs.version) || '' }}
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: ${{ github.event_name != 'pull_request' }}
+          build-args: VERSION=${{ inputs.version || 'pr' }}
+          tags: |
+            ghcr.io/${{ github.repository }}:${{ inputs.version || 'pr' }}
+            ghcr.io/${{ github.repository }}:latest

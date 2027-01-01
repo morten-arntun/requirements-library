@@ -1,0 +1,35 @@
+# Kravbibliotek, self-hosted (docs/docker.md).
+#   docker compose up -d                      # http://localhost:8080
+#   SITE_ADDRESS=krav.example.no docker compose --profile https up -d   # with HTTPS
+services:
+  app:
+    image: ghcr.io/morten-arntun/requirements-library:${KRAV_VERSION:-latest}
+    # build: .                # build from this repository instead of pulling the image
+    ports:
+      - "${KRAV_PORT:-8080}:8080"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+  https:
+    profiles: [https]
+    image: docker.io/library/caddy:2-alpine
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?set SITE_ADDRESS to the host name}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./docker/Caddyfile.https:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on: [app]
+    restart: unless-stopped
+
+volumes:
+  caddy-data:
+  caddy-config:

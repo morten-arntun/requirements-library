@@ -5,7 +5,7 @@
     "createdAt": "2026-11-03T09:00:00Z",
     "generator": {
       "name": "requirements-library",
-      "version": "0.2.0"
+      "version": "0.4.0"
     },
     "libraryId": "3f0c0000-1a2b-4c3d-8e4f-000000000001",
     "title": "Demo facility library",

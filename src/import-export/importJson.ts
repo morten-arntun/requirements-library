@@ -13,7 +13,7 @@
  * - Any error or conflict cancels the import (`result` is undefined).
  */
 import { config as defaultConfig } from '../config.generated'
-import type { AppConfig, DocumentHeader, LibraryData, Requirement, RequirementVersion } from '../core/models'
+import type { AppConfig, DocumentHeader, LibraryData, LibraryDocument, Requirement, RequirementVersion } from '../core/models'
 import { error, hasErrors, warning } from '../core/validation/issues'
 import type { SchemaValidator, ValidationIssue } from '../core/validation/schemaValidator'
 import { validateDomain } from '../core/validation/validateDomain'
@@ -67,6 +67,8 @@ export interface PlanImportOptions {
   config?: AppConfig
   /** Separately confirmed restore quarantine; see validateImport. */
   restoreQuarantine?: boolean
+  /** Rewrites the validated file before planning, e.g. toBundle for «Krav og kravpakker». The result is validated again. */
+  transform?: (doc: LibraryDocument) => LibraryDocument
 }
 
 const emptySummary = (): CollectionSummary => ({ new: 0, identical: 0, changed: 0, conflicting: 0, kept: 0 })
@@ -118,6 +120,10 @@ export function planImport(input: ImportInput, opts: PlanImportOptions): ImportP
   const doc = validated.document
   const quarantine = validated.quarantine
   if (!doc) return { ok: false, summary, changes: [], issues, warnings, compatibility: validated.compatibility, quarantine }
+  if (opts.transform) {
+    const again = planImport(new TextEncoder().encode(JSON.stringify(opts.transform(doc))), { ...opts, transform: undefined })
+    return { ...again, warnings: [...warnings, ...again.warnings.filter((w) => !warnings.some((o) => o.code === w.code && o.path === w.path))] }
+  }
 
   const imported: LibraryData = {
     library: doc.library,

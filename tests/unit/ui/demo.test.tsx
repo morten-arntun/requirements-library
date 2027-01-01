@@ -4,29 +4,29 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import App from '../../../src/App'
 import { MemoryRepository } from '../../../src/storage/memoryRepository'
+import { buildDemoLibrary } from '../../../src/demo/demoLibrary'
+import { DEMO_MODE_KEY } from '../../../src/core/environment'
 
 beforeEach(() => { localStorage.clear(); window.location.hash = '#/library' })
 afterEach(cleanup)
 
-describe('demo library (dev and preview only)', () => {
-  it('loads from the first-run screen and sets the demo author', async () => {
+describe('demo button', () => {
+  it('starts «Demomodus» from the first-run screen in every build', async () => {
     const repo = new MemoryRepository({})
     const user = userEvent.setup()
     render(<App repository={repo} initialLanguage="en" />)
     await user.click(await screen.findByRole('button', { name: 'Load demo library' }))
-    await waitFor(async () => expect((await repo.load())?.library.prefix).toBe('DEMO'))
-    expect((await repo.load())?.requirements.length).toBe(28)
-    expect(JSON.parse(localStorage.getItem('reqlib.author')!).name).toBe('Demo Testesen')
+    await waitFor(() => expect(localStorage.getItem(DEMO_MODE_KEY)).toBe('1'))
+    expect(await repo.load()).toBeUndefined()
   })
-  it('offers a reset in Settings that clears this namespace only', async () => {
-    const repo = new MemoryRepository({})
+  it('Settings has no demo tools; a DEMO library is removed with «Delete library»', async () => {
+    const repo = new MemoryRepository({ initialData: buildDemoLibrary() })
     const user = userEvent.setup()
-    localStorage.setItem('reqlib-preview-99.author', 'other')
-    render(<App repository={repo} initialLanguage="en" />)
-    await user.click(await screen.findByRole('button', { name: 'Load demo library' }))
     window.location.hash = '#/settings'
+    render(<App repository={repo} initialLanguage="en" />)
     await user.click(await screen.findByRole('tab', { name: /library/i }))
-    expect(await screen.findByTestId('preview-reset')).toBeTruthy()
-    expect(localStorage.getItem('reqlib-preview-99.author')).toBe('other')
+    expect(await screen.findByRole('button', { name: 'Delete library…' })).toBeTruthy()
+    expect(screen.queryByTestId('preview-reset')).toBeNull()
+    expect(screen.queryByTestId('demo-mode-panel')).toBeNull()
   })
 })

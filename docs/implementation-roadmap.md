@@ -40,7 +40,13 @@ Copy this checklist into each implementation PR. Merge only after review and the
 
 ## Open steps
 
-None. Add new steps here with an acceptance check.
+### Self-hosting with Docker
+
+Same static build served by Caddy in a container, published to GHCR on each release. No backend; data stays in the browser. See [docker.md](docker.md).
+
+- [x] Dockerfile (Node build, Caddy runtime, non-root, read-only), Caddyfile with CSP and security headers, `docker-compose.yml` with optional HTTPS profile.
+- [x] Image workflow: build on PRs touching Docker files; push `<version>` and `latest` (amd64, arm64) on release or manual run.
+- [ ] Acceptance: after the first release with the image, make the GHCR package public, run `docker compose up -d` on a clean host, check headers, export/import and linked library file over HTTPS.
 
 ## Possible later features
 

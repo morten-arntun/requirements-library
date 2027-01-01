@@ -1,0 +1,11 @@
+node_modules
+dist
+test-results
+playwright-report
+.git
+.github
+docs
+*.log
+src/config.generated.ts
+src/core/models/generated.ts
+src/core/validation/generated
