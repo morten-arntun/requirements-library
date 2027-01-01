@@ -1,6 +1,8 @@
 import type { requirementsEn } from './requirements.en'
 
 export const requirementsNbNO: { readonly [K in keyof typeof requirementsEn]: string } = {
+  'start.help': 'Spørsmål om lagring, sikkerhetskopi eller demomodus?',
+  'start.helpLink': 'Se Hjelp',
   'start.title': 'Kom i gang',
   'start.create.title': 'Start med egne krav',
   'start.create.text': 'Gi biblioteket et navn og et prefiks for krav-ID-ene, og skriv inn navnet ditt. Deretter legger du til fagområder og krav.',

@@ -15,7 +15,8 @@ export type Route =
   /** `tab` and `package` keep the open tab and package, so Back returns to the same view. */
   | { view: 'projects'; id?: string; tab?: string; package?: string }
   | { view: 'import-export' }
-  | { view: 'settings' }
+  /** `tab`: open settings tab (#/settings?tab=help). */
+  | { view: 'settings'; tab?: string }
   | { view: 'not-found'; path: string }
 
 export const NAV_VIEWS: readonly ViewName[] = ['library', 'review', 'requirement', 'packages', 'projects', 'import-export', 'settings']
@@ -50,11 +51,15 @@ export function parseHash(hash: string): Route {
       const pkg = params.get('package') ?? undefined
       return { view: 'projects', id, ...(tab ? { tab } : {}), ...(pkg ? { package: pkg } : {}) }
     }
+    case 'settings': {
+      if (rest.length) return { view: 'not-found', path }
+      const tab = params.get('tab') ?? undefined
+      return { view: 'settings', ...(tab ? { tab } : {}) }
+    }
     case 'review':
     case 'packages':
     case 'projects':
     case 'import-export':
-    case 'settings':
       return rest.length ? { view: 'not-found', path } : { view: head }
     default:
       return { view: 'not-found', path }
@@ -77,6 +82,7 @@ export function routeHref(route: Exclude<Route, { view: 'not-found' }>): string 
     if (route.package) q.set('package', route.package)
     return `#/project/${encodeURIComponent(route.id)}${q.size ? `?${q}` : ''}`
   }
+  if (route.view === 'settings' && route.tab) return `#/settings?tab=${encodeURIComponent(route.tab)}`
   return `#/${route.view}`
 }
 

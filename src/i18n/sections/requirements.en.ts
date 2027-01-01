@@ -1,5 +1,7 @@
 /** Owner: requirements agent (keys: req.*, settings.*). */
 export const requirementsEn = {
+  'start.help': 'Questions about storage, backups or demo mode?',
+  'start.helpLink': 'See Help',
   'start.title': 'Get started',
   'start.create.title': 'Start with your own requirements',
   'start.create.text': 'Give the library a name and a prefix for requirement IDs, and enter your name. Then add subject areas and requirements.',
