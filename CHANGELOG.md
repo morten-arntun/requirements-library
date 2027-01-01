@@ -1,5 +1,18 @@
 # requirements-library
 
+## 0.5.0
+
+### Minor Changes
+
+- ad25ee7: Hjelp-fane under Innstillinger med ti vanlige spørsmål og svar.
+- 719d4ff: Kom i gang-kort på den tomme bibliotekssiden: start med egne krav, prøv demomodus eller importer fil/URL. Demoknappen starter nå Demomodus (med banner og «Avslutt demomodus») også i PR-bygg og utviklingsserver.
+- 59a0a7c: Organisasjon/utgiver på biblioteket og Ansvarlig enhet på kravpakkeversjoner. Filformat 1.5; eldre filer oppgraderes automatisk ved import.
+
+### Patch Changes
+
+- d408725: Kom i gang-kortet lenker til Hjelp. Fanene under Innstillinger kan åpnes direkte via adressen, f.eks. #/settings?tab=help.
+- 62e5a69: Lisens: MIT.
+
 ## 0.4.0
 
 ### Minor Changes
