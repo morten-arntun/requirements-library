@@ -13,7 +13,7 @@ import type {
 } from './generated'
 
 export type FileType = 'backup' | 'sharing' | 'subject' | 'package' | 'project' | 'manifest'
-export type RedactableField = 'author.name' | 'sourceReference'
+export type RedactableField = 'author.name' | 'sourceReference' | 'drafts' | 'projects'
 
 /** Exchange file header (inspired by ReqIF REQ-IF-HEADER). */
 export interface DocumentHeader {
@@ -55,12 +55,12 @@ export interface LibraryDocument extends LibraryData {
  * (optionally earlier ones) and only the library data they reference. No relations.
  */
 export interface ProjectDocument extends Omit<LibraryData, 'relations'> {
-  schemaVersion: '1.1' | '1.2' | '1.3' | '1.4' | typeof SCHEMA_VERSION
+  schemaVersion: '1.1' | '1.2' | '1.3' | '1.4' | '1.5' | typeof SCHEMA_VERSION
   header: DocumentHeader & { fileType: 'project'; readOnly: true; contentHash: string }
 }
 
 /** Current file format version. Older versions are migrated explicitly on import (src/import-export/migrate.ts). */
-export const SCHEMA_VERSION = '1.5' as const
+export const SCHEMA_VERSION = '1.6' as const
 // Single source: package.json. Bump it with `npm version <x.y.z> --no-git-tag-version`.
 export const GENERATOR = { name: 'requirements-library', version: pkg.version } as const
 

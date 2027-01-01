@@ -107,7 +107,7 @@ export function validateReferences(data: LibraryData): ValidationIssue[] {
         const ref = `${path}/requirementVersionId`
         const v = versions.get(n.requirementVersionId)
         if (!v) unresolved(ref, n.requirementVersionId, 'requirementVersion')
-        else if (v.status !== 'published') issues.push(error(ref, 'domain.packageReferencesDraft', { id: n.requirementVersionId }))
+        else if (pv.status === 'published' && v.status !== 'published') issues.push(error(ref, 'domain.packageReferencesDraft', { id: n.requirementVersionId }))
         if (used.has(n.requirementVersionId))
           issues.push(error(ref, 'domain.duplicatePackageEntry', { id: n.requirementVersionId }))
         used.add(n.requirementVersionId)

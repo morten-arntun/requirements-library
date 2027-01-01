@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://reqlib.invalid/schemas/1.5/document.schema.json",
+  "$id": "https://reqlib.invalid/schemas/1.6/document.schema.json",
   "title": "Requirements library document",
   "description": "Entry schema for every exchange file. header.fileType selects the content.",
   "type": "object",
@@ -14,7 +14,7 @@
       "description": "Optional editor hint."
     },
     "schemaVersion": {
-      "const": "1.5"
+      "const": "1.6"
     },
     "header": {
       "$ref": "#/$defs/header"
@@ -339,7 +339,9 @@
           "items": {
             "enum": [
               "author.name",
-              "sourceReference"
+              "sourceReference",
+              "drafts",
+              "projects"
             ]
           },
           "minItems": 1,

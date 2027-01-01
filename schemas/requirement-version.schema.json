@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://reqlib.invalid/schemas/1.5/requirement-version.schema.json",
+  "$id": "https://reqlib.invalid/schemas/1.6/requirement-version.schema.json",
   "title": "RequirementVersion",
   "description": "Content of a requirement at one point in time. Immutable once published.",
   "type": "object",

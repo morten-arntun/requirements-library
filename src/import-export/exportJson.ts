@@ -24,6 +24,32 @@ export interface SharingOptions extends ExportOptions {
    * Author requires name or title. Defaults to "Anonymous". The UI may pass a translated label.
    */
   anonymousAuthorTitle?: string
+  /** Keep projects and their baselines. Default false: «Del med andre» leaves them out. */
+  includeProjects?: boolean
+}
+
+/**
+ * Published content only: draft requirement and package versions are removed, and requirements or
+ * packages with no published version go with them, together with relations to removed requirements.
+ * Projects and baselines are removed unless includeProjects is set. Never mutates the input.
+ */
+export function sharedContent(data: LibraryData, includeProjects = false): { data: LibraryData; removed: { drafts: boolean; projects: boolean } } {
+  const requirementVersions = data.requirementVersions.filter((v) => v.status === 'published')
+  const withVersion = new Set(requirementVersions.map((v) => v.requirementId))
+  const requirements = data.requirements.filter((r) => withVersion.has(r.id))
+  const packageVersions = data.packageVersions.filter((v) => v.status === 'published')
+  const withPackageVersion = new Set(packageVersions.map((v) => v.packageId))
+  const packages = data.packages.filter((p) => withPackageVersion.has(p.id))
+  const relations = data.relations.filter((r) => withVersion.has(r.sourceRequirementId) && withVersion.has(r.targetRequirementId))
+  const projects = includeProjects ? data.projects : []
+  const projectBaselines = includeProjects ? (data.projectBaselines ?? []) : []
+  return {
+    data: { ...data, requirements, requirementVersions, packages, packageVersions, relations, projects, projectBaselines },
+    removed: {
+      drafts: requirementVersions.length < data.requirementVersions.length || packageVersions.length < data.packageVersions.length,
+      projects: projects.length < data.projects.length || projectBaselines.length < (data.projectBaselines ?? []).length,
+    },
+  }
 }
 
 export function header(data: Pick<LibraryData, 'library'>, fileType: 'backup' | 'sharing' | 'project', opts: ExportOptions, redactedFields: RedactableField[]): DocumentHeader {
@@ -76,16 +102,35 @@ export function redactLibrary(data: LibraryData, opts: SharingOptions): LibraryD
 
 /** Sharing export. Marked redacted with the list of affected fields when anything is removed. */
 export function exportSharing(data: LibraryData, opts: SharingOptions = {}): string {
-  assertFiguresExportable(data, data.requirementVersions)
+  const { data: shared, removed } = sharedContent(data, opts.includeProjects)
+  assertFiguresExportable(shared, shared.requirementVersions)
   const fields: RedactableField[] = []
   if (opts.anonymiseAuthor) fields.push('author.name')
   if (opts.omitSourceReferences) fields.push('sourceReference')
-  return serialize(canonicalDocument(header(data, 'sharing', opts, fields), redactLibrary(data, opts)))
+  if (removed.drafts) fields.push('drafts')
+  if (removed.projects) fields.push('projects')
+  return serialize(canonicalDocument(header(shared, 'sharing', opts, fields), redactLibrary(shared, opts)))
 }
 
-/** File name, e.g. NFK-backup-2026-12-27.json. `at` is an ISO timestamp or Date (UTC date used). */
+/** Lowercase ASCII for file names: æ→ae, ø→o, å→a, other characters → «-», at most `max` characters. */
+export function fileSlug(s: string, max = 40): string {
+  const ascii = s.toLowerCase().replace(/æ/g, 'ae').replace(/[øö]/g, 'o').replace(/[åä]/g, 'a').normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+  return ascii.replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, max).replace(/-+$/g, '')
+}
+
+const KIND_NAME = { backup: 'sikkerhetskopi', sharing: 'deling' } as const
+
+/**
+ * File name `<organisation>-<library>-<type>-<YYYY-MM-DD-HHMM>.json` in local time, e.g.
+ * bergen-kommune-sd-krav-sikkerhetskopi-2027-01-01-1301.json. The organisation is left out when
+ * missing; the prefix is used when the name gives no usable characters. Only a hint for people:
+ * the import reads the type from the file, never from its name.
+ */
 export function exportFileName(data: Pick<LibraryData, 'library'>, kind: 'backup' | 'sharing', at: string | Date = new Date()): string {
-  const iso = typeof at === 'string' ? at : nowUtc(at)
-  const prefix = data.library.prefix.replace(/[^A-Za-z0-9-]/g, '') || 'library'
-  return `${prefix}-${kind}-${iso.slice(0, 10)}.json`
+  const d = typeof at === 'string' ? new Date(at) : at
+  const p = (n: number) => String(n).padStart(2, '0')
+  const stamp = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`
+  const lib = fileSlug(data.library.name) || fileSlug(data.library.prefix) || 'kravbibliotek'
+  const org = data.library.organization ? fileSlug(data.library.organization) : ''
+  return [org, lib, KIND_NAME[kind], stamp].filter(Boolean).join('-') + '.json'
 }

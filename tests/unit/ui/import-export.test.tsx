@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../../../src/App'
 import type { LibraryData } from '../../../src/core/models'
 import { canonicalLibrary } from '../../../src/import-export/canonical'
-import { exportBackup } from '../../../src/import-export/exportJson'
+import { exportBackup, exportFileName } from '../../../src/import-export/exportJson'
 import { MemoryRepository } from '../../../src/storage/memoryRepository'
 import { libraryFrom, readDoc, readRaw } from '../helpers/fixtures'
 
@@ -90,11 +90,11 @@ describe('upgrade notice', () => {
   it('shows the path, newest notes expanded and older collapsed, with expand/collapse all', async () => {
     const { user } = await setup()
     const preview = within(await upload(user, fileFrom('file.json', readRaw('legacy-1.0/backup-minimal.json'))))
-    expect(preview.getByTestId('upgrade-path').textContent).toBe('Upgrade path: 1.0 → 1.1 → 1.2 → 1.3 → 1.4 → 1.5 (5 transitions)')
+    expect(preview.getByTestId('upgrade-path').textContent).toBe('Upgrade path: 1.0 → 1.1 → 1.2 → 1.3 → 1.4 → 1.5 → 1.6 (6 transitions)')
     const notes = preview.getByTestId('format-notes')
     const details = [...notes.querySelectorAll('details')] as HTMLDetailsElement[]
-    expect(details.map(d => d.dataset.version)).toEqual(['1.5', '1.4', '1.3', '1.2', '1.1'])
-    expect(details.map(d => d.open)).toEqual([true, false, false, false, false])
+    expect(details.map(d => d.dataset.version)).toEqual(['1.6', '1.5', '1.4', '1.3', '1.2', '1.1'])
+    expect(details.map(d => d.open)).toEqual([true, false, false, false, false, false])
     await user.click(within(notes).getByRole('button', { name: 'Expand all' }))
     expect(details.every(d => d.open)).toBe(true)
     await user.click(within(notes).getByRole('button', { name: 'Collapse all' }))
@@ -107,11 +107,11 @@ describe('upgrade notice', () => {
     await user.click(screen.getByRole('button', { name: 'Import and upgrade…' }))
     await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /import/i }))
     const done = await screen.findByTestId('upgrade-done')
-    expect(done.textContent).toContain('The library now uses file format 1.5.')
+    expect(done.textContent).toContain('The library now uses file format 1.6.')
     await user.click(within(done).getByRole('button', { name: 'Export complete backup' }))
     await Promise.all(pending)
     expect(downloads).toHaveLength(1)
-    expect(JSON.parse(downloads[0].text).schemaVersion).toBe('1.5')
+    expect(JSON.parse(downloads[0].text).schemaVersion).toBe('1.6')
   })
   it('shows no upgrade notice for the current format', async () => {
     const { user } = await setup()
@@ -128,9 +128,9 @@ describe('format settings', () => {
     await userEvent.setup().click(await screen.findByRole('tab', { name: 'File formats' }))
     const box = await screen.findByTestId('format-settings')
     expect(box.textContent).toContain('1.4')
-    expect(box.textContent).toContain('1.0, 1.1, 1.2, 1.3, 1.4, 1.5')
+    expect(box.textContent).toContain('1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6')
     const history = screen.getByTestId('format-history')
-    expect([...history.querySelectorAll('details')].map(d => (d as HTMLElement).dataset.version)).toEqual(['1.5', '1.4', '1.3', '1.2', '1.1'])
+    expect([...history.querySelectorAll('details')].map(d => (d as HTMLElement).dataset.version)).toEqual(['1.6', '1.5', '1.4', '1.3', '1.2', '1.1'])
   })
 })
 
@@ -147,7 +147,7 @@ describe('export complete backup', () => {
     const [file] = await downloaded()
     const createdAt = JSON.parse(file.text).header.createdAt as string
     expect(file.text).toBe(exportBackup(data, { createdAt }))
-    expect(file.name).toBe(`NFK-backup-${createdAt.slice(0, 10)}.json`)
+    expect(file.name).toBe(exportFileName(data, 'backup', createdAt))
     const s = await repo.getStatus()
     expect(s.lastExportedAt).toBe(createdAt)
     expect(s.changedSinceExport).toBe(false)
@@ -175,9 +175,9 @@ describe('export for sharing', () => {
     await user.click(screen.getByRole('button', { name: 'Export for sharing' }))
 
     const [file] = await downloaded()
-    expect(file.name).toMatch(/^NFK-sharing-\d{4}-\d{2}-\d{2}\.json$/)
+    expect(file.name).toMatch(/-deling-\d{4}-\d{2}-\d{2}-\d{4}\.json$/)
     const doc = JSON.parse(file.text)
-    expect(doc.header).toMatchObject({ fileType: 'sharing', redacted: true, redactedFields: ['author.name', 'sourceReference'] })
+    expect(doc.header).toMatchObject({ fileType: 'sharing', redacted: true, redactedFields: ['author.name', 'drafts', 'sourceReference'] })
     expect(file.text).not.toContain('Kari Nordmann')
     for (const v of doc.requirementVersions) expect(v).not.toHaveProperty('sourceReference')
     expect(file.text).not.toContain('"name": "Kari')
@@ -285,8 +285,18 @@ describe('import JSON', () => {
     expect(within(warnings).getByText('/header')).toBeTruthy()
     expect(within(preview).getByText('Sharing file')).toBeTruthy()
     expect(within(preview).getByText('Author names')).toBeTruthy()
-    await user.click(within(preview).getByRole('button', { name: 'Import…' }))
-    expect(within(screen.getByRole('dialog')).getByText(/Do not use it as a restore/)).toBeTruthy()
+    // «Restore my library» refuses a sharing file and offers «Take requirements from others».
+    expect(within(preview).getByTestId('restore-block').textContent).toContain('This is a sharing file, not a backup')
+    expect((within(preview).getByRole('button', { name: 'Import…' }) as HTMLButtonElement).disabled).toBe(true)
+    await user.click(within(preview).getByRole('button', { name: 'Use «Take requirements from others»' }))
+    const choices = await screen.findByTestId('bundle-choices')
+    // No library in this browser: a name and prefix of your own are required first.
+    expect(within(choices).getByTestId('bundle-new-library')).toBeTruthy()
+    expect((screen.getByRole('button', { name: 'Import…' }) as HTMLButtonElement).disabled).toBe(true)
+    await user.type(within(choices).getByTestId('bundle-new-name'), 'Mitt bibliotek')
+    await user.type(within(choices).getByTestId('bundle-new-prefix'), 'mb')
+    await user.tab()
+    await waitFor(() => expect((screen.getByRole('button', { name: 'Import…' }) as HTMLButtonElement).disabled).toBe(false))
   })
 
   it('offers a backup export before importing over an existing library', async () => {

@@ -8,7 +8,7 @@ All exchange files share one envelope: `schemaVersion`, `header`, then content.
 
 ```json
 {
-  "schemaVersion": "1.5",
+  "schemaVersion": "1.6",
   "header": {
     "fileType": "backup",
     "createdAt": "2026-12-27T19:08:00Z",
@@ -43,7 +43,7 @@ Exported from one published baseline (`exportProjectFile`), optionally with all 
 
 ```json
 {
-  "schemaVersion": "1.5",
+  "schemaVersion": "1.6",
   "header": {
     "fileType": "backup",
     "createdAt": "2026-12-27T19:08:00Z",
@@ -123,14 +123,14 @@ schemas/
 
 Schema conventions:
 
-- Every file starts with `"$schema": "https://json-schema.org/draft/2020-12/schema"` and a stable `$id` under `https://reqlib.invalid/schemas/1.5/` (one `BASE` constant in `scripts/generate.ts`). The `.invalid` domain is reserved and never resolves, which makes it obvious that schemas are only loaded locally.
+- Every file starts with `"$schema": "https://json-schema.org/draft/2020-12/schema"` and a stable `$id` under `https://reqlib.invalid/schemas/1.6/` (one `BASE` constant in `scripts/generate.ts`). The `.invalid` domain is reserved and never resolves, which makes it obvious that schemas are only loaded locally.
 - Shared definitions live in `common.schema.json` `$defs` and are used through `$ref`. No copy-pasted definitions.
 - Objects use `unevaluatedProperties: false`, which also works correctly with `allOf`/`if`/`then`.
 - Conditional rules use `if`/`then`/`else`, `dependentRequired` and `oneOf` with `const` discriminators.
 - Arrays of IDs use `uniqueItems: true`.
 - Each property has a `description` so that generated TypeScript types are documented.
 - `format: "uuid"` and `format: "date-time"` are enforced as assertions through `ajv-formats`, not just annotations.
-- `schemaVersion` is `const: "1.5"` in the current schema. A new file format version gets a new `$id` path and an explicit migration.
+- `schemaVersion` is `const: "1.6"` in the current schema. A new file format version gets a new `$id` path and an explicit migration.
 
 ## Versioning and Migration
 
@@ -144,9 +144,9 @@ The browser importer and file validator must use the same migration and validati
 
 Migration changes representation only. Preserve IDs, codes, wording, obligations, authors, notes, timestamps, revision numbers, lifecycle history, relations, exact package references, frozen baseline contents and deviations. Never publish a draft, create an engineering revision, substitute newer versions, undo redaction or silently discard unknown content. Stop if a lossless mapping is unavailable. Treat missing and empty optional fields as equivalent for conflict checks only where the format explicitly defines that equivalence.
 
-### Implementation baseline: format 1.5
+### Implementation baseline: format 1.6
 
-The current file format is **1.5** (`schemas/*.schema.json`; transitions in `src/import-export/migrate.ts`). This is the single place the docs state it. Browser import and CLI validation check the original and every target against precompiled schemas. Archived contracts live in `schemas/1.0/` to `schemas/1.4/`. Open 1.1 to 1.3 read-only projects against their original contract and hash. No storage rewrite or engineering revision is needed for absent optional methods or blocks.
+The current file format is **1.6** (`schemas/*.schema.json`; transitions in `src/import-export/migrate.ts`). This is the single place the docs state it. Browser import and CLI validation check the original and every target against precompiled schemas. Archived contracts live in `schemas/1.0/` to `schemas/1.5/`. Open 1.1 to 1.5 read-only projects against their original contract and hash. No storage rewrite or engineering revision is needed for absent optional methods or blocks.
 
 | From → to | Changes |
 | --- | --- |
@@ -155,5 +155,6 @@ The current file format is **1.5** (`schemas/*.schema.json`; transitions in `src
 | 1.2 → 1.3 | Adds optional tables and references. Change only the format version; no synthetic blocks, roles or revisions. |
 | 1.3 → 1.4 | Adds optional static SVG `illustration` blocks (`format`, `content`, `sanitizationVersion`; policy in [svg.md](svg.md)). Change only the format version. |
 | 1.4 → 1.5 | Adds optional `organization` on the library and `responsibleUnit` on package versions. Change only the format version; never fill them in. |
+| 1.5 → 1.6 | Adds optional `origin` on requirements («Opprinnelse») and `drafts` and `projects` as values in `header.redactedFields`. Change only the format version; never fill in an origin. |
 
 The IndexedDB store is migrated the same way when the app opens it: Dexie version 1 (file format 1.0) is upgraded to version 2, which converts stored package versions with the same function and adds the tables `projects` (index `code`) and `projectBaselines` (indexes `projectId`, `[projectId+versionNumber]`). Test fixtures in 1.0 format are kept in `tests/fixtures/legacy-1.0/`.

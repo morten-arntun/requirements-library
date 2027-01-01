@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://reqlib.invalid/schemas/1.5/config.schema.json",
+  "$id": "https://reqlib.invalid/schemas/1.6/config.schema.json",
   "title": "App configuration (config.md JSON block)",
   "type": "object",
   "required": [

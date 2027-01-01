@@ -5,9 +5,10 @@ import type { LibraryData } from '../../src/core/models'
 import { ajvValidator } from '../../src/core/validation/ajvValidator'
 import { validateDomain } from '../../src/core/validation/validateDomain'
 import { KEY_ORDER } from '../../src/import-export/canonical'
-import { exportBackup, exportFileName, exportSharing } from '../../src/import-export/exportJson'
+import { exportBackup, exportFileName, exportSharing, fileSlug, sharedContent } from '../../src/import-export/exportJson'
 import { planImport } from '../../src/import-export/importJson'
 import { clone, libraryFrom, readRaw } from './helpers/fixtures'
+import { withProject } from './helpers/projects'
 
 const createdAt = '2026-12-27T19:08:00Z'
 
@@ -35,7 +36,7 @@ describe('backup export', () => {
     const out = exportBackup(libraryFrom(), { createdAt })
     expect(out.endsWith('}\n')).toBe(true)
     expect(out).not.toMatch(/\r|\t|^\ufeff/)
-    expect(out.split('\n')[1]).toBe('  "schemaVersion": "1.5",')
+    expect(out.split('\n')[1]).toBe('  "schemaVersion": "1.6",')
   })
   it('validates against the schema and domain checks', () => {
     const doc = JSON.parse(exportBackup(libraryFrom('valid/backup-large.json'), { createdAt }))
@@ -125,7 +126,7 @@ describe('sharing export', () => {
     expect(out).not.toContain('"sourceReference":')
     expect(out).not.toContain('"name": "Ola')
     const doc = JSON.parse(out)
-    expect(doc.header).toMatchObject({ fileType: 'sharing', redacted: true, redactedFields: ['author.name', 'sourceReference'] })
+    expect(doc.header).toMatchObject({ fileType: 'sharing', redacted: true, redactedFields: ['author.name', 'drafts', 'sourceReference'] })
     expect(ajvValidator.validateDocument(doc).issues).toEqual([])
     expect(validateDomain(doc)).toEqual([])
     // Titles/roles are kept
@@ -135,8 +136,8 @@ describe('sharing export', () => {
   it('only anonymised', () => {
     const d = data()
     const doc = JSON.parse(exportSharing(d, { anonymiseAuthor: true, createdAt }))
-    expect(doc.header.redactedFields).toEqual(['author.name'])
-    expect(doc.requirementVersions.filter((v: { sourceReference?: string }) => v.sourceReference)).toHaveLength(sources(d).length)
+    expect(doc.header.redactedFields).toEqual(['author.name', 'drafts'])
+    expect(doc.requirementVersions.filter((v: { sourceReference?: string }) => v.sourceReference)).toHaveLength(sources(sharedContent(d).data).length)
     for (const n of names(d)) expect(JSON.stringify(doc)).not.toContain(n)
   })
 
@@ -144,16 +145,39 @@ describe('sharing export', () => {
     const d = data()
     const out = exportSharing(d, { omitSourceReferences: true, createdAt })
     const doc = JSON.parse(out)
-    expect(doc.header.redactedFields).toEqual(['sourceReference'])
+    expect(doc.header.redactedFields).toEqual(['drafts', 'sourceReference'])
     expect(out).not.toContain('"sourceReference":')
     expect(names(doc).size).toBe(names(d).size)
   })
 
-  it('without options is a non-redacted sharing file', () => {
+  it('without options only drafts (and projects) are removed', () => {
     const doc = JSON.parse(exportSharing(data(), { createdAt }))
+    expect(doc.header).toMatchObject({ fileType: 'sharing', redacted: true, redactedFields: ['drafts'] })
+    expect(ajvValidator.validateDocument(doc).valid).toBe(true)
+  })
+
+  it('a library with only published content and no projects is a non-redacted sharing file', () => {
+    const d = data()
+    const published = sharedContent(d).data
+    const doc = JSON.parse(exportSharing(published, { createdAt }))
     expect(doc.header).toMatchObject({ fileType: 'sharing', redacted: false })
     expect(doc.header.redactedFields).toBeUndefined()
-    expect(ajvValidator.validateDocument(doc).valid).toBe(true)
+  })
+
+  it('never shares drafts, and leaves out projects unless asked', () => {
+    const d = withProject(libraryFrom('valid/backup-large.json'))
+    expect(d.requirementVersions.some((v) => v.status === 'draft')).toBe(true)
+    const doc = JSON.parse(exportSharing(d, { createdAt }))
+    expect(doc.requirementVersions.every((v: { status: string }) => v.status === 'published')).toBe(true)
+    expect(doc.packageVersions.every((v: { status: string }) => v.status === 'published')).toBe(true)
+    expect(doc.projects).toEqual([])
+    expect(doc.projectBaselines ?? []).toEqual([])
+    expect(doc.header.redactedFields).toEqual(['drafts', 'projects'])
+    expect(validateDomain(doc)).toEqual([])
+    const withProjects = JSON.parse(exportSharing(d, { createdAt, includeProjects: true }))
+    expect(withProjects.projects.length).toBe(d.projects.length)
+    expect(withProjects.header.redactedFields).toEqual(['drafts'])
+    expect(validateDomain(withProjects)).toEqual([])
   })
 
   it('replaces a name-only author with a title so the schema still holds', () => {
@@ -180,8 +204,15 @@ describe('sharing export', () => {
 describe('file names', () => {
   it('uses prefix, kind and UTC date', () => {
     const d = libraryFrom()
-    expect(exportFileName(d, 'backup', '2026-12-27T23:30:00Z')).toBe('NFK-backup-2026-12-27.json')
-    expect(exportFileName(d, 'sharing', new Date('2026-01-02T00:00:00Z'))).toBe('NFK-sharing-2026-01-02.json')
+    const at = new Date(2027, 0, 1, 13, 1)
+    const slug = fileSlug(d.library.name)
+    expect(exportFileName(d, 'backup', at)).toBe(`${slug}-sikkerhetskopi-2027-01-01-1301.json`)
+    expect(exportFileName(d, 'sharing', at)).toBe(`${slug}-deling-2027-01-01-1301.json`)
+    const org = { library: { ...d.library, name: 'SD-krav', organization: 'Bergen kommune, Etat for bygg og eiendom' } }
+    expect(exportFileName(org, 'backup', at)).toBe('bergen-kommune-etat-for-bygg-og-eiendom-sd-krav-sikkerhetskopi-2027-01-01-1301.json')
+    expect(fileSlug('Ærlig Øst Å/B   ')).toBe('aerlig-ost-a-b')
+    expect(fileSlug('x'.repeat(60))).toHaveLength(40)
+    expect(exportFileName({ library: { ...d.library, name: '***' } }, 'backup', at)).toMatch(new RegExp(`^${d.library.prefix.toLowerCase()}-sikkerhetskopi-`))
   })
 })
 

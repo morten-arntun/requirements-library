@@ -79,6 +79,7 @@ Identity and lifecycle only (ReqIF `SpecObject`).
 | `primarySubjectAreaId` | uuid | yes | Must be a top-level category |
 | `categoryIds` | uuid[] | no | Unique items, sorted. Additional categories for search |
 | `lifecycle` | `LifecycleEvent[]` | no | Ordered withdraw/reactivate history, see below. Empty or absent = active |
+| `origin` | `Origin` | no | Since 1.6. «Opprinnelse»: where the requirement was fetched from with «Hent krav fra andre»: `libraryId`, `libraryName`, optional `organization`, `requirementId`, `code` and `versionNumber` in the source, and `importedAt`. Set once on import and kept on later imports and re-shares; never edited |
 | `createdAt` | date-time | yes | |
 | `lastChange` | date-time | yes | |
 

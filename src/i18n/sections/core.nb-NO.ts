@@ -126,6 +126,8 @@ export const coreNbNO: { readonly [K in keyof typeof coreEn]: string } = {
   'help.where.a': 'Bare i denne nettleseren på denne PC-en (IndexedDB), eventuelt også i en koblet bibliotekfil på disk. Ingenting sendes til en server. Tømmer du nettstedsdata, eller bruker du en annen nettleser eller profil, ser du ikke biblioteket.',
   'help.backup.q': 'Hvordan tar jeg sikkerhetskopi?',
   'help.backup.a': 'Gå til Import/eksport og velg «Eksporter komplett sikkerhetskopi». Toppfeltet viser når du sist eksporterte. Ta kopi jevnlig, særlig før større endringer og under betatesting.',
+  'help.fileTypes.q': 'Hva er forskjellen på sikkerhetskopi og delingsfil?',
+  'help.fileTypes.a': 'En sikkerhetskopi har alt i biblioteket ditt, med historikk og prosjekter, og er det du bruker for å gjenopprette eller flytte til en annen PC. En delingsfil er til andre: de kan hente krav og kravpakker fra den, men den har aldri utkast, har bare prosjekter hvis du velger det, kan mangle forfatternavn og kildehenvisninger og kan ikke gjenopprette et bibliotek. Filnavnet viser typen, f.eks. …-sikkerhetskopi-2027-01-01-1301.json eller …-deling-….json.',
   'help.move.q': 'Hvordan flytter jeg biblioteket til en annen PC eller nettleser?',
   'help.move.a': 'Eksporter en komplett sikkerhetskopi, og importer filen på den nye maskinen under Import/eksport. Du får se en forhåndsvisning før noe endres. Alternativt kan begge peke til samme koblede bibliotekfil.',
   'help.linked.q': 'Hva er en koblet bibliotekfil?',

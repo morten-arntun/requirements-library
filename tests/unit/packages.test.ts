@@ -153,9 +153,11 @@ describe('editing drafts', () => {
     expect(codes(addRequirementReference(data, versionId, [], RV.acDraft))).toEqual(['pkg.error.notPublished'])
     expect(codes(addRequirementReference(data, versionId, [], RV.draftOnly))).toEqual(['pkg.error.notPublished'])
     expect(codes(addRequirementReference(data, versionId, [], id('fff')))).toEqual(['pkg.error.notFound'])
-    // The domain check behind apply() rejects a draft reference too
-    const bad: ChangeSet = { upsert: { packageVersions: [{ ...pv(data, versionId), items: [{ kind: 'requirement', requirementVersionId: RV.acDraft }] }] } }
-    expect(changeErrors(data, bad).map((i) => i.code)).toContain('domain.packageReferencesDraft')
+    // A draft package may hold a draft reference (e.g. from import), but a published one may not
+    const draft: ChangeSet = { upsert: { packageVersions: [{ ...pv(data, versionId), items: [{ kind: 'requirement', requirementVersionId: RV.acDraft }] }] } }
+    expect(changeErrors(data, draft).map((i) => i.code)).not.toContain('domain.packageReferencesDraft')
+    const withDraft = applyChangeSet(data, draft)
+    expect(codes(publishPackageVersion(withDraft, versionId, 'Ny', author, LATER))).toEqual(['pkg.error.draftRequirements'])
   })
 
   it('allows a requirement version at most once (and a requirement only once)', () => {

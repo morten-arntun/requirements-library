@@ -159,6 +159,7 @@ export const packagesEn = {
   'pkg.error.titleRequired': 'A section title is required.',
   'pkg.error.commentRequired': 'A revision comment is required.',
   'pkg.error.emptyPackage': 'Add at least one requirement before publishing.',
+  'pkg.error.draftRequirements': '{count} requirements in the package are still drafts. Approve them in Review before publishing the package.',
   'pkg.error.draftExists': 'This package already has a draft. Only one draft is allowed at a time.',
   'pkg.error.noPublishedVersion': 'This package has no published version.',
   'pkg.error.noDraft': 'This package has no draft.',

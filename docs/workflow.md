@@ -35,7 +35,7 @@ Package versions are versioned exactly like requirements; there is no manual loc
 2. Create, edit and revise requirements in the app; drafts are saved locally automatically.
 3. Publish a revision with a mandatory revision comment.
 4. Export a complete JSON backup and store the file in a suitable place (e.g. OneDrive/SharePoint if approved).
-5. Optionally export per-subject JSON files for GitHub and upload them manually.
+5. Optionally keep the linked library file in a Git working copy and commit it ([git-sync.md](git-sync.md)).
 
 ## Mandatory File Validation
 
@@ -89,9 +89,13 @@ Imported text must never be interpreted as unsanitised HTML or JavaScript. Also 
 
 ## Importing Requirements and Packages
 
-Import/eksport › Import has two choices: «Fullt bibliotek (gjenoppretting)» (unchanged restore) and «Krav og kravpakker». The second accepts a backup, sharing file or per-subject ZIP, also from another library, and never imports projects or baselines (`src/import-export/bundle.ts`).
+Import/eksport › Import has two choices (`src/import-export/bundle.ts`, `src/ui/import-export/ImportPanel.tsx`):
 
-- «Aktive krav som Utkast til gjennomgang» (default): each active requirement becomes a new draft with a new ID, no code, version 1, the content of its latest published version, the current author, and the original code as source reference when none is set. Withdrawn requirements are skipped. Subject areas are matched to local ones by subject prefix, then name. Packages become new draft packages with the same sections but without requirement lines (packages may only reference published versions); a code already in use gets a suffix (`-2`). The same file can be imported again; the duplicate check shows repeated titles.
-- «Som de er»: IDs, codes, versions and history are kept, using the normal merge rules.
+- **«Gjenopprett mitt bibliotek»**: this library's own complete backup, taken unchanged with history and projects (restore or move to another PC). A sharing file (`fileType: sharing` or `redacted`) and, when a library exists, a backup with another `libraryId` are refused with a button to «Hent krav fra andre».
+- **«Hent krav fra andre»**: a backup or sharing file of another library. Only published versions are taken; the source's drafts, projects and baselines never are. The preview shows the source (organisation · library) and:
+  - **Velg innhold:** check boxes per package and per subject area. A chosen package always brings every requirement version it references, also from unchosen subject areas; a chosen subject area brings all its requirements. Categories in use and their parents come along.
+  - **Ditt bibliotek:** with no library in this browser, a name, prefix and optional organisation are required, and the content goes into that new library, never under the source's identity.
+  - **«Bare siste versjon, som utkast»** (default): each active requirement becomes a new draft with a new ID, no code, version 1, the content of its latest published version, the current author, and the original code as source reference when none is set. Withdrawn requirements are skipped. **Koble fagområder** maps each source subject area to a local one or «Opprett nytt fagområde» (suggested by ID, subject prefix or name), so codes get your prefixes when published. Packages become new draft packages with the same sections but without requirement lines.
+  - **«Med historikk»**: all published versions with the source's IDs, codes, authors and dates, using the normal merge rules.
 
-Both choices and restores can also read the file from an HTTPS URL («eller fra URL»). The server must allow CORS (raw GitHub files, GitHub Pages, public share links); `github.com/.../blob/...` links are turned into the raw file. No credentials are sent, and the size limit applies while downloading. The Content Security Policy allows `connect-src https:` for this.
+Both choices can also read the file from an HTTPS URL («eller fra URL»). The server must allow CORS (raw GitHub files, GitHub Pages, public share links); `github.com/.../blob/...` links are turned into the raw file. No credentials are sent, and the size limit applies while downloading. The Content Security Policy allows `connect-src https:` for this.

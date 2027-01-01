@@ -1,0 +1,164 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://reqlib.invalid/schemas/1.5/requirement-version.schema.json",
+  "title": "RequirementVersion",
+  "description": "Content of a requirement at one point in time. Immutable once published.",
+  "type": "object",
+  "required": [
+    "id",
+    "requirementId",
+    "versionNumber",
+    "status",
+    "title",
+    "text",
+    "obligation",
+    "author",
+    "createdAt",
+    "lastChange"
+  ],
+  "properties": {
+    "id": {
+      "$ref": "common.schema.json#/$defs/uuid"
+    },
+    "requirementId": {
+      "$ref": "common.schema.json#/$defs/uuid"
+    },
+    "versionNumber": {
+      "$ref": "common.schema.json#/$defs/positiveInteger"
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "published"
+      ]
+    },
+    "title": {
+      "$ref": "common.schema.json#/$defs/singleLine"
+    },
+    "text": {
+      "$ref": "common.schema.json#/$defs/plainText"
+    },
+    "obligation": {
+      "enum": [
+        "shall",
+        "should"
+      ]
+    },
+    "verificationMethod": {
+      "description": "Planned verification method for this revision, not a verification result. Omit if unspecified.",
+      "enum": ["inspection", "analysis", "demonstration", "test", "document_review"]
+    },
+    "contentBlocks": {
+      "type": "array",
+      "description": "Supplementary tables and static SVG figures in reading order. Figures must also pass the static SVG policy (docs/svg.md); JSON Schema alone is not sufficient.",
+      "items": { "oneOf": [{ "$ref": "#/$defs/tableBlock" }, { "$ref": "#/$defs/figureBlock" }] }
+    },
+    "blockReferences": {
+      "type": "array",
+      "description": "References into this revision's block list at Unicode code point offsets.",
+      "items": {
+        "type": "object",
+        "required": ["offset", "blockId"],
+        "properties": {
+          "offset": { "type": "integer", "minimum": 0 },
+          "blockId": { "$ref": "common.schema.json#/$defs/uuid" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "sourceReference": {
+      "$ref": "common.schema.json#/$defs/singleLine",
+      "description": "Free text or URL. Can be omitted in sharing exports."
+    },
+    "author": {
+      "$ref": "common.schema.json#/$defs/author"
+    },
+    "revisionComment": {
+      "$ref": "common.schema.json#/$defs/plainText"
+    },
+    "createdAt": {
+      "$ref": "common.schema.json#/$defs/dateTime"
+    },
+    "publishedAt": {
+      "$ref": "common.schema.json#/$defs/dateTime"
+    },
+    "lastChange": {
+      "$ref": "common.schema.json#/$defs/dateTime"
+    }
+  },
+  "if": {
+    "type": "object",
+    "properties": {
+      "status": {
+        "const": "published"
+      }
+    }
+  },
+  "then": {
+    "type": "object",
+    "properties": {
+      "contentBlocks": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": ["title", "role"],
+          "if": { "required": ["captionMode"], "properties": { "captionMode": { "const": "custom" } } },
+          "then": { "required": ["captionText"] }
+        }
+      }
+    },
+    "required": [
+      "revisionComment",
+      "publishedAt"
+    ]
+  },
+  "else": {
+    "type": "object",
+    "properties": {
+      "publishedAt": false
+    }
+  },
+  "$defs": {
+    "tableBlock": {
+      "title": "TableBlock",
+      "type": "object",
+      "required": ["id", "type", "rows"],
+      "properties": {
+        "id": { "$ref": "common.schema.json#/$defs/uuid" },
+        "type": { "const": "table" },
+        "title": { "$ref": "common.schema.json#/$defs/singleLine" },
+        "role": { "enum": ["normative", "informative"] },
+        "captionMode": { "enum": ["auto", "custom"] },
+        "captionText": { "$ref": "common.schema.json#/$defs/singleLine" },
+        "headings": { "$ref": "#/$defs/cells" },
+        "rows": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/cells" } }
+      },
+      "if": { "required": ["captionText"] },
+      "then": { "required": ["captionMode"], "properties": { "captionMode": { "const": "custom" } } },
+      "additionalProperties": false
+    },
+    "figureBlock": {
+      "title": "FigureBlock",
+      "description": "Static SVG illustration, rendered only as an isolated image. sanitizationVersion records the policy that accepted the drawing and grants no privileges.",
+      "type": "object",
+      "required": ["id", "type", "format", "content", "sanitizationVersion"],
+      "properties": {
+        "id": { "$ref": "common.schema.json#/$defs/uuid" },
+        "type": { "const": "illustration" },
+        "format": { "const": "svg" },
+        "title": { "$ref": "common.schema.json#/$defs/singleLine" },
+        "role": { "enum": ["normative", "informative"] },
+        "captionMode": { "enum": ["auto", "custom"] },
+        "captionText": { "$ref": "common.schema.json#/$defs/singleLine" },
+        "altText": { "$ref": "common.schema.json#/$defs/singleLine", "description": "Short text alternative for the drawing. Falls back to the title." },
+        "content": { "type": "string", "minLength": 1, "maxLength": 262144 },
+        "sanitizationVersion": { "type": "string", "pattern": "^svg-static-[1-9][0-9]*$" }
+      },
+      "if": { "required": ["captionText"] },
+      "then": { "required": ["captionMode"], "properties": { "captionMode": { "const": "custom" } } },
+      "additionalProperties": false
+    },
+    "cells": { "type": "array", "minItems": 1, "items": { "type": "string" } }
+  },
+  "unevaluatedProperties": false
+}

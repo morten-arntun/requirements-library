@@ -1,7 +1,7 @@
 {
   "name": "requirements-library",
   "private": true,
-  "version": "0.5.0",
+  "version": "0.6.0",
   "type": "module",
   "scripts": {
     "generate": "tsx scripts/generate.ts",
@@ -26,7 +26,6 @@
   "dependencies": {
     "dexie": "^4.4.7",
     "docx": "^9.22.0",
-    "fflate": "^0.8.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
@@ -51,7 +50,8 @@
     "tsx": "^4.23.16",
     "typescript": "~7.1.2",
     "vite": "^8.4.5",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "fflate": "^0.8.4"
   },
   "license": "MIT"
 }
