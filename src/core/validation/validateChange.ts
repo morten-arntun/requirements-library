@@ -13,7 +13,7 @@
  */
 import { applyChangeSet } from '../changeset'
 import { emptyCollections, GENERATOR, SCHEMA_VERSION, type AppConfig, type LibraryData, type LibraryDocument } from '../models'
-import type { ChangeSet } from '../../storage/repository'
+import type { ChangeSet } from '../changeset'
 import { error } from './issues'
 import type { SchemaValidator, ValidationIssue } from './schemaValidator'
 import { validateDomain } from './validateDomain'

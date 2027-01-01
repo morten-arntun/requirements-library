@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { config } from '../../config.generated'
-import { ENVIRONMENT } from '../../core/environment'
+import { ENVIRONMENT } from '../../environment'
 import type { LibraryData } from '../../core/models'
 import { nowUtc } from '../../core/time'
 import type { ValidationIssue } from '../../core/validation/schemaValidator'

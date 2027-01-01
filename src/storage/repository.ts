@@ -1,4 +1,5 @@
 import type { LibraryData } from '../core/models'
+import type { ChangeSet } from '../core/changeset'
 
 /**
  * Shared storage interface. Only the IndexedDB adapter is implemented in the MVP.
@@ -26,11 +27,5 @@ export interface Repository {
   clear(): Promise<void>
 }
 
-type Collections = Omit<LibraryData, 'library'>
-export type CollectionName = keyof Collections
-
-export interface ChangeSet {
-  library?: LibraryData['library']
-  upsert?: { [K in CollectionName]?: Collections[K] }
-  delete?: { [K in CollectionName]?: string[] }
-}
+// The change format belongs to the core; re-exported here for storage adapters.
+export type { ChangeSet, CollectionName } from '../core/changeset'

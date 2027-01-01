@@ -8,7 +8,7 @@
  * - Collections are sorted per docs/data-model.md "Formatting Conventions".
  * Package tree items keep their user-defined order.
  */
-import { SCHEMA_VERSION, type DocumentHeader, type LibraryData, type LibraryDocument, type ProjectDocument } from '../core/models'
+import { SCHEMA_VERSION, type DocumentHeader, type LibraryData, type LibraryDocument, type ProjectDocument } from '../models'
 
 /** Property order per entity. Must match the `properties` order in schemas/ (checked by a test). */
 export const KEY_ORDER = {

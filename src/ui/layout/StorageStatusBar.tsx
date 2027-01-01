@@ -1,4 +1,4 @@
-import { ENVIRONMENT, type Environment } from '../../core/environment'
+import { ENVIRONMENT, type Environment } from '../../environment'
 import { formatDateTime } from '../../core/time'
 import type { StorageStatus } from '../../storage/repository'
 import { cx } from '../components'

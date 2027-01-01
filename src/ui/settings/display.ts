@@ -1,4 +1,4 @@
-import { storageKey } from '../../core/environment'
+import { storageKey } from '../../environment'
 import { useCallback, useSyncExternalStore } from 'react'
 
 /**

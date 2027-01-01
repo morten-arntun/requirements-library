@@ -11,7 +11,7 @@ import type { Author, LibraryData, Project, ProjectBaseline, ProjectEntry, Revie
 import { error } from '../../core/validation/issues'
 import type { ValidationIssue } from '../../core/validation/schemaValidator'
 import { newId, nowUtc } from '../../core/time'
-import type { ChangeSet } from '../../storage/repository'
+import type { ChangeSet } from '../../core/changeset'
 import { latestPublishedPackageVersion } from '../packages/queries'
 import {
   baselinesOf,

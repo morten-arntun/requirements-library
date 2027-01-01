@@ -10,10 +10,10 @@
  * Pure functions; the input is never mutated. The same package version migration is used
  * by the IndexedDB upgrade (src/storage/indexeddb/db.ts).
  */
-import { SCHEMA_VERSION } from '../core/models'
-import { error } from '../core/validation/issues'
-import { countObjects } from '../core/validation/validateHistory'
-import type { SchemaValidator, ValidationIssue } from '../core/validation/schemaValidator'
+import { SCHEMA_VERSION } from '../models'
+import { error } from '../validation/issues'
+import { countObjects } from '../validation/validateHistory'
+import type { SchemaValidator, ValidationIssue } from '../validation/schemaValidator'
 
 /** Older file format versions that can be migrated to SCHEMA_VERSION. */
 export const MIGRATABLE_SCHEMA_VERSIONS = ['1.0', '1.1', '1.2', '1.3', '1.4', '1.5'] as const

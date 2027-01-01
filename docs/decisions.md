@@ -88,5 +88,5 @@ Validation error messages shown to the user are produced through the language pa
 ### File Format 1.1 (0.13)
 
 - Package versions are published instead of locked, so packages, requirements and project baselines share one versioning model (`draft` → `published`, immutable, mandatory revision comment).
-- Migrations are explicit and pure (`src/import-export/migrate.ts`); the same package version migration is used for files and for the Dexie version 1 → 2 upgrade. Only known versions are migrated; anything else is rejected.
+- Migrations are explicit and pure (`src/core/format/migrate.ts`); the same package version migration is used for files and for the Dexie version 1 → 2 upgrade. Only known versions are migrated; anything else is rejected.
 - The project file hash is computed with Web Crypto (`crypto.subtle`, SHA-256) over the canonical serialization without `contentHash`, so it is independent of formatting and key order in the file. It detects accidental or manual edits; it is not a signature.

@@ -1,7 +1,7 @@
 import { issueMessageKey } from '../../core/validation/issues'
 import type { ValidationIssue } from '../../core/validation/schemaValidator'
 import type { CollectionSummary, ImportPlan } from '../../import-export/importJson'
-import { COLLECTION_KEYS } from '../../import-export/canonical'
+import { COLLECTION_KEYS } from '../../core/format/canonical'
 import { en, type MessageKey } from '../../i18n/en'
 import type { TranslateFn } from '../i18n/I18nContext'
 

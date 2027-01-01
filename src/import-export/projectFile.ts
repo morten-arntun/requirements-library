@@ -17,7 +17,7 @@ import { ajvValidator } from '../core/validation/ajvValidator'
 import { validateBlocks } from '../core/validation/blocks'
 import type { ValidationIssue } from '../core/validation/schemaValidator'
 import { nowUtc } from '../core/time'
-import { canonicalProjectDocument, serialize } from './canonical'
+import { canonicalProjectDocument, serialize } from '../core/format/canonical'
 import { header, redactLibrary, type SharingOptions } from './exportJson'
 
 export interface ProjectFileOptions extends SharingOptions {

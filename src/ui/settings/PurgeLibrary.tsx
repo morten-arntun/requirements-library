@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ENVIRONMENT, storageKey } from '../../core/environment'
+import { ENVIRONMENT, storageKey } from '../../environment'
 import type { LibraryData } from '../../core/models'
 import { Button, Dialog, Panel } from '../components'
 import { useI18n } from '../i18n/I18nContext'

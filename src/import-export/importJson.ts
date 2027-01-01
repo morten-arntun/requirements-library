@@ -20,8 +20,8 @@ import { validateDomain } from '../core/validation/validateDomain'
 import { parseCode } from '../core/validation/validateReferences'
 import { checkFileSize, validateImport, type ImportInput, type QuarantineCandidates } from '../core/validation/validateImport'
 import { SVG_ISSUE } from '../core/validation/blocks'
-import { canonicalLibrary, COLLECTION_KEYS, fingerprint, type CollectionKey } from './canonical'
-import type { Compatibility } from './migrate'
+import { canonicalLibrary, COLLECTION_KEYS, fingerprint, type CollectionKey } from '../core/format/canonical'
+import type { Compatibility } from '../core/format/migrate'
 
 export type ChangeKind = 'new' | 'identical' | 'changed' | 'conflict'
 

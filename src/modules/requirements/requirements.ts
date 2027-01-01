@@ -6,7 +6,7 @@
 import type { Author, LibraryData, Requirement, RequirementVersion } from '../../core/models'
 import type { ValidationIssue } from '../../core/validation/schemaValidator'
 import { incompleteBlock } from '../../core/validation/blocks'
-import type { ChangeSet } from '../../storage/repository'
+import type { ChangeSet } from '../../core/changeset'
 import { activeDraft, currentPublishedVersion, formatCode, lifecycleStatus, sequenceFloor, versionsOf } from './derived'
 import { checkMultiLine, checkSingleLine, normaliseMultiLine } from './text'
 import { context, fail, failMany, type OpContext, type OpResult } from './types'

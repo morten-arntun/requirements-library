@@ -1,7 +1,7 @@
 import type { Author } from '../../core/models'
 import { newId as defaultNewId, nowUtc } from '../../core/time'
 import type { ValidationIssue } from '../../core/validation/schemaValidator'
-import type { ChangeSet } from '../../storage/repository'
+import type { ChangeSet } from '../../core/changeset'
 
 /**
  * Result of a domain operation. On success, `changes` is a ChangeSet to pass to

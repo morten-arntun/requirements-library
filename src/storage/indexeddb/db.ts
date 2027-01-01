@@ -1,4 +1,4 @@
-import { storageNamespace } from '../../core/environment'
+import { storageNamespace } from '../../environment'
 import Dexie, { type EntityTable, type Transaction } from 'dexie'
 import type {
   Category,
@@ -11,7 +11,7 @@ import type {
   Requirement,
   RequirementVersion,
 } from '../../core/models'
-import { migratePackageVersion } from '../../import-export/migrate'
+import { migratePackageVersion } from '../../core/format/migrate'
 
 export const DEFAULT_DB_NAME = storageNamespace()
 

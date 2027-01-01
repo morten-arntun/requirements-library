@@ -1,5 +1,5 @@
 import type { LibraryData } from '../models'
-import { fingerprint } from '../../import-export/canonical'
+import { fingerprint } from '../format/canonical'
 import type { ValidationIssue } from './schemaValidator'
 import { error } from './issues'
 

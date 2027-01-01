@@ -9,7 +9,7 @@ import { error, hasErrors, warning } from './issues'
 import type { SchemaValidator, ValidationIssue } from './schemaValidator'
 import { validateDomain } from './validateDomain'
 import { SVG_ISSUE } from './blocks'
-import { migrateDocument, type Compatibility } from '../../import-export/migrate'
+import { migrateDocument, type Compatibility } from '../format/migrate'
 
 export type ImportInput = string | ArrayBuffer | Uint8Array
 

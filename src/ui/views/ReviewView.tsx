@@ -8,7 +8,7 @@ import { DisplayToggles } from '../requirements/Display'
 import { useOps } from '../requirements/useOps'
 import { routeHref } from '../routing'
 import { useLibrary } from '../storage/LibraryContext'
-import { storageKey } from '../../core/environment'
+import { storageKey } from '../../environment'
 
 /** Draft IDs put on hold. Local to this browser; a new draft of the same requirement is not on hold. */
 const HELD_KEY = storageKey('review.held')

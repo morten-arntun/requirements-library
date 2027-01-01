@@ -5,7 +5,7 @@
 import { assertFiguresExportable } from './figures'
 import { GENERATOR, type DocumentHeader, type LibraryData, type RedactableField } from '../core/models'
 import { nowUtc } from '../core/time'
-import { canonicalDocument, serialize } from './canonical'
+import { canonicalDocument, serialize } from '../core/format/canonical'
 
 export interface ExportOptions {
   /** Header timestamp. Defaults to now (UTC, second precision). */

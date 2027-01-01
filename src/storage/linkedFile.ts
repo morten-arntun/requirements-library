@@ -4,7 +4,7 @@
  * IndexedDB working store. Uses the File System Access API (Chromium browsers only).
  * The file handle is kept in its own small IndexedDB database per environment.
  */
-import { storageKey } from '../core/environment'
+import { storageKey } from '../environment'
 
 export interface FileHandleLike {
   name: string
