@@ -15,9 +15,9 @@ describe('format catalogue', () => {
     }
   })
   it('lists every target after the source once, newest first, without the source notes', () => {
-    expect(upgradeEntries('1.1').map(e => e.version)).toEqual(['1.5', '1.4', '1.3', '1.2'])
-    expect(upgradeEntries('1.0').map(e => e.version)).toEqual(['1.5', '1.4', '1.3', '1.2', '1.1'])
-    expect(upgradeEntries('1.5')).toEqual([])
+    expect(upgradeEntries('1.1').map(e => e.version)).toEqual(['1.6', '1.5', '1.4', '1.3', '1.2'])
+    expect(upgradeEntries('1.0').map(e => e.version)).toEqual(['1.6', '1.5', '1.4', '1.3', '1.2', '1.1'])
+    expect(upgradeEntries('1.6')).toEqual([])
     expect(upgradeEntries('9.9')).toEqual([])
   })
   it('matches the documented 1.1 → 1.3 example with a hypothetical 1.3 importer', () => {
@@ -34,6 +34,6 @@ describe('format catalogue', () => {
     expect(() => upgradeEntries('1.0', ['1.0', '1.1', '2.0'])).toThrow(/2\.0/)
   })
   it('gives Settings the full history, newest first', () => {
-    expect(formatHistory().map(e => e.version)).toEqual(['1.5', '1.4', '1.3', '1.2', '1.1'])
+    expect(formatHistory().map(e => e.version)).toEqual(['1.6', '1.5', '1.4', '1.3', '1.2', '1.1'])
   })
 })

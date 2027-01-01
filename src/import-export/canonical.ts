@@ -17,7 +17,8 @@ export const KEY_ORDER = {
   generator: ['name', 'version'],
   library: ['id', 'name', 'prefix', 'organization', 'description', 'createdAt', 'lastChange'],
   category: ['id', 'name', 'parentId', 'subjectPrefix', 'nextSequenceNumber', 'description', 'lastChange'],
-  requirement: ['id', 'code', 'primarySubjectAreaId', 'categoryIds', 'lifecycle', 'createdAt', 'lastChange'],
+  requirement: ['id', 'code', 'primarySubjectAreaId', 'categoryIds', 'lifecycle', 'origin', 'createdAt', 'lastChange'],
+  origin: ['libraryId', 'libraryName', 'organization', 'requirementId', 'code', 'versionNumber', 'importedAt'],
   lifecycleEvent: ['status', 'comment', 'author', 'at'],
   author: ['name', 'title'],
   requirementVersion: ['id', 'requirementId', 'versionNumber', 'status', 'title', 'text', 'obligation', 'verificationMethod', 'contentBlocks', 'blockReferences', 'sourceReference', 'author', 'revisionComment', 'createdAt', 'publishedAt', 'lastChange'],
@@ -83,6 +84,7 @@ export const canonical = {
     pick(v, KEY_ORDER.requirement, {
       categoryIds: optionalArray((a) => [...new Set(a as string[])].sort(cmp)),
       lifecycle: optionalArray((a) => a.map((e) => pick(e, KEY_ORDER.lifecycleEvent, { author }))),
+      origin: (o: unknown) => pick(o, KEY_ORDER.origin),
     }),
   requirementVersion: (v: unknown) => pick(v, KEY_ORDER.requirementVersion, {
     author,

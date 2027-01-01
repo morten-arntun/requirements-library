@@ -84,14 +84,23 @@ describe('ordered migrations on a temporary copy', () => {
   })
 })
 
-describe('file format migration 1.0 -> 1.1 -> 1.2 -> 1.3 -> 1.4 -> 1.5', () => {
+describe('file format migration 1.0 -> 1.1 -> 1.2 -> 1.3 -> 1.4 -> 1.5 -> 1.6', () => {
+  it('imports 1.5 unchanged and rejects origin under the old contract', () => {
+    const original = readRaw('legacy-1.5/backup-full.json')
+    const doc = JSON.parse(original)
+    const p = plan(original)
+    expect(p.result!.requirements).toEqual(doc.requirements)
+    expect(p.warnings).toContainEqual(expect.objectContaining({ code: 'import.migrated', params: { from: '1.5', to: '1.6' } }))
+    const r = { ...doc.requirements[0], origin: { libraryId: doc.library.id, libraryName: 'X', importedAt: '2027-01-01T00:00:00Z' } }
+    expect(plan(JSON.stringify({ ...doc, requirements: [r, ...doc.requirements.slice(1)] })).ok).toBe(false)
+  })
   it('imports 1.4 unchanged and rejects the new optional fields under the old contract', () => {
     const original = readRaw('legacy-1.4/backup-full.json')
     const doc = JSON.parse(original)
     const p = plan(original)
     expect(p.result!.library).toEqual(doc.library)
     expect(p.result!.packageVersions).toEqual(doc.packageVersions)
-    expect(p.warnings).toContainEqual(expect.objectContaining({ code: 'import.migrated', params: { from: '1.4', to: '1.5' } }))
+    expect(p.warnings).toContainEqual(expect.objectContaining({ code: 'import.migrated', params: { from: '1.4', to: '1.6' } }))
     expect(plan(JSON.stringify({ ...doc, library: { ...doc.library, organization: 'Bergen kommune' } })).ok).toBe(false)
   })
   it('imports 1.3 unchanged and rejects a figure block under the old contract', () => {
@@ -99,7 +108,7 @@ describe('file format migration 1.0 -> 1.1 -> 1.2 -> 1.3 -> 1.4 -> 1.5', () => {
     const doc = JSON.parse(original)
     const p = plan(original)
     expect(p.result!.requirementVersions).toEqual(doc.requirementVersions)
-    expect(p.warnings).toContainEqual(expect.objectContaining({ code: 'import.migrated', params: { from: '1.3', to: '1.5' } })) // via 1.4
+    expect(p.warnings).toContainEqual(expect.objectContaining({ code: 'import.migrated', params: { from: '1.3', to: '1.6' } })) // via 1.4 and 1.5
     doc.requirementVersions[0].contentBlocks = [{ id: '0d0c0000-0000-4000-8000-0000000000f1', type: 'illustration', format: 'svg', content: '<svg xmlns="http://www.w3.org/2000/svg"/>', sanitizationVersion: 'svg-static-1' }]
     expect(plan(JSON.stringify(doc)).ok).toBe(false)
   })
@@ -139,7 +148,7 @@ describe('file format migration 1.0 -> 1.1 -> 1.2 -> 1.3 -> 1.4 -> 1.5', () => {
     const original = readRaw('legacy-1.1/backup-full.json')
     const result = plan(original)
     expect(result.ok).toBe(true)
-    expect(result.compatibility).toMatchObject({ source: '1.1', current: '1.5', state: 'upgrade_available' })
+    expect(result.compatibility).toMatchObject({ source: '1.1', current: '1.6', state: 'upgrade_available' })
     expect(result.result!.requirementVersions).toEqual(JSON.parse(original).requirementVersions)
   })
   it('accepts only predefined verification methods and preserves each in backups', () => {
@@ -157,7 +166,7 @@ describe('file format migration 1.0 -> 1.1 -> 1.2 -> 1.3 -> 1.4 -> 1.5', () => {
     expect(plan(JSON.stringify(doc)).ok).toBe(false)
   })
   it('registers all older versions', () => {
-    expect(MIGRATABLE_SCHEMA_VERSIONS).toEqual(['1.0', '1.1', '1.2', '1.3', '1.4'])
+    expect(MIGRATABLE_SCHEMA_VERSIONS).toEqual(['1.0', '1.1', '1.2', '1.3', '1.4', '1.5'])
   })
   it('migrates a package version: locked -> published, lockedAt -> publishedAt in the same key position', () => {
     const pv = { id: 'x', status: 'locked', revisionComment: 'c', createdAt: 'a', lockedAt: 'b', lastChange: 'b' }
@@ -184,13 +193,13 @@ describe('file format migration 1.0 -> 1.1 -> 1.2 -> 1.3 -> 1.4 -> 1.5', () => {
   })
 
   for (const f of legacy) {
-    it(`imports legacy ${f} and exports it as the 1.5 fixture`, () => {
+    it(`imports legacy ${f} and exports it as the 1.6 fixture`, () => {
       const raw = readRaw('legacy-1.0/' + f)
       expect(JSON.parse(raw).schemaVersion).toBe('1.0')
       const p = plan(raw)
       expect(p.issues).toEqual([])
       expect(p.ok).toBe(true)
-      expect(p.warnings).toContainEqual(expect.objectContaining({ path: '/schemaVersion', code: 'import.migrated', params: { from: '1.0', to: '1.5' } }))
+      expect(p.warnings).toContainEqual(expect.objectContaining({ path: '/schemaVersion', code: 'import.migrated', params: { from: '1.0', to: '1.6' } }))
       expect(JSON.stringify(p.result)).not.toMatch(/locked/)
       const expected = readRaw('valid/' + f)
       const doc = JSON.parse(expected)

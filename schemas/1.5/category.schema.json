@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://reqlib.invalid/schemas/1.5/category.schema.json",
+  "title": "Category",
+  "description": "A category. Without parentId it is a subject area.",
+  "type": "object",
+  "required": [
+    "id",
+    "name",
+    "lastChange"
+  ],
+  "properties": {
+    "id": {
+      "$ref": "common.schema.json#/$defs/uuid"
+    },
+    "name": {
+      "$ref": "common.schema.json#/$defs/singleLine",
+      "description": "Category name (user data, not translated)."
+    },
+    "parentId": {
+      "$ref": "common.schema.json#/$defs/uuid",
+      "description": "Parent category. Absent for subject areas."
+    },
+    "subjectPrefix": {
+      "$ref": "common.schema.json#/$defs/subjectPrefix",
+      "description": "Subject areas only."
+    },
+    "nextSequenceNumber": {
+      "$ref": "common.schema.json#/$defs/positiveInteger",
+      "description": "Subject areas only. Next number to assign; never decreases."
+    },
+    "description": {
+      "$ref": "common.schema.json#/$defs/plainText"
+    },
+    "lastChange": {
+      "$ref": "common.schema.json#/$defs/dateTime"
+    }
+  },
+  "if": {
+    "not": {
+      "type": "object",
+      "required": [
+        "parentId"
+      ]
+    }
+  },
+  "then": {
+    "type": "object",
+    "required": [
+      "subjectPrefix",
+      "nextSequenceNumber"
+    ]
+  },
+  "else": {
+    "type": "object",
+    "properties": {
+      "subjectPrefix": false,
+      "nextSequenceNumber": false
+    }
+  },
+  "unevaluatedProperties": false
+}

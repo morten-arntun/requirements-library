@@ -121,3 +121,22 @@ describe('drafts mode keeps package contents', () => {
     expect(all.every((r) => ids.has(r))).toBe(true)
   })
 })
+
+describe('origin («Opprinnelse»)', () => {
+  it('is set on every imported requirement in both modes, and an earlier origin is kept', async () => {
+    const { buildDemoLibrary } = await import('../../src/demo/demoLibrary')
+    const d = buildDemoLibrary()
+    const doc = { ...d, header: { fileType: 'backup', libraryId: d.library.id } } as unknown as LibraryDocument
+    for (const mode of ['asIs', 'drafts'] as const) {
+      const b = toBundle(doc, { mode, author, now: '2027-01-01T00:00:00Z', newId })
+      expect(b.requirements.length).toBeGreaterThan(0)
+      for (const r of b.requirements) expect(r.origin).toMatchObject({ libraryId: d.library.id, libraryName: d.library.name, importedAt: '2027-01-01T00:00:00Z' })
+    }
+    const earlier = { libraryId: '0d0c0000-0000-4000-8000-0000000000aa', libraryName: 'Statsbygg', importedAt: '2026-06-01T00:00:00Z' }
+    const chained = { ...doc, requirements: doc.requirements.map((r) => ({ ...r, origin: earlier })) } as LibraryDocument
+    for (const mode of ['asIs', 'drafts'] as const) {
+      const b = toBundle(chained, { mode, author, now: '2027-01-01T00:00:00Z', newId })
+      expect(b.requirements.every((r) => r.origin === earlier || JSON.stringify(r.origin) === JSON.stringify(earlier))).toBe(true)
+    }
+  })
+})

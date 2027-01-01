@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://reqlib.invalid/schemas/1.5/requirement.schema.json",
+  "$id": "https://reqlib.invalid/schemas/1.6/requirement.schema.json",
   "title": "Requirement",
   "description": "Identity, classification and lifecycle of a requirement (ReqIF SpecObject). Content lives in RequirementVersion.",
   "type": "object",
@@ -34,6 +34,10 @@
       },
       "description": "Withdraw/reactivate history. Absent or empty means active."
     },
+    "origin": {
+      "$ref": "#/$defs/origin",
+      "description": "Where the requirement was imported from («Opprinnelse»). Set by «Hent krav fra andre»; kept unchanged on later imports."
+    },
     "createdAt": {
       "$ref": "common.schema.json#/$defs/dateTime"
     },
@@ -65,6 +69,45 @@
           "$ref": "common.schema.json#/$defs/author"
         },
         "at": {
+          "$ref": "common.schema.json#/$defs/dateTime"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "origin": {
+      "type": "object",
+      "required": [
+        "libraryId",
+        "libraryName",
+        "importedAt"
+      ],
+      "properties": {
+        "libraryId": {
+          "$ref": "common.schema.json#/$defs/uuid",
+          "description": "ID of the source library."
+        },
+        "libraryName": {
+          "$ref": "common.schema.json#/$defs/plainText",
+          "description": "Name of the source library at import."
+        },
+        "organization": {
+          "$ref": "common.schema.json#/$defs/plainText",
+          "description": "Organisasjon/utgiver of the source library at import."
+        },
+        "requirementId": {
+          "$ref": "common.schema.json#/$defs/uuid",
+          "description": "Requirement ID in the source library."
+        },
+        "code": {
+          "$ref": "common.schema.json#/$defs/requirementCode",
+          "description": "Requirement code in the source library."
+        },
+        "versionNumber": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Source version the import was based on."
+        },
+        "importedAt": {
           "$ref": "common.schema.json#/$defs/dateTime"
         }
       },

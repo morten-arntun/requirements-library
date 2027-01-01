@@ -113,7 +113,7 @@ export function ReviewView() {
         }>
           <div className="flex flex-col gap-4" data-testid="review-item">
             <DisplayToggles />
-            <VersionView version={item.draft} display />
+            <VersionView version={item.draft} display origin={item.requirement.origin} />
             <IssueList issues={issues} />
             <div className="flex flex-wrap items-center gap-2">
               <Button variant="primary" onClick={() => setDialog('publish')} disabled={busy}>{t('review.publish')} <kbd className="ml-1 text-xs opacity-75">P</kbd></Button>

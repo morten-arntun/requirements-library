@@ -24,6 +24,32 @@ export interface SharingOptions extends ExportOptions {
    * Author requires name or title. Defaults to "Anonymous". The UI may pass a translated label.
    */
   anonymousAuthorTitle?: string
+  /** Keep projects and their baselines. Default false: «Del med andre» leaves them out. */
+  includeProjects?: boolean
+}
+
+/**
+ * Published content only: draft requirement and package versions are removed, and requirements or
+ * packages with no published version go with them, together with relations to removed requirements.
+ * Projects and baselines are removed unless includeProjects is set. Never mutates the input.
+ */
+export function sharedContent(data: LibraryData, includeProjects = false): { data: LibraryData; removed: { drafts: boolean; projects: boolean } } {
+  const requirementVersions = data.requirementVersions.filter((v) => v.status === 'published')
+  const withVersion = new Set(requirementVersions.map((v) => v.requirementId))
+  const requirements = data.requirements.filter((r) => withVersion.has(r.id))
+  const packageVersions = data.packageVersions.filter((v) => v.status === 'published')
+  const withPackageVersion = new Set(packageVersions.map((v) => v.packageId))
+  const packages = data.packages.filter((p) => withPackageVersion.has(p.id))
+  const relations = data.relations.filter((r) => withVersion.has(r.sourceRequirementId) && withVersion.has(r.targetRequirementId))
+  const projects = includeProjects ? data.projects : []
+  const projectBaselines = includeProjects ? (data.projectBaselines ?? []) : []
+  return {
+    data: { ...data, requirements, requirementVersions, packages, packageVersions, relations, projects, projectBaselines },
+    removed: {
+      drafts: requirementVersions.length < data.requirementVersions.length || packageVersions.length < data.packageVersions.length,
+      projects: projects.length < data.projects.length || projectBaselines.length < (data.projectBaselines ?? []).length,
+    },
+  }
 }
 
 export function header(data: Pick<LibraryData, 'library'>, fileType: 'backup' | 'sharing' | 'project', opts: ExportOptions, redactedFields: RedactableField[]): DocumentHeader {
@@ -76,11 +102,14 @@ export function redactLibrary(data: LibraryData, opts: SharingOptions): LibraryD
 
 /** Sharing export. Marked redacted with the list of affected fields when anything is removed. */
 export function exportSharing(data: LibraryData, opts: SharingOptions = {}): string {
-  assertFiguresExportable(data, data.requirementVersions)
+  const { data: shared, removed } = sharedContent(data, opts.includeProjects)
+  assertFiguresExportable(shared, shared.requirementVersions)
   const fields: RedactableField[] = []
   if (opts.anonymiseAuthor) fields.push('author.name')
   if (opts.omitSourceReferences) fields.push('sourceReference')
-  return serialize(canonicalDocument(header(data, 'sharing', opts, fields), redactLibrary(data, opts)))
+  if (removed.drafts) fields.push('drafts')
+  if (removed.projects) fields.push('projects')
+  return serialize(canonicalDocument(header(shared, 'sharing', opts, fields), redactLibrary(shared, opts)))
 }
 
 /** Lowercase ASCII for file names: æ→ae, ø→o, å→a, other characters → «-», at most `max` characters. */

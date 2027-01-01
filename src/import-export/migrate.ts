@@ -16,7 +16,7 @@ import { countObjects } from '../core/validation/validateHistory'
 import type { SchemaValidator, ValidationIssue } from '../core/validation/schemaValidator'
 
 /** Older file format versions that can be migrated to SCHEMA_VERSION. */
-export const MIGRATABLE_SCHEMA_VERSIONS = ['1.0', '1.1', '1.2', '1.3', '1.4'] as const
+export const MIGRATABLE_SCHEMA_VERSIONS = ['1.0', '1.1', '1.2', '1.3', '1.4', '1.5'] as const
 export const SUPPORTED_FORMATS = [...MIGRATABLE_SCHEMA_VERSIONS, SCHEMA_VERSION] as const
 
 export type CompatibilityState = 'compatible' | 'upgrade_available' | 'newer_unsupported' | 'legacy_unsupported' | 'invalid_version'
@@ -133,4 +133,5 @@ export const migrateDocument = createMigrator(SUPPORTED_FORMATS, [
   { from: '1.2', to: '1.3', convert: doc => ({ ...doc, schemaVersion: '1.3' }) },
   { from: '1.3', to: '1.4', convert: doc => ({ ...doc, schemaVersion: '1.4' }) },
   { from: '1.4', to: '1.5', convert: doc => ({ ...doc, schemaVersion: '1.5' }) },
+  { from: '1.5', to: '1.6', convert: doc => ({ ...doc, schemaVersion: '1.6' }) },
 ])

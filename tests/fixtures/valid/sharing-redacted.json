@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.5",
+  "schemaVersion": "1.6",
   "header": {
     "fileType": "sharing",
     "createdAt": "2026-12-27T19:08:00Z",
@@ -12,6 +12,7 @@
     "redacted": true,
     "redactedFields": [
       "author.name",
+      "drafts",
       "sourceReference"
     ]
   },
@@ -82,20 +83,6 @@
       "createdAt": "2026-12-27T18:10:00Z",
       "publishedAt": "2026-12-27T18:20:00Z",
       "lastChange": "2026-12-27T18:20:00Z"
-    },
-    {
-      "id": "b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e",
-      "requirementId": "7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f",
-      "versionNumber": 2,
-      "status": "draft",
-      "title": "BACnet device instance numbers",
-      "text": "Each BACnet device shall have a device instance number that is unique across the site.\nThe numbering plan shall be documented.",
-      "obligation": "shall",
-      "author": {
-        "title": "BMS engineer"
-      },
-      "createdAt": "2026-12-27T18:30:00Z",
-      "lastChange": "2026-12-27T18:30:00Z"
     },
     {
       "id": "c3d4e5f6-a7b8-4c9d-8e1f-2a3b4c5d6e7f",

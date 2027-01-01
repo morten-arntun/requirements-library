@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://reqlib.invalid/schemas/1.5/project.schema.json",
+  "title": "Project",
+  "description": "A building project. Identity only; content lives in ProjectBaseline.",
+  "type": "object",
+  "required": [
+    "id",
+    "code",
+    "name",
+    "createdAt",
+    "lastChange"
+  ],
+  "properties": {
+    "id": {
+      "$ref": "common.schema.json#/$defs/uuid"
+    },
+    "code": {
+      "$ref": "common.schema.json#/$defs/projectCode"
+    },
+    "name": {
+      "$ref": "common.schema.json#/$defs/singleLine"
+    },
+    "description": {
+      "$ref": "common.schema.json#/$defs/plainText"
+    },
+    "createdAt": {
+      "$ref": "common.schema.json#/$defs/dateTime"
+    },
+    "lastChange": {
+      "$ref": "common.schema.json#/$defs/dateTime"
+    }
+  },
+  "unevaluatedProperties": false
+}

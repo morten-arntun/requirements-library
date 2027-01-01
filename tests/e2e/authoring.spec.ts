@@ -254,7 +254,7 @@ test('author, publish, revise, compare, package, publish package, export and res
   expect(doc.requirementVersions[0].contentBlocks).toBeUndefined()
   expect(doc.requirementVersions[1].contentBlocks[0]).toMatchObject({ title: 'Limits', role: 'informative', captionMode: 'custom', captionText: 'Operating range', rows: [['001.20', '']] })
   expect(doc.requirementVersions.map((v: { verificationMethod: string }) => v.verificationMethod)).toEqual(['inspection', 'test'])
-  expect(doc.schemaVersion).toBe('1.5')
+  expect(doc.schemaVersion).toBe('1.6')
   expect(doc.projects).toEqual([])
   expect(doc.projectBaselines).toEqual([])
   expect(doc.requirements.map((r: { code: string }) => r.code)).toEqual(['NFK-SD-0001'])
@@ -297,29 +297,30 @@ test('a restored backup shows its requirements after reload and opens a requirem
 test('upgrade notes show only newer versions with the newest expanded', async ({ page }) => {
   await page.goto('./#/import-export')
   const expected: Record<string, string[]> = {
-    '1.1': ['1.4: Static SVG figures', '1.3: Content blocks and tables', '1.2: Verification methods'],
-    '1.2': ['1.4: Static SVG figures', '1.3: Content blocks and tables'],
-    '1.3': ['1.4: Static SVG figures'],
-    '1.4': [],
+    '1.1': ['1.5: Organisation and responsible unit', '1.4: Static SVG figures', '1.3: Content blocks and tables', '1.2: Verification methods'],
+    '1.2': ['1.5: Organisation and responsible unit', '1.4: Static SVG figures', '1.3: Content blocks and tables'],
+    '1.3': ['1.5: Organisation and responsible unit', '1.4: Static SVG figures'],
+    '1.4': ['1.5: Organisation and responsible unit'],
+    '1.5': [],
   }
   for (const [version, older] of Object.entries(expected)) {
     await page.getByTestId('io-import-input').setInputFiles(join(import.meta.dirname, '..', 'fixtures', 'legacy-' + version, 'backup-full.json'))
     const notice = page.getByTestId('schema-status')
     await expect(notice.locator('details')).toHaveCount(older.length + 1)
-    await expect(notice.locator('details[open] summary')).toHaveText('1.5: Organisation and responsible unit')
+    await expect(notice.locator('details[open] summary')).toHaveText('1.6: Origin and sharing without drafts')
     await expect(notice.locator('details:not([open]) summary')).toHaveText(older)
   }
 })
 
-test('a file format 1.0 backup is migrated on import and exported as 1.5', async ({ page, baseURL }) => {
+test('a file format 1.0 backup is migrated on import and exported as 1.6', async ({ page, baseURL }) => {
   const problems = await watch(page, new URL(baseURL!).origin)
   const legacy = join(import.meta.dirname, '..', 'fixtures', 'legacy-1.0', 'backup-full.json')
   await page.goto('./#/import-export')
   await page.getByTestId('io-import-input').setInputFiles(legacy)
-  await expect(page.getByTestId('upgrade-path')).toContainText('1.0 → 1.1 → 1.2 → 1.3 → 1.4 → 1.5')
+  await expect(page.getByTestId('upgrade-path')).toContainText('1.0 → 1.1 → 1.2 → 1.3 → 1.4 → 1.5 → 1.6')
   await importFile(page, legacy)
   const doc = JSON.parse(await exportBackup(page))
-  expect(doc.schemaVersion).toBe('1.5')
+  expect(doc.schemaVersion).toBe('1.6')
   expect(JSON.stringify(doc)).not.toContain('locked')
   expect(normalise(JSON.stringify(doc, null, 2) + '\n')).toBe(normalise(readFileSync(fixture, 'utf8')))
   expect(problems).toEqual([])

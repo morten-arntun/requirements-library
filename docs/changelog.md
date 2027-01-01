@@ -5,6 +5,7 @@ History of the specification only. The current rules are in the other files; do 
 | Version | Date | Change |
 | --- | --- | --- |
 | Unreleased | 2026-12-31 | Wider layout: the app is capped at 1920 px instead of 1536 px, so the content area is well over 1200 px on wide screens; settings panels up to 1024 px instead of 768 px. No file format change. |
+| Unreleased | 2027-01-01 | File format 1.6: optional `origin` on requirements («Opprinnelse»), set by «Hent krav fra andre»; «Del med andre» never includes drafts and leaves out projects unless chosen (`redactedFields` `drafts` and `projects`); explicit 1.5 → 1.6 migration. |
 | Unreleased | 2026-12-31 | File format 1.5: optional `organization` on the library («Organisasjon/utgiver») and `responsibleUnit` on package versions («Ansvarlig enhet»); explicit 1.4 → 1.5 migration. |
 | Unreleased | 2026-12-30 | Package picker: filter by subject area and category, tick several requirements or «Velg alle viste» and add them to the section in one edit (`addRequirementReferences`, all or nothing). No file format change. |
 | Unreleased | 2026-12-30 | «Demomodus» in production: started from Settings → Bibliotek when no library is connected (disabled otherwise), own storage namespace `reqlib-demo`, banner on every screen, «Tilbakestill demodata» and «Avslutt demomodus». Larger demo library: 28 requirements including short quotations from Statsbygg PA 5601/5602 and Bergen kommune with sources, five packages and three projects in different states. No file format change. |

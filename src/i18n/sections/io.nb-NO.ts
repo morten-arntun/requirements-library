@@ -12,6 +12,9 @@ export const ioNbNO: { readonly [K in keyof typeof ioEn]: string } = {
   'io.export.failed': 'Eksporten mislyktes: {message}',
   'io.export.sharingHelp':
     'En fil å sende til andre, som kan hente krav og kravpakker fra den. Du kan fjerne forfatternavn og kildehenvisninger, for eksempel interne lenker. Den kan ikke brukes til å gjenopprette ditt bibliotek.',
+  'io.export.includeProjects': 'Ta med prosjekter',
+  'io.export.sharingExcludes': 'Utkast og prosjekter tas ikke med. Bare publiserte krav og kravpakker deles.',
+  'io.export.sharingExcludesDrafts': 'Utkast tas ikke med. Prosjektene tas med, med sine grunnlag.',
   'io.export.sharingOptions': 'Valg',
   'io.export.sharingNotBackup': 'En delingsfil er ikke en sikkerhetskopi og oppdaterer ikke «Sist eksportert».',
   'io.export.sharingButton': 'Eksporter for deling',
@@ -108,6 +111,8 @@ export const ioNbNO: { readonly [K in keyof typeof ioEn]: string } = {
   'io.header.comment': 'Kommentar',
   'io.redactedField.author': 'Forfatternavn',
   'io.redactedField.sourceReference': 'Kildehenvisninger',
+  'io.redactedField.drafts': 'Utkast',
+  'io.redactedField.projects': 'Prosjekter',
 
   'io.fileType.backup': 'Komplett sikkerhetskopi',
   'io.fileType.sharing': 'Delingsfil',

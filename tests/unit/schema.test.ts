@@ -55,7 +55,7 @@ describe('precompiled validator matches runtime Ajv', () => {
       expect(ajvValidator.validateDocument(doc, '1.0').valid).toBe(true)
     })
   }
-  const runtime = ajv.getSchema('https://reqlib.invalid/schemas/1.5/document.schema.json')!
+  const runtime = ajv.getSchema('https://reqlib.invalid/schemas/1.6/document.schema.json')!
   for (const kind of ['valid', 'invalid']) {
     for (const f of readdirSync(join(fx, kind))) {
       it(`${kind}/${f}`, () => {
@@ -66,8 +66,8 @@ describe('precompiled validator matches runtime Ajv', () => {
   }
 })
 
-describe.each(['1.0', '1.1', '1.2', '1.3', '1.4', '1.5'])('schema files %s', (version) => {
-  const dir = join(import.meta.dirname, '..', '..', 'schemas', version === '1.5' ? '' : version)
+describe.each(['1.0', '1.1', '1.2', '1.3', '1.4', '1.5', '1.6'])('schema files %s', (version) => {
+  const dir = join(import.meta.dirname, '..', '..', 'schemas', version === '1.6' ? '' : version)
   for (const f of readdirSync(dir).filter(name => name.endsWith('.schema.json'))) {
     it(`${f} declares Draft 2020-12 and a stable $id`, () => {
       const s = JSON.parse(readFileSync(join(dir, f), 'utf8'))
