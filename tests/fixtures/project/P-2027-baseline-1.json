@@ -5,13 +5,13 @@
     "createdAt": "2026-11-03T09:00:00Z",
     "generator": {
       "name": "requirements-library",
-      "version": "0.5.0"
+      "version": "0.6.0"
     },
     "libraryId": "3f0c0000-1a2b-4c3d-8e4f-000000000001",
     "title": "P-2027 New school",
     "redacted": false,
     "readOnly": true,
-    "contentHash": "sha256:7b468931bb3e8f0f3a301b91421b20b5dd1aaada2aa5dbeff57f68a3b0683840"
+    "contentHash": "sha256:26d7cec55b3bcc4403ccc3bcff7c4433b595339e7d034e89f09e2b7d8925ed53"
   },
   "library": {
     "id": "3f0c0000-1a2b-4c3d-8e4f-000000000001",

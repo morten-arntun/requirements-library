@@ -1,5 +1,19 @@
 # requirements-library
 
+## 0.6.0
+
+### Minor Changes
+
+- 30eb9e5: Kravpakker som er utkast kan nå inneholde krav som er utkast. «Hent krav fra andre» uten historikk tar derfor med kravene i pakkene. En pakke kan bare publiseres når alle kravene i den er godkjent.
+- ea24f4a: Tydeligere eksport: «Sikkerhetskopi – alt, for deg selv» og «Del med andre», filnavn med organisasjon, bibliotek, type og tidspunkt, og et nytt spørsmål i Hjelp om forskjellen på sikkerhetskopi og delingsfil.
+- 28dbe53: Filformat 1.6. Krav hentet med «Hent krav fra andre» får «Opprinnelse» (bibliotek, organisasjon, kode og versjon i kilden, og importdato), vist på kravet og i Gjennomgang. «Del med andre» tar aldri med utkast, og tar bare med prosjekter når du krysser av for «Ta med prosjekter». Filer i 1.5 migreres automatisk.
+- 30eb9e5: Ny import: «Gjenopprett mitt bibliotek» og «Hent krav fra andre». Delingsfiler og andres sikkerhetskopier kan ikke gjenopprette. Hent krav fra andre med sjekkbokser per kravpakke og fagområde, bare publiserte versjoner, valg mellom «Med historikk» og «Bare siste versjon, som utkast», kobling til egne fagområder, og opprett eget bibliotek hvis du ikke har et.
+- 1240ec4: Import og eksport bruker bare JSON-filer. «Eksporter per fagområde (ZIP)» er fjernet, og ZIP-filer og enkeltfiler fra den eksporten kan ikke lenger importeres. Bruk en sikkerhetskopi eller delingsfil; datarepoer må bytte til én JSON-fil.
+
+### Patch Changes
+
+- c309939: Hjelp: nytt spørsmål om historikk og synk med Git via koblet bibliotekfil, med egen guide i docs/git-sync.md.
+
 ## 0.5.0
 
 ### Minor Changes
