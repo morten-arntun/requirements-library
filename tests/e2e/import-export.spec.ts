@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
-import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate'
 
 const fixture = join(import.meta.dirname, '..', 'fixtures', 'valid', 'backup-full.json')
 
@@ -79,32 +78,16 @@ test('an invalid file shows errors and leaves the library unchanged', async ({ p
   await expect(page.getByText('There is no library in this browser yet', { exact: false })).toBeVisible()
 })
 
-test('per-subject ZIP exports a manifest set and imports into an empty browser; a changed file is refused', async ({ page, browser }) => {
+test('only JSON files are imported: a ZIP and a former per-subject file are refused, and there is no per-subject export', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('reqlib.language', 'en'))
   await page.goto('./#/import-export')
-  await page.getByTestId('io-import-input').setInputFiles(fixture)
-  await page.getByTestId('io-import-preview').getByRole('button', { name: 'Import…' }).click()
-  await page.getByRole('dialog', { name: 'Import this file?' }).getByRole('button', { name: 'Import', exact: true }).click()
-  await expect(page.getByText(/^Imported /)).toBeVisible()
-  const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('io-export-set').click()])
-  expect(download.suggestedFilename()).toMatch(/fagomrader.*\.zip$/)
-  const zipPath = await download.path()
-  const files = unzipSync(new Uint8Array(readFileSync(zipPath)))
-  expect(Object.keys(files)).toContain('manifest.json')
-  expect(Object.keys(files).some((f) => f.startsWith('requirements/'))).toBe(true)
-
-  const fresh = await browser.newContext()
-  const p2 = await fresh.newPage()
-  await p2.addInitScript(() => localStorage.setItem('reqlib.language', 'en'))
-  await p2.goto('./#/import-export')
-  await p2.getByTestId('io-import-input').setInputFiles({ name: 'set.zip', mimeType: 'application/zip', buffer: Buffer.from(readFileSync(zipPath)) })
-  await expect(p2.getByTestId('io-import-preview').getByText('The file passed all checks', { exact: false })).toBeVisible()
-
-  const first = Object.keys(files).find((f) => f.startsWith('requirements/'))!
-  const tampered = zipSync({ ...files, [first]: strToU8(strFromU8(files[first]).replace('"', ' "')) })
-  await p2.getByTestId('io-import-input').setInputFiles({ name: 'set.zip', mimeType: 'application/zip', buffer: Buffer.from(tampered) })
-  await expect(p2.getByTestId('io-import-preview')).toContainText('does not match its checksum')
-  await fresh.close()
+  await expect(page.getByTestId('io-export-set')).toHaveCount(0)
+  await page.getByTestId('io-import-input').setInputFiles({ name: 'set.zip', mimeType: 'application/zip', buffer: Buffer.from('PK\u0003\u0004') })
+  await expect(page.getByTestId('io-import-preview')).toContainText('ZIP files cannot be imported')
+  const subject = JSON.parse(readFileSync(fixture, 'utf8'))
+  subject.header.fileType = 'subject'
+  await page.getByTestId('io-import-input').setInputFiles({ name: 'subject.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(subject)) })
+  await expect(page.getByTestId('io-import-preview')).toContainText('is not supported')
 })
 
 test('production offers demo mode (not a demo import) and warns when demo data is imported', async ({ page }) => {

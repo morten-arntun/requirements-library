@@ -33,7 +33,7 @@ export const ioNbNO: { readonly [K in keyof typeof ioEn]: string } = {
   'bundle.what.library': "Fullt bibliotek (gjenoppretting)",
   'bundle.what.library.help': "En sikkerhetskopi med alt, også prosjekter.",
   'bundle.what.bundle': "Krav og kravpakker",
-  'bundle.what.bundle.help': "Krav og kravpakker fra en sikkerhetskopi, delingsfil eller fagområde-ZIP, også fra et annet bibliotek. Prosjekter importeres ikke.",
+  'bundle.what.bundle.help': "Krav og kravpakker fra en sikkerhetskopi eller delingsfil, også fra et annet bibliotek. Prosjekter importeres ikke.",
   'bundle.mode.drafts': "Aktive krav som Utkast til gjennomgang",
   'bundle.mode.drafts.help': "Hvert aktivt krav blir et nytt utkast uten kode, med siste publiserte tekst. Tilbaketrukne krav hoppes over. Kravpakker blir utkast med samme seksjoner; legg inn kravene etter at de er publisert.",
   'bundle.mode.asIs': "Som de er",

@@ -39,23 +39,7 @@ For an SVG named “Prinsippskisse”, the automatic caption “Figur 2 – Prin
 
 An export where anything is anonymised or omitted is marked `"redacted": true` with a list of affected fields. Such a file is a **sharing file, not a complete backup**, and the app warns if it is imported as a restore.
 
-**C. Per-subject GitHub export:** Separate JSON files for primary subject areas, and separate files for packages. Optionally delivered as ZIP. Example:
-
-```text
-requirements/
-  general.json
-  building-automation.json
-  access-control.json
-  ot-security.json
-packages/
-  bms-installation.json
-```
-
-**Implemented** as «Eksporter per fagområde (ZIP)» in Import/Export (`src/import-export/subjectSet.ts`). Layout: `manifest.json`, `requirements/<prefix>-<area>.json` (fileType `subject`) and `packages/<code>.json` (fileType `package`). A subject file holds its area, the area's subcategories, any other category its requirements use (with that category's parent), the requirements with all versions, and relations whose source is in the file. Projects and baselines are not part of a set. File names are lowercase ASCII (æ→ae, ø→o, å→a). The ZIP uses fixed timestamps, so identical data gives identical files.
-
-Importing a ZIP checks the manifest first: every listed file must exist and match its `sha256` checksum, no unlisted JSON may be present, every file must have the listed file type and the manifest's `libraryId`, and an object repeated in several files (a shared category) must be identical. The files are then combined and planned exactly like a JSON import, including schema, migration, domain and conflict checks.
-
-Per-subject export must preserve UUIDs, revisions and revision comments. It must also include a manifest file with format version and file listing, so that importing a full set can be validated. A single subject file must **not** be treated as a complete backup.
+**C. Per-subject export: removed (0.6).** The former «Eksporter per fagområde (ZIP)» wrote one file per subject area and package plus a `manifest.json`. It was removed with the ZIP import: import and export use single JSON files only (a complete backup or a sharing file). Reasons: loose files could miss requirement versions a package needs, ZIP adds unpacking risks (size, paths) and code, and selecting content is done on import instead («Hent krav fra andre» with check boxes). For Git, keep the linked library file in a working copy ([git-sync.md](git-sync.md)); a linked folder with one file per subject area is a possible later feature. The file types `subject`, `package` and `manifest` stay in the schema for old files, but the app and `validate:files` refuse them.
 
 ### GitHub Integration: Optional Extension
 
@@ -68,4 +52,4 @@ Per-subject export must preserve UUIDs, revisions and revision comments. It must
 
 ### GitHub Validation
 
-The same JSON Schema files can be used in GitHub Actions to check per-subject JSON files and the manifest on commit/PR. Domain checks must also run on the combined library so that cross-file references are validated. This is a later extension, not a prerequisite for local use.
+The same JSON Schema files are used in GitHub Actions to check backup and sharing files on commit/PR ([data-repo-ci.md](data-repo-ci.md)).
